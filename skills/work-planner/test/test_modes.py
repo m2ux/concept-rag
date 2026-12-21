@@ -136,9 +136,11 @@ TARGET = re.compile(r'\]\(\.\./(?:artifacts|protocols)/([\w-]+\.md(?:#[\w-]+)?)\
 SAVED = re.compile(r'\bsaved (epic|initiative|issue|body)\b')
 # An epic's initiative record and an initiative's epic records are inputs beside the issue a step works on.
 BESIDE = re.compile(r'\b(?:initiative|epic) records?\b', re.IGNORECASE)
-# The issue a read fetches: a kind named as the thing read, not as the owner of something else.
-READ_KIND = re.compile(r"\b(epic|initiative)s?\b(?!'s (?!body\b|JSON\b|current JSON\b))", re.IGNORECASE)
-READ_ANY = re.compile(r'\b(?:each|every|selected) issue\b')
+# The issue a read fetches, as the object opening its instruction: a kind named as the thing read, not as the
+# owner or the place of something else.
+READ_KIND = re.compile(r"(?:the|each|every) (epic|initiative)(?:'s (?:body|JSON|current JSON))?\b(?!')")
+READ_KINDS = re.compile(rf' for ((?:{READ_KIND.pattern.replace("(epic|initiative)", "(?:epic|initiative)")}(?: and )?)+)')
+READ_ANY = re.compile(r' for (?:each|every|the selected|each selected) issue\b')
 
 
 def instructions(text: str) -> list[tuple[str, list[str]]]:
@@ -182,7 +184,8 @@ def kinds_read(item: str, saved: set[str]) -> set[str]:
     found = set()
     if '](../artifacts/' + READ + ')' in item:
         fetched = visible(item.split('](../artifacts/' + READ + ')', 1)[1])
-        found |= set(KINDS) if READ_ANY.search(fetched) else {kind.lower() for kind in READ_KIND.findall(fetched)}
+        named = READ_KINDS.match(fetched)
+        found |= set(KINDS) if READ_ANY.match(fetched) else set(READ_KIND.findall(named.group(1))) if named else set()
     for word in SAVED.findall(item):
         found |= {word} if word in KINDS else saved
     return found
@@ -259,7 +262,7 @@ class RepeatedSaves(unittest.TestCase):
     def test_only_a_read_of_the_saved_kind_makes_its_record_current(self):
         save, derive = f'- {SAVE_IT} with the epic body.', f'- {SYNC_EPIC} again for the epic.'
         for read in ('for its discussion.', 'for the task issue.', "for the proposal the initiative's References name.",
-                     'for the initiative.'):
+                     'for the initiative.', 'for the task issues under the epic.', "for the epic's discussion."):
             with self.subTest(read=read):
                 self.assertEqual(stale_derivations(procedure(
                     save, f'- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) {read}', derive)),
