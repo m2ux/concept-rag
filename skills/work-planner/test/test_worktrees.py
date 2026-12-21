@@ -97,5 +97,38 @@ class WorktreePlacement(unittest.TestCase):
             self.assertTrue(anchored.is_dir())
 
 
+class WorktreeDirectory(unittest.TestCase):
+    """One field names the directory every placement field puts its worktrees under."""
+
+    CITE = '[worktree directory](#worktree-directory)'
+    PLACED = ('Epic Bases', 'Initiative Branches', 'Review Worktrees', 'Task Branches', 'Worktree Path')
+
+    def setUp(self):
+        self.path = ROOT / 'artifacts' / 'delivery-branches.md'
+        self.lines, _, self.headings = checker.scan(self.path)
+
+    def field(self, title):
+        fields = next(start for start, level, name in self.headings if level == 2 and name == 'Fields')
+        end = checker.heading_end(self.headings, fields, 2, len(self.lines))
+        start = next(start for start, level, name in self.headings
+                     if level == 3 and name == title and fields < start < end)
+        return '\n'.join(self.lines[start + 1:checker.heading_end(self.headings, start, 3, len(self.lines))])
+
+    def test_a_field_names_the_directory(self):
+        self.assertIn("`.worktrees` at the root of the repository's main working tree",
+                      self.field('Worktree Directory'))
+
+    def test_each_placement_field_cites_it(self):
+        for title in self.PLACED:
+            with self.subTest(field=title):
+                self.assertIn(self.CITE, self.field(title))
+
+    def test_no_line_names_the_directory_without_citing_it(self):
+        for number, line in enumerate(self.lines, 1):
+            if 'worktree directory' in line.lower() and line != '### Worktree Directory':
+                with self.subTest(line=number):
+                    self.assertEqual(line.count('worktree directory'), line.count(self.CITE))
+
+
 if __name__ == '__main__':
     unittest.main()

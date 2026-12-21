@@ -68,7 +68,7 @@ class UpdateInitiativeBranch(unittest.TestCase):
     def test_its_worktree_is_a_named_checkout_the_field_places(self):
         field = section(BRANCHES, 'Initiative Branches')
         self.assertIn('it takes its long-lived branch by a merge', field)
-        self.assertIn('named by the branch under the worktree directory', field)
+        self.assertIn('named by the branch under the [worktree directory](#worktree-directory)', field)
         self.assertNotIn('no worktree of its own', BRANCHES.read_text())
         self.assertIn('  - `initiative branch`  An [initiative branch]'
                       "(artifacts/delivery-branches.md#initiative-branches)'s worktree.",

@@ -409,7 +409,7 @@ The epic's base-branch collection, one branch per changed long-lived branch.
 - Each long-lived branch an epic changes, other than the [planning-records branch](#planning-records-branch), which takes direct pushes, has a base branch, named for the initiative, the epic and that branch, and rooted in its [merge target](#merge-target). Its prerequisite epics are [delivered](epic.md#delivered-epic).
 - eg `i07/e00/main` for an epic base cut from `main`, or from `i07/main` where the initiative declares that branch.
 - The base's last segment is its long-lived branch, whose merge target it merges and is merged into.
-- Each base is worked in one worktree, named by the base under the worktree directory of the repository's main working tree.
+- Each base is worked in one worktree, named by the base under the [worktree directory](#worktree-directory).
 - eg `i07/e00/main` merges `main` and is checked out at `.worktrees/i07/e00/main`.
 - Every pull request delivering the epic's tasks targets that epic base.
 - Each base merges into its merge target through its epic review pull request. When the epic counts as delivered is [Delivered Epic](epic.md#delivered-epic). Another epic still incomplete holds no base back unless it is a prerequisite.
@@ -423,7 +423,7 @@ An initiative's optional integration branch for one long-lived branch, through w
 - Each of its epic bases for that long-lived branch is cut from it, and its epic review pull request targets it.
 - Each repository's initiative review merges it into its long-lived branch; when that review opens is the [Unmerged](initiative.md#delivery-findings) finding, and when the initiative completes is [Delivery State](initiative.md#delivery-state).
 - Epic review pull requests and its initiative review change it, and it takes its long-lived branch by a merge.
-- That merge is worked in one worktree, named by the branch under the worktree directory of the repository's main working tree.
+- That merge is worked in one worktree, named by the branch under the [worktree directory](#worktree-directory).
 - eg `i07/main` merges `main` and is checked out at `.worktrees/i07/main`.
 - `initiative_branch.repositories` gives the repositories an initiative changes.
 
@@ -435,7 +435,7 @@ The branch an epic base is cut from and merges into: the [initiative branch](#in
 
 ### Review Worktrees
 
-The detached checkout path for a reviewed pull request, named by its repository-local number under the `pr` folder of the worktree directory of the repository's main working tree.
+The detached checkout path for a reviewed pull request, named by its repository-local number under the `pr` folder of the [worktree directory](#worktree-directory).
 
 - eg `.worktrees/pr/950` for pull request 950.
 
@@ -453,7 +453,11 @@ A collection of task-branch, base-branch and worktree-path triples for the unit.
 - **Hot-fix.**
   A hot-fix works on the branch its [Branch](hotfix.md#branch) names.
 
-Each worktree is named by its branch under the worktree directory of the repository's main working tree.
+Each worktree is named by its branch under the [worktree directory](#worktree-directory).
+
+### Worktree Directory
+
+The folder holding every worktree the skill places: `.worktrees` at the root of the repository's main working tree. `deliver.WORKTREES` names it.
 
 ### Prepared Task Worktrees
 
@@ -513,7 +517,7 @@ The fetched base from which the task branch is rooted. eg `i07/e00/main`
 
 ### Worktree Path
 
-The caller-composed lasting path, resolved against the checkout running the command and placed under the project’s worktree directory. eg `.worktrees/i07/e00/w01-queue-plan`
+The caller-composed lasting path, resolved against the checkout running the command and placed under the [worktree directory](#worktree-directory). eg `.worktrees/i07/e00/w01-queue-plan`
 
 ### Pull Request Number
 
