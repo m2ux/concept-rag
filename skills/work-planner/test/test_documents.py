@@ -987,3 +987,48 @@ class PlanningRecordsBranchHome(unittest.TestCase):
             with self.subTest(file=naming[-1]):
                 self.assertIn(DELIVERY_BRANCHES.resolve(), linked)
         self.assertIn('rules.md', naming)
+
+
+PRODUCE = re.compile(r'\[Produce Agent Review\]\((?:\.\./artifacts/agent-review\.md)?#produce-agent-review\)')
+
+
+class ReviewInputsAtEachCall(unittest.TestCase):
+    """Each call of Produce Agent Review names the checkout and the planning-record folder Review Inputs holds."""
+
+    CALLS = {
+        'protocols/hotfix-review.md': (
+            "the hot-fix's [unit checkout](../artifacts/delivery-branches.md#unit-checkout)",
+            "the hot-fix's [record folder](../artifacts/hotfix.md#delivery-unit)"),
+        'protocols/review-pull-request.md': (
+            "the epic base's checkout for an epic review or the initiative branch's for an initiative review",
+            "the [planning folder](../artifacts/planning-record.md#planning-folder) of the epic's or initiative's "
+            'planning record'),
+        'artifacts/agent-review.md': ('the same checkout', 'and planning-record folder'),
+    }
+
+    def calls(self):
+        found = {}
+        for folder in ('modes', 'protocols', 'artifacts'):
+            for path in sorted((ROOT / folder).glob('*.md')):
+                lines = [line for line in path.read_text().splitlines()
+                         if PRODUCE.search(line) and ' for the resulting head ' in line]
+                if lines:
+                    found[f'{folder}/{path.name}'] = lines
+        return found
+
+    def test_the_callers_are_the_ones_held(self):
+        self.assertEqual(set(self.calls()), set(self.CALLS))
+
+    def test_each_call_names_its_checkout_and_record_folder(self):
+        for name, lines in self.calls().items():
+            for line in lines:
+                for supplied in self.CALLS[name]:
+                    with self.subTest(caller=name, supplied=supplied):
+                        self.assertIn(supplied, line)
+
+    def test_review_inputs_says_what_each_is_for(self):
+        inputs = field(ROOT / 'artifacts' / 'agent-review.md', 'Review Inputs')
+        self.assertIn('the checkout of the reviewed branch, where the review reads the change and fixes its '
+                      'findings', inputs)
+        self.assertIn('the planning-record folder that takes the review record', inputs)
+
