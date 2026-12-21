@@ -58,7 +58,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - Decide each non-mechanical finding with the user.
 
-- [Apply Body Corrections](../artifacts/issue-body.md#apply-body-corrections) with confirmed local resolutions, using the selected kind's template and field conditions.
+- [Apply Body Corrections](../artifacts/issue-body.md#apply-body-corrections) with confirmed local resolutions to the body of the [Issue Record](../artifacts/issue.md#issue-record) the issue's last save or read provided, using the selected kind's template and field conditions.
 - Move Non-Goals found in a body whose kind's template has no Non-Goals section into its initiative's Non-Goals, or, for a standalone body, into the boundary below.
 - Remove the misplaced section.
 
@@ -117,7 +117,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - When it provides a Retitle or Normalized [delivery finding](../artifacts/epic.md#delivery-findings):
   - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with each Retitle finding's pull request and required title.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each Normalized finding's corrected epic body.
-  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same scope and [initiative record](../artifacts/delivery-evidence.md#initiative-record), and use its refreshed evidence.
+  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same scope, the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) each Normalized save provided, and use its refreshed evidence.
 - Continue with its provided records.
 - For each task pull request in those records, [Check Test Plan](../artifacts/test-plan.md#check-test-plan) with its own record, saved from the collection as one [Pull Request Record](../artifacts/test-plan.md#pull-request-record), and report each [Plan Finding](../artifacts/test-plan.md#plan-finding). An epic review carries no Test Plan, as [Review Body](../artifacts/pull-request-body.md#review-body) states.
 - An unreadable plan stays a finding until its pull request's Test Plan is written as [Plan Table](../artifacts/test-plan.md#plan-table) defines, from the checks the work ran.
@@ -125,15 +125,17 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each epic being aligned, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the current epic in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches:
   - **Unmet.**
     - Each task the preceding Sync Epic call reports unmet is a gap.
-    - [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row and unmet criterion ids, using the project checkout, fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-    - For each criterion it returns as already holding, [Verify Selected Criteria](../artifacts/acceptance-criteria.md#verify-selected-criteria), [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the verified ids and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record), and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
+    - [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row and unmet criterion ids, using the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the project checkout, fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+    - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic, which Plan Gap Task saves with a further task.
+    - For each criterion Plan Gap Task returns as already holding, [Verify Selected Criteria](../artifacts/acceptance-criteria.md#verify-selected-criteria), [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the verified ids, the [Issue Record](../artifacts/issue.md#issue-record) that read provided and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record), and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
+    - After the last gap, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, in the project checkout with the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file, retaining the confirmed task-to-pull-request matches.
   - **Repair.**
     - Repair Done cells as [Tables](../artifacts/issue-body.md#tables) states.
     - When the preceding Sync Epic call reports a row done, or a tick cleared, [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) from the output body file, without asking.
   - **Unlinked.**
     - For a criterion ticked while its row links no pull request and no commit, [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for its discussion.
     - Link the one delivery that discussion names, taking a path as the commit that holds it. Several candidates, or none, go to the user before linking.
-    - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the corrected evidence, the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file.
+    - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the corrected evidence, the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file.
 
 - For an initiative being aligned:
   - [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) with the current initiative JSON, every linked epic's current JSON, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records) and an output body file.
@@ -143,6 +145,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
     - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with only provided verified ids, the current initiative JSON, all linked epic records, its [pull request records](../artifacts/acceptance-criteria.md#pull-request-records) and output body file.
     - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
     - Report failed verification or deferred findings as pending; no criterion is ticked for them.
+  - After a save of verified criteria, [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) again with the [Issue Record](../artifacts/issue.md#issue-record) that save provided, every linked epic's current JSON, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records) and the same output body file.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with a Done change in the output body, without asking.
 
 - Report criterion evidence as [Coverage Reports](../artifacts/issue-body.md#coverage-reports) defines.
@@ -173,7 +176,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - Confirm it with the user; an unanswered placement stays pending.
   - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) with the confirmed row.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
-  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the refreshed epic evidence in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) that save provided and the refreshed epic evidence, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
 
 ### 12. Review Pull Requests
 

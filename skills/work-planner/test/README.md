@@ -77,7 +77,7 @@ These modules exercise the skill's instruction routes and document contracts.
 | [test_initiative_branch_update](test_initiative_branch_update.py) | An initiative branch takes its long-lived branch through one operation, applied where the branch is reviewed, and each branch update aborts a conflicted merge and confirms a kept checkout clean |
 | [test_kind_operations](test_kind_operations.py) | Each [Work Kind](../artifacts/work-kind.md) step links each supplying kind's operation and no Registration, each hot-fix operation has its linked callers, and no general step applies an unlinked kind operation |
 | [test_merge_outcomes](test_merge_outcomes.py) | Merge instructions bind verified heads and select terminal or bounded recovery routes, and no route merges an epic review pull request |
-| [test_modes](test_modes.py) | Mode summaries in each skill's `SKILL.md` |
+| [test_modes](test_modes.py) | Mode summaries in each skill's `SKILL.md`, and in Align and Sync mode each issue body derived from the issue's latest record |
 | [test_plan_mode](test_plan_mode.py) | Plan Mode keeps a plan in one home: its planning record on the engineering branch, drafts from an Approved proposal, and routes each review resolution to the draft it changes |
 | [test_plan_publication](test_plan_publication.py) | Plan publication validates confirmed saved epic and parent identities |
 | [test_readme](test_readme.py) | The test folder's README names every module and every script, and its rows match what the folder holds |
@@ -161,7 +161,9 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | `modes/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_worktrees](test_worktrees.py) |
 | [plan-mode](../modes/plan-mode.md) | [test_plan_mode](test_plan_mode.py), [test_plan_publication](test_plan_publication.py) |
 | [propose-mode](../modes/propose-mode.md) | [test_plan_mode](test_plan_mode.py) |
-| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py) |
+| [align-mode](../modes/align-mode.md) | [test_modes](test_modes.py) |
+| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_modes](test_modes.py) |
+| [issue](../artifacts/issue.md) | [test_modes](test_modes.py) |
 | [proposal](../artifacts/proposal.md) | [test_plan_mode](test_plan_mode.py) |
 | `protocols/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_worktrees](test_worktrees.py) |
 | `references/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
