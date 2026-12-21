@@ -66,13 +66,16 @@ Command values follow [owner](#repository), [title](#issue-changes), [label](#la
 
 For an existing issue, Patch Issue Body, Retitle Tracker Issue, Add Issue Labels, Remove Issue Label or Add Issue Assignee for the fields being changed.
 
-**Patch Issue Body.**  Replace an issue's body from a file and provide [Identity](#identity) and [Content](#content) to the requester.
+**Patch Issue Body.**  Replace an issue's body from a file, unless its body changed after the change was read, and provide [Identity](#identity) to the requester.
 
-Run in the repository checkout.
+Command values follow [workspace](#workspace), [owner](#repository), [body file](#issue-changes), [read record](#issue-changes).
 
-Command values follow [owner](#repository), [body file](#issue-changes).
+`cd "[<workspace>](#workspace)" && python3 skills/work-planner/scripts/patch-body.py --issue [<owner>](#repository)/[<repo>](#repository)#[<issue-number>](#identity) --read '[<read-record>](#issue-changes)' --body '[<body-file>](#issue-changes)'`
 
-`gh api --method PATCH repos/[<owner>](#repository)/[<repo>](#repository)/issues/[<issue-number>](#identity) -F 'body=@[<body-file>](#issue-changes)' --jq .number`
+- Require [Authenticated Access](#authenticated-access) before executing the command. The script calls `gh` itself, so the command runs outside `sbx`.
+- Exit 0 prints the issue number once the body is written.
+- Exit 1 with `changed:` writes nothing: the issue holds a body other than the one the change was derived from. Read the issue again, derive the change again from what it holds, and repeat the save.
+- Exit 1 with `failed:` writes nothing and names the step and its error: an absent body file, a record that is unreadable or of another issue, or the tracker's error.
 
 **Retitle Tracker Issue.**  Replace an issue's title and provide [Content](#content) to the requester.
 
@@ -382,7 +385,7 @@ Whether the supplied request needs the issue discussion.
 
 ### Issue Changes
 
-The supplied complete body file, title and labels for creation, or the selected body, metadata and assignee changes for an existing issue, with an optional comment file. eg `body.md`
+The supplied complete body file, title and labels for creation, or the selected body, metadata and assignee changes for an existing issue, with an optional comment file. A body change to an existing issue carries the [Issue Record](#issue-record) the body was derived from, as the issue stood when that record was read. eg `body.md`, `issue-943.json`
 
 ### Assignee
 

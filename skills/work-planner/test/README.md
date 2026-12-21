@@ -51,6 +51,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_lane](test_lane.py) | Lane's raw-cell, assignment, consistency and admission contracts |
 | [test_link_capture](test_link_capture.py) | The Development relation read from each end by [links-by-pull-request](../scripts/links-by-pull-request.py) and [links-by-issue](../scripts/links-by-issue.py), and the linked pull requests [linked-pull-requests](../scripts/linked-pull-requests.py) adds to a collection |
 | [test_orphans](test_orphans.py) | [orphans](../scripts/orphans.py) keeps a proposal out of the hoist candidates and out of the initiative list, a declared throwaway out of both candidate groups, and an issue of each registered kind of work out of both, reaching the kind through the script registry |
+| [test_patch_body](test_patch_body.py) | Bodies patched by [patch-body](../scripts/patch-body.py) only while the issue holds the body the change was read from |
 | [test_priority](test_priority.py) | [priority](../scripts/priority.py): the rank a priority label gives, the label a number names, and the execution-order key, as Work Priority states them |
 | [test_progress](test_progress.py) | [progress](../scripts/progress.py): one test per rule its docstring states |
 | [test_pull_request_body](test_pull_request_body.py) | [pull_request_body](../scripts/pull_request_body.py): a pull request body checked against the Template, or against Review Body for an epic or initiative review, each finding naming its section, as Validate Pull Request Body states it |
@@ -119,6 +120,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [links-by-issue](../scripts/links-by-issue.py) | [test_link_capture](test_link_capture.py) |
 | [links-by-pull-request](../scripts/links-by-pull-request.py) | [test_link_capture](test_link_capture.py) |
 | [orphans](../scripts/orphans.py) | [test_orphans](test_orphans.py) |
+| [patch-body](../scripts/patch-body.py) | [test_patch_body](test_patch_body.py) |
 | [priority](../scripts/priority.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_hotfix](test_hotfix.py), [test_priority](test_priority.py), [test_progress](test_progress.py) |
 | [progress](../scripts/progress.py) | [test_progress](test_progress.py), [test_shared](test_shared.py) |
 | [pull_request_body](../scripts/pull_request_body.py) | [test_pull_request_body](test_pull_request_body.py) |

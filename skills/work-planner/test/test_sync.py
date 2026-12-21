@@ -521,6 +521,35 @@ class TaskLinks(unittest.TestCase):
         self.assertIn('ready to verify: AC1 (W01)', done.stdout)
         self.assertIn('note: W01 links task issue #3; link its pull request', done.stdout)
 
+    def test_a_row_linking_an_untagged_unlabelled_issue_is_unconverted(self):
+        task = issue(3, 'A Mark Reaches the Bundle', labels=('tech-debt',))
+        epic = issue(2, '[I01:E00] First: Epic', body=epic_body((f"[W01]({url('issues', 3)})", 'Work', '')))
+        done, _ = self.run_sync(epic, [], tasks=[task])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('unconverted: W01 links #3, whose title carries no [I01:E00:W01] prefix '
+                      'and whose labels carry no type:task', done.stdout)
+
+    def test_a_row_linking_an_issue_tagged_for_another_row_names_what_it_lacks(self):
+        task = issue(3, '[I01:E00:W02] Task: Done', labels=('type:task',))
+        epic = issue(2, '[I01:E00] First: Epic', body=epic_body((f"[W01]({url('issues', 3)})", 'Work', '')))
+        done, _ = self.run_sync(epic, [], tasks=[task])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('unconverted: W01 links #3, whose title carries no [I01:E00:W01] prefix\n', done.stdout)
+
+    def test_a_row_linking_an_unlabelled_task_issue_names_its_label(self):
+        task = issue(3, '[I01:E00:W01] Task: Done')
+        epic = issue(2, '[I01:E00] First: Epic', body=epic_body((f"[W01]({url('issues', 3)})", 'Work', '')))
+        done, _ = self.run_sync(epic, [], tasks=[task])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('unconverted: W01 links #3, whose labels carry no type:task\n', done.stdout)
+
+    def test_a_row_linking_its_own_task_issue_is_converted(self):
+        task = issue(3, '[I01:E00:W01] Task: Done', labels=('type:task',))
+        epic = issue(2, '[I01:E00] First: Epic', body=epic_body((f"[W01]({url('issues', 3)})", 'Work', '')))
+        done, _ = self.run_sync(epic, [], tasks=[task])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn('unconverted:', done.stdout)
+
     def test_a_ticked_row_whose_task_issue_is_not_given_keeps_its_tick(self):
         body = (epic_body((f"[W01]({url('issues', 3)})", 'Work', ''))
                 .replace('| | | |', '| | | ✓ |', 1).replace('- [ ] **AC1.**', '- [x] **AC1.**'))
