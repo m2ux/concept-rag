@@ -73,6 +73,7 @@ These modules exercise the skill's instruction routes and document contracts.
 | [test_board_status](test_board_status.py) | Board Status owns the proposed board change and the commands computing it, and Board Delivery and Hot-fix reach them with the decisions they gave |
 | [test_checkouts](test_checkouts.py) | Checkout-sensitive commands consume linked input contracts |
 | [test_documents](test_documents.py) | The installed prose API exposes complete inputs and directed reading paths, [Work Priority](../artifacts/work-priority.md), [Proposal](../artifacts/proposal.md) and [Test Plan](../artifacts/test-plan.md) each define what every other file reaching it links, [Proposals Board](../artifacts/proposals-board.md) alone selects and creates the proposals board, and every document naming a config/ declaration reads it on the tooling branch |
+| [test_initiative_branch_update](test_initiative_branch_update.py) | An initiative branch takes its long-lived branch through one operation, applied where the branch is reviewed |
 | [test_kind_operations](test_kind_operations.py) | Each [Work Kind](../artifacts/work-kind.md) step links each supplying kind's operation and no Registration, each hot-fix operation has its linked callers, and no general step applies an unlinked kind operation |
 | [test_merge_outcomes](test_merge_outcomes.py) | Merge instructions bind verified heads and select terminal or bounded recovery routes, and no route merges an epic review pull request |
 | [test_modes](test_modes.py) | Mode summaries in each skill's `SKILL.md` |
@@ -145,18 +146,19 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | `SKILL.md` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
 | `artifacts/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_command_contracts](test_command_contracts.py), [test_documents](test_documents.py) |
 | [pull-request](../artifacts/pull-request.md) | [test_merge_outcomes](test_merge_outcomes.py) |
-| [epic-integration](../protocols/epic-integration.md) | [test_merge_outcomes](test_merge_outcomes.py) |
+| [epic-integration](../protocols/epic-integration.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py) |
 | [task-pull-request-merge](../protocols/task-pull-request-merge.md) | [test_merge_outcomes](test_merge_outcomes.py) |
 | [hotfix](../artifacts/hotfix.md) | [test_kind_operations](test_kind_operations.py) |
 | [work-kind](../artifacts/work-kind.md) | [test_kind_operations](test_kind_operations.py) |
-| [delivery-branches](../artifacts/delivery-branches.md) | [test_worktrees](test_worktrees.py) |
+| [delivery-branches](../artifacts/delivery-branches.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_worktrees](test_worktrees.py) |
 | [planning-record](../artifacts/planning-record.md) | [test_plan_mode](test_plan_mode.py) |
 | [configuration](../configuration.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
-| [conventions](../conventions.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
+| [conventions](../conventions.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_initiative_branch_update](test_initiative_branch_update.py) |
 | [guidelines](../guidelines.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
 | `modes/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
 | [plan-mode](../modes/plan-mode.md) | [test_plan_mode](test_plan_mode.py), [test_plan_publication](test_plan_publication.py) |
 | [propose-mode](../modes/propose-mode.md) | [test_plan_mode](test_plan_mode.py) |
+| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py) |
 | [proposal](../artifacts/proposal.md) | [test_plan_mode](test_plan_mode.py) |
 | `protocols/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
 | `references/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |

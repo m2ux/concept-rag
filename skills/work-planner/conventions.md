@@ -7,6 +7,7 @@
 - **Checkouts.**
   Checkout names identify the working trees selected by operation steps and command input contracts.
   - `project`  The repository's main working tree.
+  - `initiative branch`  An [initiative branch](artifacts/delivery-branches.md#initiative-branches)'s worktree.
   - `epic base`  An epic base's worktree.
   - `unit`  A unit's task worktree.
   - `engineering`  The [engineering branch](configuration.md#planning-records)'s worktree.
