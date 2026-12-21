@@ -79,7 +79,8 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 
 #### 3. Prepare Initiative Branch Checkout
 
-[Add Branch Worktree](#add-branch-worktree) in the project checkout for an absent initiative branch checkout, and reuse an existing one; stop on failure, which a branch checked out elsewhere returns.
+- For an absent initiative branch checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a branch checked out elsewhere returns.
+- For an existing one, [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings the checkout to the fetched branch; stop on failure.
 
 #### 4. Fetch Long-Lived Branch
 
@@ -110,7 +111,8 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 
 #### 3. Prepare Epic Base Checkout
 
-[Add Branch Worktree](#add-branch-worktree) in the project checkout for an absent epic base checkout, and reuse an existing one; stop on failure, which a base checked out elsewhere returns.
+- For an absent epic base checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a base checked out elsewhere returns.
+- For an existing one, [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings the checkout to the fetched base; stop on failure.
 
 #### 4. Fetch Merge Target
 
@@ -575,7 +577,7 @@ The task branch checkout supplied for this unit.
 
 ### Checkout
 
-The supplied repository checkout in which a git operation acts; callers name the project, epic base, unit or review checkout for that call.
+The supplied repository checkout in which a git operation acts; callers name the project, initiative branch, epic base, unit or review checkout for that call.
 
 ### Revision
 
