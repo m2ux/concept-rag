@@ -80,7 +80,8 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 #### 3. Prepare Initiative Branch Checkout
 
 - For an absent initiative branch checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a branch checked out elsewhere returns.
-- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure.
+- [Check Clean Checkout](#check-clean-checkout) in the initiative branch checkout; stop on failure, which a change or a merge left there returns, and leave the checkout as it stands.
+- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure, after [Abort Merge](#abort-merge) there for a conflict.
 
 #### 4. Fetch Long-Lived Branch
 
@@ -88,7 +89,8 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 
 #### 5. Merge Long-Lived Branch
 
-[Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with the long-lived branch name, such as `main`, to merge `origin/main`. A conflict stops the update and is reported.
+- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with the long-lived branch name, such as `main`, to merge `origin/main`.
+- On a conflict, [Abort Merge](#abort-merge) in the initiative branch checkout, which leaves its branch at the head it held before the merge, with a clean tree. A conflict stops the update and is reported.
 
 #### 6. Publish Updated Initiative Branch
 
@@ -112,7 +114,8 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 #### 3. Prepare Epic Base Checkout
 
 - For an absent epic base checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a base checked out elsewhere returns.
-- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure.
+- [Check Clean Checkout](#check-clean-checkout) in the epic base checkout; stop on failure, which a change or a merge left there returns, and leave the checkout as it stands.
+- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure, after [Abort Merge](#abort-merge) there for a conflict.
 
 #### 4. Fetch Merge Target
 
@@ -120,7 +123,8 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 
 #### 5. Merge Current Target
 
-[Merge Remote Branch](#merge-remote-branch) in the epic base checkout with the target branch name, such as `main`, to merge `origin/main`. A conflict stops the update, leaves the pull request open and is reported.
+- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with the target branch name, such as `main`, to merge `origin/main`.
+- On a conflict, [Abort Merge](#abort-merge) in the epic base checkout, which leaves its base at the head it held before the merge, with a clean tree. A conflict stops the update, leaves the pull request open and is reported.
 
 #### 6. Publish Updated Epic Base
 
@@ -143,7 +147,8 @@ Stop on failure.
 
 #### 3. Merge Current Task Base
 
-[Merge Remote Branch](#merge-remote-branch) in the unit checkout with the base name, such as `i07/e00/main`, to merge `origin/i07/e00/main`. A conflict stops the update, leaves the pull request open and is reported.
+- [Merge Remote Branch](#merge-remote-branch) in the unit checkout with the base name, such as `i07/e00/main`, to merge `origin/i07/e00/main`.
+- On a conflict, [Abort Merge](#abort-merge) in the unit checkout, which leaves the task branch at the head it held before the merge, with the work it held. A conflict stops the update, leaves the pull request open and is reported, and the unit's session resolves it in that checkout.
 
 #### 4. Publish Updated Task Branch
 
@@ -305,6 +310,25 @@ Command values follow [source branch](#source-branch).
 - **Dropped.**
   The session that made an entry drops it once restored, by the `stash@{<n>}` reference its message holds at that moment, since `git stash drop` takes no bare commit.
 - eg `git stash push -m "i11/e10/w29 before base merge"`, then `git stash list --format='%H %gd %s'` to find the entry, `git stash apply <entry-commit>`, and `git stash drop "stash@{<n>}"`.
+
+### Abort Merge
+
+End the conflicted merge in the checkout it runs in, returning its branch to the head and the tree it held before the merge, and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
+
+Run in the [Checkout](#checkout).
+
+`git merge --abort`
+
+### Check Clean Checkout
+
+Confirm the checkout it runs in is a [Clean Checkout](#clean-checkout) and provide [Checkout Status](#checkout-status) to the requester, or [Failure](#failure) if the operation fails.
+
+Run in the [Checkout](#checkout).
+
+`! git status --porcelain --untracked-files=all | grep . && ! git rev-parse --quiet --verify MERGE_HEAD`
+
+- A clean checkout prints nothing and exits 0.
+- Each change prints its status line, and a merge in progress prints the commit being merged. Either exits nonzero.
 
 ### Push Checked-Out Branch
 
@@ -598,6 +622,10 @@ A destination branch origin lacks: a listing of origin's heads, run in the [proj
 ### Remote Branch
 
 The full name of one branch looked up on origin, and the listing's output: that name when origin holds it, empty when it does not. eg `i07/main`
+
+### Clean Checkout
+
+A checkout holding no tracked or untracked change and no merge in progress.
 
 ### Successful Merge
 
