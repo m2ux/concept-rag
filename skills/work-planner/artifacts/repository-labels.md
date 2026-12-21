@@ -44,12 +44,12 @@ Provide the available [Label Identity](#label-identity); an unknown definition i
 
 Each label has a name, colour and description. Issue assignments use labels that exist in the repository.
 
-A required definition is a label name its caller supplies, with the colour and description this field gives it:
+A required definition is a label name its caller supplies that opens with `type:`, `theme:` or `priority:`, with the colour and description this field gives it. A supplied name of any other form, such as `tech-debt`, that the repository lacks is an unknown definition: this field gives it no description, and it is not created.
 
 - **Colour.**
   `ededed`, a neutral grey, for every label this operation creates. The skill reads a label by its name alone, so a project recolours one freely.
 - **Description.**
-  What the label marks, as the field defining it states: what [Registration](work-kind.md#registration) says its kind is for a `type:*` label, the theme's description in [Themes](board.md#themes) for a `theme:*` label, and the rank [Priority Label](work-priority.md#priority-label) gives its number for a priority label.
+  What the label marks, as the field defining it states: what [Registration](work-kind.md#registration) says its kind is for a `type:*` label, the text of the Description its row holds in the project's [Themes](../configuration.md#themes) for a `theme:*` label, and the rank [Priority Label](work-priority.md#priority-label) gives its number for a priority label.
 
 ### Repository
 

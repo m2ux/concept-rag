@@ -1,4 +1,4 @@
-"""Board Status owns the proposed board change and the commands computing it, and Board Delivery and Hot-fix reach them with the decisions they gave.
+"""Board Status owns the proposed board change and the commands computing it, and Board Delivery and Hot-fix reach them with the decisions they gave, and a hot-fix's settlement assigns the user its Status takes.
 
 The documented commands run from the artifact that now holds them, over fixtures whose
 decisions the delivery, dispatch and queue scripts already gave: closure, review evidence,
@@ -340,11 +340,13 @@ class HotfixAssignee(unittest.TestCase):
 
     def test_a_status_brings_its_assignee(self):
         placed = self.part('A Status', 5)
-        assign = ("- Where the issue's assignees lack the user " + self.ASSIGNEES + ' gives that Status, '
-                  '[Find User](board.md#find-user) for the [Assignee Login](board.md#assignee-login), then '
-                  '[Save Tracker Issue](issue.md#save-tracker-issue) with that login as the issue\'s '
-                  '[Assignee](issue.md#assignee).')
-        self.assertLess(placed.index('- [Place Issue on Board](board.md#place-issue-on-board)'), placed.index(assign))
+        find = ('- [Find User](board.md#find-user) for the [Assignee Login](board.md#assignee-login), the user '
+                + self.ASSIGNEES + ' gives that Status.')
+        assign = ("- Where the issue's assignees lack that login, [Save Tracker Issue](issue.md#save-tracker-issue) "
+                  "with that login as the issue's [Assignee](issue.md#assignee).")
+        positions = [placed.index(item) for item in
+                     ('- [Place Issue on Board](board.md#place-issue-on-board)', find, assign)]
+        self.assertEqual(positions, sorted(positions))
 
     def test_a_removal_changes_no_assignee(self):
         for title in ('Off the Board, With an Item', 'Off the Board, With No Item'):

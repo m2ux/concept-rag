@@ -36,7 +36,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 #### Current Review Handoff
 
-- [Review Pull Request](review-pull-request.md) requesting handoff, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record), confirmed epic readiness, fresh metadata, checkout, criteria, validation evidence and planning destination. Resume only with current agent review evidence. If review fixes changed the head, refresh criterion verification, [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) again for that head and the [initiative record](../artifacts/epic.md#initiative-record) and Follow [Change Overview](change-overview.md) again for the updated integration diff.
+- [Review Pull Request](review-pull-request.md) requesting handoff, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record), confirmed epic readiness and the delivered criteria and validation evidence its [Review Inputs](../artifacts/agent-review.md#review-inputs) take. Resume only with current agent review evidence. If review fixes changed the head, refresh criterion verification, [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) again for that head and the [initiative record](../artifacts/epic.md#initiative-record) and Follow [Change Overview](change-overview.md) again for the updated integration diff.
 - Use the confirmed epic readiness, review identity and published agent review records.
 
 - Require [Epic Readiness](../artifacts/pull-request.md#epic-readiness).

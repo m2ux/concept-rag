@@ -100,7 +100,7 @@ class WorktreePlacement(unittest.TestCase):
 class WorktreeDirectory(unittest.TestCase):
     """One field names the directory every placement field puts its worktrees under."""
 
-    CITE = '[worktree directory](#worktree-directory)'
+    CITE = re.compile(r'\[worktree directory\]\((?:[\w./-]*delivery-branches\.md)?#worktree-directory\)', re.IGNORECASE)
     PLACED = ('Epic Bases', 'Initiative Branches', 'Review Worktrees', 'Task Branches', 'Worktree Path')
 
     def setUp(self):
@@ -121,13 +121,24 @@ class WorktreeDirectory(unittest.TestCase):
     def test_each_placement_field_cites_it(self):
         for title in self.PLACED:
             with self.subTest(field=title):
-                self.assertIn(self.CITE, self.field(title))
+                self.assertRegex(self.field(title), self.CITE)
 
     def test_no_line_names_the_directory_without_citing_it(self):
-        for number, line in enumerate(self.lines, 1):
-            if 'worktree directory' in line.lower() and line != '### Worktree Directory':
-                with self.subTest(line=number):
-                    self.assertEqual(line.count('worktree directory'), line.count(self.CITE))
+        named = 0
+        for folder in (ROOT / 'modes', ROOT / 'protocols', ROOT / 'artifacts'):
+            for path in sorted(folder.glob('*.md')):
+                for number, line in enumerate(path.read_text().splitlines(), 1):
+                    count = line.lower().count('worktree directory')
+                    if not count or line == '### Worktree Directory':
+                        continue
+                    named += 1
+                    with self.subTest(file=path.name, line=number):
+                        self.assertEqual(count, len(self.CITE.findall(line)))
+        self.assertGreaterEqual(named, len(self.PLACED))
+
+    def test_the_search_counts_every_spelling(self):
+        line = 'Under the Worktree Directory and the [worktree directory](#worktree-directory).'
+        self.assertEqual((line.lower().count('worktree directory'), len(self.CITE.findall(line))), (2, 1))
 
 
 if __name__ == '__main__':

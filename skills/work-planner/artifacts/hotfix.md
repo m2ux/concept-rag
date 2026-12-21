@@ -27,7 +27,8 @@ For each open [delivering pull request](#delivering-pull-request), [Read Pull Re
 ##### A Status
 
 - [Place Issue on Board](board.md#place-issue-on-board) with the supplied board, the hot-fix issue and that status, which adds the item where the board has none.
-- Where the issue's assignees lack the user [Assignees](board.md#assignees) gives that Status, [Find User](board.md#find-user) for the [Assignee Login](board.md#assignee-login), then [Save Tracker Issue](issue.md#save-tracker-issue) with that login as the issue's [Assignee](issue.md#assignee).
+- [Find User](board.md#find-user) for the [Assignee Login](board.md#assignee-login), the user [Assignees](board.md#assignees) gives that Status.
+- Where the issue's assignees lack that login, [Save Tracker Issue](issue.md#save-tracker-issue) with that login as the issue's [Assignee](issue.md#assignee).
 
 ##### Off the Board, With an Item
 

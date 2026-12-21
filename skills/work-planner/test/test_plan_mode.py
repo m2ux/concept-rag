@@ -1,5 +1,5 @@
-"""Plan Mode keeps a plan in one home: its planning record on the engineering branch, and drafts from an Approved
-proposal.
+"""Plan Mode keeps a plan in one home: its planning record on the engineering branch, drafts from an Approved
+proposal, and routes each review resolution to the draft it changes.
 
 Every draft body and work item the mode writes lands in the record's folder,
 and the record reaches readers by a commit and push of the engineering branch.

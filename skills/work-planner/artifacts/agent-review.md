@@ -24,7 +24,7 @@ A review record for the exact integration revision.
   - Fix every finding on the reviewed branch, blocking or not, with the smallest edit that makes the criteria hold.
   - When findings cluster in one mechanism, question that mechanism; removing it is preferred to guarding it.
   - Run appropriate regression checks.
-  - [Produce Agent Review](#produce-agent-review) for the resulting head with fresh metadata, updated validation evidence and the same checkout and planning-record folder, then provide its review record to the requester and stop.
+  - [Produce Agent Review](#produce-agent-review) for the resulting head with fresh metadata, updated validation evidence and the same checkout, delivered criteria and planning-record folder, then provide its review record to the requester and stop.
 
 - Every finding must be fixed and re-checked at the recorded head before handoff.
 
