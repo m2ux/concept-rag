@@ -3,6 +3,8 @@ proposal.
 
 Every draft body and work item the mode writes lands in the record's folder,
 and the record reaches readers by a commit and push of the engineering branch.
+No issue is created before reviewers who did not write the plan have reported
+on its drafts, and the user decides each further round.
 """
 import html
 import re
@@ -134,6 +136,60 @@ class PublishedOnEngineering(unittest.TestCase):
                       "(git diff --cached --quiet || git commit -F '<message-file>') && "
                       "git fetch origin engineering && git rebase origin/engineering && git push",
                       publish)
+
+
+class IndependentReviewBeforeCreation(unittest.TestCase):
+    """Plan Mode reports an independent round's findings before it creates an issue, and the user decides each
+    further round; the reviewers are given nothing of the planner's own review."""
+
+    GATHER = '[Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings)'
+    REPORT = '[Report Review Finding](../artifacts/review-finding.md#report-review-finding)'
+
+    def setUp(self):
+        self.review = steps()['review the drafts']
+        self.findings = (ROOT / 'artifacts' / 'review-finding.md').read_text()
+
+    def test_an_independent_round_is_reported_before_any_issue_is_created(self):
+        self.assertLess(self.review.index(self.GATHER), self.review.index(self.REPORT))
+        self.assertIn("for each provided finding, the goal review's and the independent reviewers'", self.review)
+        self.assertIn("- No issue is created before an independent round's findings have been reported, or while "
+                      'a content or structural finding remains.', self.review)
+        titles = STEP.findall((ROOT / 'modes' / 'plan-mode.md').read_text())
+        self.assertLess(titles.index('Review the Drafts'), titles.index('Publish'))
+
+    def test_the_reviewers_are_given_nothing_of_the_planners_review(self):
+        gather = section(self.findings, '### Gather Independent Findings')
+        self.assertIn("- For a first round, leave the planner's goal trace and findings out of it.", gather)
+        self.assertIn('- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review '
+                      'Brief and that lens.', gather)
+        self.assertIn("A first round's brief holds nothing of the planner's own review.",
+                      section(self.findings, '### Review Brief'))
+
+    def test_a_further_round_checks_the_settled_findings(self):
+        gather = section(self.findings, '### Gather Independent Findings')
+        self.assertIn('- For a further round, add the findings already settled and their resolutions', gather)
+        self.assertIn("A further round's brief adds the settled findings and their resolutions.",
+                      section(self.findings, '### Review Brief'))
+
+    def test_each_finding_is_unverified_until_reported(self):
+        gather = section(self.findings, '### Gather Independent Findings')
+        self.assertIn('Each is unverified until it is reported.', gather)
+        report = section(self.findings, '### Report Review Finding')
+        self.assertIn('Verify the problem against the source', report)
+
+    def test_the_user_decides_each_further_round(self):
+        ask = ('- Ask whether to review independently again as an [Interview](../guidelines.md#modes), '
+               "recommending another round while the last round's resolutions changed a criterion or a row.")
+        self.assertIn(ask, self.review)
+        after = self.review[self.review.index(ask):]
+        self.assertIn('  - On acceptance, ' + self.GATHER + ' again with the revised drafts and the settled '
+                      'findings', after)
+        self.assertIn('and ask again.', after)
+
+    def test_a_changed_plan_offers_the_independent_review(self):
+        current = steps()['keep the goal current']
+        self.assertIn('ask whether to review independently as [Review the Drafts](#5-review-the-drafts) asks',
+                      current)
 
 
 class ApprovedBeforeDrafting(unittest.TestCase):

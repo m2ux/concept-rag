@@ -46,8 +46,9 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 ### 5. Review the Drafts
 
 - [Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal).
+- [Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings) with the confirmed goal clauses, the drafts, their work items and file inventories, the record's evidence and the project's source at the revision that evidence names.
 
-- [Report Review Finding](../artifacts/review-finding.md#report-review-finding) for each provided finding, with its scope, evidence and proposed resolution.
+- [Report Review Finding](../artifacts/review-finding.md#report-review-finding) for each provided finding, the goal review's and the independent reviewers', with its scope, evidence and proposed resolution.
 
 - Apply each confirmed resolution to the drafts:
   - For a local epic finding, [Populate Epic Issue Body](../artifacts/epic-issue-body.md#populate-epic-issue-body) with the confirmed Proposal, row and criterion changes, including every new or renumbered criterion in Coverage, retaining the same output path in the record's folder.
@@ -57,7 +58,10 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - Record the finding, resolution and decision in the planning record.
 
-- [Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal) again with the revised initiative and epic bodies and retained goal clauses and sources. No issue is created while a content or structural finding remains. Unresolved links to unpublished issues are recorded with their intended row identities and resolved during publication; no other finding is deferred.
+- [Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal) again with the revised initiative and epic bodies and retained goal clauses and sources.
+- Ask whether to review independently again as an [Interview](../guidelines.md#modes), recommending another round while the last round's resolutions changed a criterion or a row.
+  - On acceptance, [Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings) again with the revised drafts and the settled findings, then report, apply and record what it provides as this step does, and ask again.
+- No issue is created before an independent round's findings have been reported, or while a content or structural finding remains. Unresolved links to unpublished issues are recorded with their intended row identities and resolved during publication; no other finding is deferred.
 - An acceptance criterion is created only once it meets [Initiative Acceptance Criteria](../artifacts/initiative-issue-body.md#initiative-acceptance-criteria).
 
 ### 6. Publish
@@ -112,6 +116,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Report Review Finding](../artifacts/review-finding.md#report-review-finding) for each finding.
   - Apply confirmed resolutions.
   - Repeat that review until clear.
+  - Where a confirmed resolution changed a criterion or a row, ask whether to review independently as [Review the Drafts](#5-review-the-drafts) asks, and on acceptance gather, report and apply those findings as that step does.
   - After each round, [Check Round of Edits](../artifacts/issue-body.md#check-round-of-edits) on affected bodies.
 
 - Whenever tasks, edges or a [File Inventory](../artifacts/work-item.md#file-inventory) change, [Check Dependencies and Numbering](../artifacts/dependency-graph.md#check-dependencies-and-numbering) again.
@@ -162,4 +167,4 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - **Epics that start together.**
   The user has settled which of the initiative's epics start alongside each other, from a proposal the dependency graph makes.
 - **Review before creation.**
-  Findings on that initiative are folded in before any of its issues are created.
+  Findings on that initiative, those of reviewers who did not write it among them, are folded in before any of its issues are created.

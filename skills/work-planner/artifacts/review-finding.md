@@ -4,6 +4,27 @@ One evidenced problem and its proposed solution.
 
 ## Operations
 
+### Gather Independent Findings
+
+The findings of reviewers who read a plan's drafts without the planner's review.
+
+#### 1. Prepare Review Brief
+
+- Compose the [Review Brief](#review-brief) from the supplied confirmed goal clauses, draft bodies, work items, file inventories and evidence, and the project's source at the revision that evidence names.
+- For a first round, leave the planner's goal trace and findings out of it.
+- For a further round, add the findings already settled and their resolutions, so each reviewer checks how they were applied and reports what remains.
+
+#### 2. Dispatch Independent Reviewers
+
+- Name each [Review Lens](#review-lens) the drafts call for.
+- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review Brief and that lens.
+- Each reviewer reads the drafts against that source and changes nothing.
+- Each returns its findings, most severe first, meeting [Finding Content](#finding-content): the draft's claim and the source that contradicts it, each quoted by a file and line the reviewer read.
+
+#### 3. Provide Independent Findings
+
+Provide the returned findings as a [Finding Set](#finding-set). Each is unverified until it is reported.
+
 ### Report Review Finding
 
 The verified findings presented for resolution.
@@ -53,3 +74,11 @@ The supplied findings with their area, severity, problem, proposed solution and 
 ### Finding Result
 
 The verified findings and their confirmed resolutions or pending decisions, retaining evidence gaps.
+
+### Review Brief
+
+What an independent reviewer is given: the confirmed goal clauses, the draft bodies with their work items and file inventories, the plan's evidence, and the project's source at the revision that evidence names. A first round's brief holds nothing of the planner's own review. A further round's brief adds the settled findings and their resolutions.
+
+### Review Lens
+
+One part of a plan a reviewer is confined to, named from the drafts: a part of the system their work changes, or the plan's delivery structure. A plan too small to divide takes one lens.
