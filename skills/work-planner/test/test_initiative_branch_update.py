@@ -79,7 +79,7 @@ class UpdateInitiativeBranch(unittest.TestCase):
 
 class ReusedCheckouts(unittest.TestCase):
     """A checkout kept from an earlier run stands behind its remote, so each update merges the fetched
-    branch into it before it merges anything else."""
+    branch into its checkout before it merges anything else, whether or not it added the worktree."""
 
     def test_each_update_brings_a_reused_checkout_to_the_fetched_branch(self):
         for title, checkout, branch in (
@@ -87,11 +87,12 @@ class ReusedCheckouts(unittest.TestCase):
                 ('3. Prepare Epic Base Checkout', 'epic base', 'that epic base')):
             step = section(BRANCHES, title)
             with self.subTest(step=title):
-                self.assertIn(f'- For an absent {checkout} checkout, [Add Branch Worktree](#add-branch-worktree) '
-                              'in the project checkout', step)
-                self.assertIn('- For an existing one, [Merge Remote Branch](#merge-remote-branch) in the '
-                              f'{checkout} checkout with {branch}', step)
-                self.assertNotIn('reuse an existing one', step)
+                added = (f'- For an absent {checkout} checkout, [Add Branch Worktree](#add-branch-worktree) '
+                         'in the project checkout')
+                merged = ('- [Merge Remote Branch](#merge-remote-branch) in the '
+                          f'{checkout} checkout with {branch}, which brings a checkout kept from an earlier run')
+                self.assertLess(step.index(added), step.index(merged))
+                self.assertNotIn('existing one', step)
 
 
 class SharedBranchCommands(unittest.TestCase):

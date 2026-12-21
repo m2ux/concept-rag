@@ -80,7 +80,7 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 #### 3. Prepare Initiative Branch Checkout
 
 - For an absent initiative branch checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a branch checked out elsewhere returns.
-- For an existing one, [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings the checkout to the fetched branch; stop on failure.
+- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure.
 
 #### 4. Fetch Long-Lived Branch
 
@@ -112,7 +112,7 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 #### 3. Prepare Epic Base Checkout
 
 - For an absent epic base checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a base checked out elsewhere returns.
-- For an existing one, [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings the checkout to the fetched base; stop on failure.
+- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure.
 
 #### 4. Fetch Merge Target
 

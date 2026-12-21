@@ -145,8 +145,8 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
     GOAL = '[Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal)'
     GATHER = '[Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings)'
     REPORT = '[Report Review Finding](../artifacts/review-finding.md#report-review-finding)'
-    SETTLE = 'Follow [Settle Review Findings](#settle-review-findings)'
-    OFFER = 'Follow [Offer Further Round](#offer-further-round)'
+    SETTLE = '[Settle Review Findings](#settle-review-findings)'
+    OFFER = '[Offer Further Round](#offer-further-round)'
     SAVE = 'issue.md#save-tracker-issue'
 
     def setUp(self):
@@ -175,12 +175,12 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
                 self.assertNotIn(self.SAVE, self.found[title.casefold()])
 
     def test_a_round_that_cannot_run_creates_no_issue(self):
-        self.assertIn('- Report a blocker it provides to the user. No issue is created while that blocker stands.',
+        self.assertIn('- Report a blocker it provides to the user and stop; no issue is created while it stands.',
                       self.main)
         gather = section(self.findings, '### Gather Independent Findings')
         self.assertIn('- Where the harness provides no sub-agent dispatch, provide that absent capability as a '
-                      'blocker and stop.', gather)
-        self.assertIn('empty where the reviewers returned none', gather)
+                      '[Review Blocker](#review-blocker) and stop.', gather)
+        self.assertIn('empty where the reviewers returned none, or the [Review Blocker](#review-blocker).', gather)
 
     def test_settling_reports_applies_records_and_traces_the_goal_again(self):
         self.ordered(self.settle, ['- ' + self.REPORT, '- Apply each confirmed resolution to the drafts:',
@@ -197,6 +197,11 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
                                   '  - ' + self.SETTLE + ' with the findings it provides.',
                                   '  - Repeat this offer with those resolutions.'])
 
+    def test_each_named_step_is_called_by_its_own_verb(self):
+        for name in ('Settle Review Findings', 'Offer Further Round'):
+            with self.subTest(step=name):
+                self.assertNotIn(f'Follow [{name}]', self.plan)
+
     def test_a_changed_plan_offers_a_further_round(self):
         self.assertIn("  - Where a confirmed resolution changed a criterion or a row, " + self.OFFER +
                       " with this pass's resolutions, the changed bodies and the findings this pass settled.",
@@ -210,10 +215,12 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
         gather = section(self.findings, '### Gather Independent Findings')
         self.assertIn('- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review '
                       'Brief, that lens and these instructions:', gather)
+        self.assertIn('  - For a further round, check how each settled finding was applied and report what '
+                      'remains.', gather)
         self.assertNotIn('planner', section(self.findings, '#### 1. Prepare Review Brief'))
 
     def test_each_finding_is_unverified_until_reported(self):
-        self.assertIn('Each is unverified until it is reported.',
+        self.assertIn('Each finding is unverified until it is reported.',
                       section(self.findings, '### Gather Independent Findings'))
         self.assertIn('Verify the problem against the source',
                       section(self.findings, '### Report Review Finding'))

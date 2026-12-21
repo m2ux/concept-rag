@@ -14,15 +14,16 @@ Compose the [Review Brief](#review-brief) for the supplied [Review Round](#revie
 
 #### 2. Dispatch Independent Reviewers
 
-- Where the harness provides no sub-agent dispatch, provide that absent capability as a blocker and stop.
+- Where the harness provides no sub-agent dispatch, provide that absent capability as a [Review Blocker](#review-blocker) and stop.
 - Name each [Review Lens](#review-lens) the drafts call for.
 - Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review Brief, that lens and these instructions:
   - Read the drafts against the source the brief names, and change nothing.
   - Return findings, most severe first, each meeting [Finding Content](#finding-content): the draft's claim and the source that contradicts it, each quoted by a file and line read.
+  - For a further round, check how each settled finding was applied and report what remains.
 
 #### 3. Provide Independent Findings
 
-Provide the returned findings as a [Finding Set](#finding-set), empty where the reviewers returned none. Each is unverified until it is reported.
+Provide the returned findings as a [Finding Set](#finding-set), empty where the reviewers returned none, or the [Review Blocker](#review-blocker). Each finding is unverified until it is reported.
 
 ### Report Review Finding
 
@@ -79,13 +80,17 @@ The verified findings and their confirmed resolutions or pending decisions, reta
 What an independent reviewer is given for one [Review Round](#review-round).
 
 - The confirmed goal clauses, the draft bodies with their work items and file inventories, and the plan's evidence.
-- The project's source at the revision that evidence names, one checkout for each repository the drafts' work changes. Where the evidence names no revision, it is the source at each long-lived branch's head, and the brief names the revision read.
+- The source of each repository the drafts' work changes, at the revision that evidence names. Where the evidence names no revision, it is the source at each long-lived branch's head, and the brief names the revision read.
 - A first round's brief holds nothing of the planner's own review. A goal trace or a finding the planning record holds is left out of the evidence it carries.
-- A further round's brief adds the settled findings and their resolutions, so a reviewer checks how each was applied and reports what remains.
+- A further round's brief adds the settled findings and their resolutions.
 
 ### Review Round
 
 Whether a round is the first read of a plan's drafts or a further one. eg `first`, `further`
+
+### Review Blocker
+
+The capability a round could not use, provided in place of its findings. eg `no sub-agent dispatch`
 
 ### Review Lens
 

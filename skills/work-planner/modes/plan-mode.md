@@ -46,10 +46,10 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 ### 5. Review the Drafts
 
 - [Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal).
-- [Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings) for a first round, with the confirmed goal clauses, the drafts, their work items and file inventories and the record's evidence.
-- Report a blocker it provides to the user. No issue is created while that blocker stands.
-- Follow [Settle Review Findings](#settle-review-findings) with the goal review's findings and the independent reviewers'.
-- Follow [Offer Further Round](#offer-further-round) with those resolutions.
+- [Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings) for a first round, with the confirmed goal clauses, the drafts, their work items and file inventories, the record's evidence and the source of each repository the drafts' work changes.
+- Report a blocker it provides to the user and stop; no issue is created while it stands.
+- [Settle Review Findings](#settle-review-findings) with the goal review's findings and the independent reviewers'.
+- [Offer Further Round](#offer-further-round) with those resolutions.
 
 - No issue is created before an independent round has returned and each finding it provided is reported, or while a content or structural finding remains. Unresolved links to unpublished issues are recorded with their intended row identities and resolved during publication; no other finding is deferred.
 - An acceptance criterion is created only once it meets [Initiative Acceptance Criteria](../artifacts/initiative-issue-body.md#initiative-acceptance-criteria).
@@ -78,7 +78,7 @@ One further independent round, at the user's decision.
 - On acceptance:
   - [Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings) for a further round, with the revised bodies and the findings settled so far.
   - Report a blocker it provides to the user and stop.
-  - Follow [Settle Review Findings](#settle-review-findings) with the findings it provides.
+  - [Settle Review Findings](#settle-review-findings) with the findings it provides.
   - Repeat this offer with those resolutions.
 
 ### 6. Publish
@@ -133,7 +133,7 @@ One further independent round, at the user's decision.
   - [Report Review Finding](../artifacts/review-finding.md#report-review-finding) for each finding.
   - Apply confirmed resolutions.
   - Repeat that review until clear.
-  - Where a confirmed resolution changed a criterion or a row, Follow [Offer Further Round](#offer-further-round) with this pass's resolutions, the changed bodies and the findings this pass settled.
+  - Where a confirmed resolution changed a criterion or a row, [Offer Further Round](#offer-further-round) with this pass's resolutions, the changed bodies and the findings this pass settled.
   - After each round, [Check Round of Edits](../artifacts/issue-body.md#check-round-of-edits) on affected bodies.
 
 - Whenever tasks, edges or a [File Inventory](../artifacts/work-item.md#file-inventory) change, [Check Dependencies and Numbering](../artifacts/dependency-graph.md#check-dependencies-and-numbering) again.
