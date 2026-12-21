@@ -281,5 +281,51 @@ class ApprovedBeforeDrafting(unittest.TestCase):
             self.assertNotIn('The assignee is the user', text)
 
 
+class ResolutionRoutes(unittest.TestCase):
+    """A confirmed resolution lands in the draft it changes through that draft's own operation, and each step
+    repeating the ordering review links the operation that performs it."""
+
+    CHECK = '[Check Dependencies and Numbering](../artifacts/dependency-graph.md#check-dependencies-and-numbering)'
+    INVENTORY = '[File Inventory](../artifacts/work-item.md#file-inventory)'
+
+    def setUp(self):
+        self.plan = (ROOT / 'modes' / 'plan-mode.md').read_text()
+        self.settle = section(self.plan, '#### Settle Review Findings')
+
+    def test_each_kind_of_draft_has_its_route(self):
+        apply = self.settle.index('- Apply each confirmed resolution to the drafts:')
+        for route in (
+                '  - For a local epic finding, [Populate Epic Issue Body]'
+                '(../artifacts/epic-issue-body.md#populate-epic-issue-body) with ',
+                '  - For a resolution changing the initiative body, [Draft Initiative Issue Body]'
+                '(../artifacts/initiative-issue-body.md#draft-initiative-issue-body) with the confirmed changes, '
+                "retaining the same output path in the record's folder.",
+                '  - For a resolution changing a work item or its ' + self.INVENTORY + ', [Populate Work Item]'
+                '(../artifacts/work-item.md#populate-work-item) for its task with the confirmed changes, '
+                "retaining the same output file in the record's folder.",
+                '  - For a confirmed distinct concern, draft its own epic and initiative row.'):
+            with self.subTest(route=route[:60]):
+                self.assertLess(apply, self.settle.index(route))
+
+    def test_settling_repeats_the_ordering_review_wherever_rows_change(self):
+        repeat = ('- Where a resolution changed a task row, an edge or a ' + self.INVENTORY + ', or added an epic, '
+                  + self.CHECK + ' again across the drafts and the provided work-item files.')
+        positions = [self.settle.index(item) for item in (
+            '  - For a confirmed distinct concern', repeat,
+            '- Record the finding, resolution and decision in the planning record.')]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_each_step_repeating_the_ordering_review_links_its_operation(self):
+        self.assertNotIn('ordering review', self.plan)
+        found = steps()
+        for label in ('populate the epics', 'review the drafts', 'publish', 'keep the goal current',
+                      'prepare epic delivery'):
+            with self.subTest(step=label):
+                self.assertIn(self.CHECK, found[label])
+        self.assertIn('  - [Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal) and '
+                      + self.CHECK + ' again on changed bodies before returning readiness.',
+                      found['prepare epic delivery'])
+
+
 if __name__ == '__main__':
     unittest.main()
