@@ -139,57 +139,84 @@ class PublishedOnEngineering(unittest.TestCase):
 
 
 class IndependentReviewBeforeCreation(unittest.TestCase):
-    """Plan Mode reports an independent round's findings before it creates an issue, and the user decides each
-    further round; the reviewers are given nothing of the planner's own review."""
+    """Plan Mode reports an independent round before it creates an issue, and the user decides each further
+    round; the reviewers are given nothing of the planner's own review."""
 
+    GOAL = '[Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal)'
     GATHER = '[Gather Independent Findings](../artifacts/review-finding.md#gather-independent-findings)'
     REPORT = '[Report Review Finding](../artifacts/review-finding.md#report-review-finding)'
+    SETTLE = 'Follow [Settle Review Findings](#settle-review-findings)'
+    OFFER = 'Follow [Offer Further Round](#offer-further-round)'
+    SAVE = 'issue.md#save-tracker-issue'
 
     def setUp(self):
-        self.review = steps()['review the drafts']
+        self.plan = (ROOT / 'modes' / 'plan-mode.md').read_text()
+        self.found = steps()
+        self.main = self.found['review the drafts'].split('\n#### ', 1)[0]
+        self.settle = section(self.plan, '#### Settle Review Findings')
+        self.offer = section(self.plan, '#### Offer Further Round')
         self.findings = (ROOT / 'artifacts' / 'review-finding.md').read_text()
 
-    def test_an_independent_round_is_reported_before_any_issue_is_created(self):
-        self.assertLess(self.review.index(self.GATHER), self.review.index(self.REPORT))
-        self.assertIn("for each provided finding, the goal review's and the independent reviewers'", self.review)
-        self.assertIn("- No issue is created before an independent round's findings have been reported, or while "
-                      'a content or structural finding remains.', self.review)
-        titles = STEP.findall((ROOT / 'modes' / 'plan-mode.md').read_text())
-        self.assertLess(titles.index('Review the Drafts'), titles.index('Publish'))
+    def ordered(self, text, items):
+        positions = [text.index(item) for item in items]
+        self.assertEqual(positions, sorted(positions), items)
+
+    def test_a_first_round_is_gathered_settled_and_then_offered_again(self):
+        self.ordered(self.main, ['- ' + self.GOAL + '.', '- ' + self.GATHER + ' for a first round',
+                                 '- ' + self.SETTLE, '- ' + self.OFFER])
+        self.assertIn(self.SETTLE + " with the goal review's findings and the independent reviewers'.", self.main)
+
+    def test_no_issue_is_created_before_an_independent_round_is_reported(self):
+        self.assertIn('- No issue is created before an independent round has returned and each finding it '
+                      'provided is reported, or while a content or structural finding remains.', self.main)
+        titles = STEP.findall(self.plan)
+        for title in titles[:titles.index('Publish')]:
+            with self.subTest(step=title):
+                self.assertNotIn(self.SAVE, self.found[title.casefold()])
+
+    def test_a_round_that_cannot_run_creates_no_issue(self):
+        self.assertIn('- Report a blocker it provides to the user. No issue is created while that blocker stands.',
+                      self.main)
+        gather = section(self.findings, '### Gather Independent Findings')
+        self.assertIn('- Where the harness provides no sub-agent dispatch, provide that absent capability as a '
+                      'blocker and stop.', gather)
+        self.assertIn('empty where the reviewers returned none', gather)
+
+    def test_settling_reports_applies_records_and_traces_the_goal_again(self):
+        self.ordered(self.settle, ['- ' + self.REPORT, '- Apply each confirmed resolution to the drafts:',
+                                   '- Record the finding, resolution and decision in the planning record.',
+                                   '- ' + self.GOAL + ' again'])
+
+    def test_the_user_decides_each_further_round_after_its_resolutions(self):
+        self.ordered(self.offer, ['- Ask whether to review independently again as an '
+                                  '[Interview](../guidelines.md#modes), recommending another round while the '
+                                  'supplied resolutions changed a criterion or a row.',
+                                  '- On acceptance:',
+                                  '  - ' + self.GATHER + ' for a further round, with the revised bodies and the '
+                                  'findings settled so far.',
+                                  '  - ' + self.SETTLE + ' with the findings it provides.',
+                                  '  - Repeat this offer with those resolutions.'])
+
+    def test_a_changed_plan_offers_a_further_round(self):
+        self.assertIn("  - Where a confirmed resolution changed a criterion or a row, " + self.OFFER +
+                      " with this pass's resolutions, the changed bodies and the findings this pass settled.",
+                      self.found['keep the goal current'])
 
     def test_the_reviewers_are_given_nothing_of_the_planners_review(self):
+        brief = section(self.findings, '### Review Brief')
+        self.assertIn("- A first round's brief holds nothing of the planner's own review. A goal trace or a "
+                      'finding the planning record holds is left out of the evidence it carries.', brief)
+        self.assertIn("- A further round's brief adds the settled findings and their resolutions", brief)
         gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn("- For a first round, leave the planner's goal trace and findings out of it.", gather)
         self.assertIn('- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review '
-                      'Brief and that lens.', gather)
-        self.assertIn("A first round's brief holds nothing of the planner's own review.",
-                      section(self.findings, '### Review Brief'))
-
-    def test_a_further_round_checks_the_settled_findings(self):
-        gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn('- For a further round, add the findings already settled and their resolutions', gather)
-        self.assertIn("A further round's brief adds the settled findings and their resolutions.",
-                      section(self.findings, '### Review Brief'))
+                      'Brief, that lens and these instructions:', gather)
+        self.assertNotIn('planner', section(self.findings, '#### 1. Prepare Review Brief'))
 
     def test_each_finding_is_unverified_until_reported(self):
-        gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn('Each is unverified until it is reported.', gather)
-        report = section(self.findings, '### Report Review Finding')
-        self.assertIn('Verify the problem against the source', report)
-
-    def test_the_user_decides_each_further_round(self):
-        ask = ('- Ask whether to review independently again as an [Interview](../guidelines.md#modes), '
-               "recommending another round while the last round's resolutions changed a criterion or a row.")
-        self.assertIn(ask, self.review)
-        after = self.review[self.review.index(ask):]
-        self.assertIn('  - On acceptance, ' + self.GATHER + ' again with the revised drafts and the settled '
-                      'findings', after)
-        self.assertIn('and ask again.', after)
-
-    def test_a_changed_plan_offers_the_independent_review(self):
-        current = steps()['keep the goal current']
-        self.assertIn('ask whether to review independently as [Review the Drafts](#5-review-the-drafts) asks',
-                      current)
+        self.assertIn('Each is unverified until it is reported.',
+                      section(self.findings, '### Gather Independent Findings'))
+        self.assertIn('Verify the problem against the source',
+                      section(self.findings, '### Report Review Finding'))
 
 
 class ApprovedBeforeDrafting(unittest.TestCase):

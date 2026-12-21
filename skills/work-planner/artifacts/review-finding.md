@@ -10,20 +10,19 @@ The findings of reviewers who read a plan's drafts without the planner's review.
 
 #### 1. Prepare Review Brief
 
-- Compose the [Review Brief](#review-brief) from the supplied confirmed goal clauses, draft bodies, work items, file inventories and evidence, and the project's source at the revision that evidence names.
-- For a first round, leave the planner's goal trace and findings out of it.
-- For a further round, add the findings already settled and their resolutions, so each reviewer checks how they were applied and reports what remains.
+Compose the [Review Brief](#review-brief) for the supplied [Review Round](#review-round) from the supplied inputs.
 
 #### 2. Dispatch Independent Reviewers
 
+- Where the harness provides no sub-agent dispatch, provide that absent capability as a blocker and stop.
 - Name each [Review Lens](#review-lens) the drafts call for.
-- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review Brief and that lens.
-- Each reviewer reads the drafts against that source and changes nothing.
-- Each returns its findings, most severe first, meeting [Finding Content](#finding-content): the draft's claim and the source that contradicts it, each quoted by a file and line the reviewer read.
+- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review Brief, that lens and these instructions:
+  - Read the drafts against the source the brief names, and change nothing.
+  - Return findings, most severe first, each meeting [Finding Content](#finding-content): the draft's claim and the source that contradicts it, each quoted by a file and line read.
 
 #### 3. Provide Independent Findings
 
-Provide the returned findings as a [Finding Set](#finding-set). Each is unverified until it is reported.
+Provide the returned findings as a [Finding Set](#finding-set), empty where the reviewers returned none. Each is unverified until it is reported.
 
 ### Report Review Finding
 
@@ -77,7 +76,16 @@ The verified findings and their confirmed resolutions or pending decisions, reta
 
 ### Review Brief
 
-What an independent reviewer is given: the confirmed goal clauses, the draft bodies with their work items and file inventories, the plan's evidence, and the project's source at the revision that evidence names. A first round's brief holds nothing of the planner's own review. A further round's brief adds the settled findings and their resolutions.
+What an independent reviewer is given for one [Review Round](#review-round).
+
+- The confirmed goal clauses, the draft bodies with their work items and file inventories, and the plan's evidence.
+- The project's source at the revision that evidence names, one checkout for each repository the drafts' work changes. Where the evidence names no revision, it is the source at each long-lived branch's head, and the brief names the revision read.
+- A first round's brief holds nothing of the planner's own review. A goal trace or a finding the planning record holds is left out of the evidence it carries.
+- A further round's brief adds the settled findings and their resolutions, so a reviewer checks how each was applied and reports what remains.
+
+### Review Round
+
+Whether a round is the first read of a plan's drafts or a further one. eg `first`, `further`
 
 ### Review Lens
 
