@@ -385,7 +385,7 @@ Whether the supplied request needs the issue discussion.
 
 ### Issue Changes
 
-The supplied complete body file, title and labels for creation, or the selected body, metadata and assignee changes for an existing issue, with an optional comment file. A body change to an existing issue carries the [Issue Record](#issue-record) the body was derived from, as the issue stood when that record was read. eg `body.md`, `issue-943.json`
+The supplied complete body file, title and labels for creation, or the selected body, metadata and assignee changes for an existing issue, with an optional comment file. A body change to an existing issue carries the [Issue Record](#issue-record) the body was derived from, as the issue stood when that record was read. A body derived after a save of the issue is derived from the [Issue Record](#issue-record) that save provided, or from one read since. eg `body.md`, `issue-943.json`
 
 ### Assignee
 
