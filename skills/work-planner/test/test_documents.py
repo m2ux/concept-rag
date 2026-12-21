@@ -1010,7 +1010,8 @@ class ReviewInputsAtEachCall(unittest.TestCase):
             "the epic base's checkout for an epic review or the initiative branch's for an initiative review",
             'the delivered criteria',
             "the [planning folder](../artifacts/planning-record.md#planning-folder) of the review pull request's own "
-            'record, whose reference is its number and which holds its architecture overview where one is published'),
+            'record, whose reference is its number: the one holding its architecture overview where one is published, and '
+            'otherwise the folder the Populate Planning Record that follows creates.'),
         'artifacts/agent-review.md': ('the same checkout, delivered criteria and planning-record folder',),
     }
 

@@ -8,6 +8,7 @@ between runs. Epic Integration applies the update before it updates an epic
 base and Sync before an initiative review opens, and each routes any failure
 it provides. The commands the two updates share have one specification each.
 """
+import os
 import re
 import subprocess
 import sys
@@ -149,7 +150,8 @@ UPDATES = (('Update Initiative Branch', '3. Prepare Initiative Branch Checkout',
            ('Update Epic Base', '3. Prepare Epic Base Checkout', '5. Merge Current Target', 'epic base'),
            ('Update Task Branch', None, '3. Merge Current Task Base', 'unit'))
 GIT = ('git', '-c', 'user.email=t@t', '-c', 'user.name=T', '-c', 'init.defaultBranch=main')
-CLEAN = re.compile(r'^- A \[Clean Checkout\]\(#clean-checkout\) reads `([^`]+)` and names no merge\.$', re.MULTILINE)
+CLEAN = re.compile(r"^- A \[Clean Checkout\]\(#clean-checkout\) opens with `([^`]+)` and the checkout's own branch, "
+                   r'reads `([^`]+)` and names no merge or other operation in progress\.$', re.MULTILINE)
 MERGING = re.compile(r'^- A merge in progress reads `([^`]+)` or `([^`]+)`, whatever its tree holds\.$', re.MULTILINE)
 
 
@@ -219,15 +221,20 @@ class UsableCheckouts(unittest.TestCase):
         self.assertIn('provide [Checkout Status](#checkout-status) to the requester',
                       section(BRANCHES, 'Check Clean Checkout'))
         self.assertIn('a merge in progress where the status names one', section(BRANCHES, 'Checkout Status'))
-        self.assertIn('no tracked or untracked change and no merge in progress', section(BRANCHES, 'Clean Checkout'))
+        self.assertEqual(command('Check Clean Checkout'),
+                         'LC_ALL=C git -c status.short=false status --untracked-files=all')
+        clean = section(BRANCHES, 'Clean Checkout')
+        self.assertIn('A checkout on its own branch whose [Checkout Status](#checkout-status) holds no tracked or '
+                      'untracked change and no merge or other operation in progress.', clean)
+        self.assertIn('A detached head, another branch and a stopped rebase are each not clean.', clean)
 
     def test_the_commands_do_what_their_specifications_state(self):
-        """The facts the updates rest on: the status reads clean on a clean checkout alone, names a merge in
-        progress whatever the tree holds, names its branch and fails outside a repository, and an aborted merge
-        returns the checkout to the head it held with a clean tree."""
+        """The facts the updates rest on: the status reads clean on a clean checkout of its own branch alone,
+        whatever the user's status format, names a merge in progress whatever the tree holds, fails outside a
+        repository, and an aborted merge returns the checkout to the head it held with a clean tree."""
         check, abort = command('Check Clean Checkout'), command('Abort Merge')
         spec = section(BRANCHES, 'Check Clean Checkout')
-        reads_clean = CLEAN.search(spec)[1]
+        opens, reads_clean = CLEAN.search(spec).groups()
         merging = MERGING.search(spec).groups()
 
         def git(*args, cwd):
@@ -235,18 +242,23 @@ class UsableCheckouts(unittest.TestCase):
 
         def shell(line, cwd):
             return subprocess.run(line, cwd=cwd, shell=True, capture_output=True, text=True,
-                                  env={'LC_ALL': 'C', 'PATH': '/usr/local/bin:/usr/bin:/bin',
+                                  env={**os.environ, 'GIT_CONFIG_GLOBAL': str(short),
                                        'GIT_CEILING_DIRECTORIES': str(Path(cwd).parent)})
 
-        def clean(cwd):
+        def clean(cwd, branch='main'):
             status = shell(check, cwd)
             self.assertEqual(status.returncode, 0)
-            return reads_clean in status.stdout and not any(text in status.stdout for text in merging)
+            return (status.stdout.startswith(f'{opens} {branch}\n') and reads_clean in status.stdout
+                    and not any(text in status.stdout for text in merging)
+                    and 'in progress' not in status.stdout and 'You are currently' not in status.stdout)
 
         def merge_named(cwd):
             return [text for text in merging if text in shell(check, cwd).stdout]
 
         with tempfile.TemporaryDirectory() as tmp:
+            # A user whose status prints the short form, which says nothing for a clean tree.
+            short = Path(tmp) / 'gitconfig'
+            short.write_text('[status]\n\tshort = true\n')
             outside = Path(tmp) / 'outside'
             outside.mkdir()
             self.assertNotEqual(shell(check, outside).returncode, 0)
@@ -266,7 +278,23 @@ class UsableCheckouts(unittest.TestCase):
             head = git('rev-parse', 'HEAD', cwd=root).stdout
 
             self.assertTrue(clean(root))
-            self.assertIn('On branch main', shell(check, root).stdout)
+            self.assertEqual(shell('git status', root).stdout, '')
+
+            # Another branch, a detached head and a stopped rebase each read the clean sentence or none.
+            git('checkout', 'other', cwd=root)
+            self.assertFalse(clean(root))
+            self.assertTrue(clean(root, 'other'))
+            git('checkout', '--detach', 'main', cwd=root)
+            self.assertIn(reads_clean, shell(check, root).stdout)
+            self.assertFalse(clean(root))
+            git('checkout', 'other', cwd=root)
+            self.assertNotEqual(git('rebase', 'main', cwd=root).returncode, 0)
+            self.assertFalse(clean(root, 'other'))
+            git('add', 'f', cwd=root)
+            self.assertFalse(clean(root, 'other'))
+            self.assertEqual(git('rebase', '--abort', cwd=root).returncode, 0)
+            git('checkout', 'main', cwd=root)
+            self.assertTrue(clean(root))
             (root / 'stray').write_text('x')
             self.assertFalse(clean(root))
             self.assertIn('stray', shell(check, root).stdout)

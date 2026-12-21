@@ -325,10 +325,11 @@ Report the branch, each tracked and untracked change and any merge in progress o
 
 Run in the [Checkout](#checkout).
 
-`git status --untracked-files=all`
+`LC_ALL=C git -c status.short=false status --untracked-files=all`
 
-- A [Clean Checkout](#clean-checkout) reads `nothing to commit, working tree clean` and names no merge.
+- A [Clean Checkout](#clean-checkout) opens with `On branch` and the checkout's own branch, reads `nothing to commit, working tree clean` and names no merge or other operation in progress.
 - A merge in progress reads `You have unmerged paths` or `All conflicts fixed but you are still merging`, whatever its tree holds.
+- The command fixes git's untranslated long form, whatever the user's locale and `status.short` hold.
 
 ### Push Checked-Out Branch
 
@@ -625,7 +626,7 @@ The full name of one branch looked up on origin, and the listing's output: that 
 
 ### Clean Checkout
 
-A checkout on its branch whose [Checkout Status](#checkout-status) holds no tracked or untracked change and no merge in progress.
+A checkout on its own branch whose [Checkout Status](#checkout-status) holds no tracked or untracked change and no merge or other operation in progress. A detached head, another branch and a stopped rebase are each not clean.
 
 ### Successful Merge
 
