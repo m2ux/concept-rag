@@ -1032,3 +1032,25 @@ class ReviewInputsAtEachCall(unittest.TestCase):
                       'findings', inputs)
         self.assertIn('the planning-record folder that takes the review record', inputs)
 
+
+class LabelDefinitionSource(unittest.TestCase):
+    """Repository Labels names where a required label's colour and description come from."""
+
+    def setUp(self):
+        self.path = ROOT / 'artifacts' / 'repository-labels.md'
+        self.identity = field(self.path, 'Label Identity')
+
+    def test_label_identity_names_the_colour(self):
+        self.assertRegex(self.identity, r'- \*\*Colour\.\*\*\n  `[0-9a-f]{6}`, ')
+
+    def test_label_identity_names_each_description_source(self):
+        description = self.identity.split('- **Description.**\n', 1)[1]
+        for source in ('[Registration](work-kind.md#registration)', '[Themes](board.md#themes)',
+                       '[Priority Label](work-priority.md#priority-label)'):
+            with self.subTest(source=source):
+                self.assertIn(source, description)
+
+    def test_create_label_takes_both_from_label_identity(self):
+        create = operation_body(self.path, 'Ensure Repository Labels')
+        self.assertIn('-f color=[<hex-colour>](#label-identity)', create)
+        self.assertIn("-f description='[<description>](#label-identity)'", create)
