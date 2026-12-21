@@ -636,9 +636,6 @@ The operation and error, discrepancy or missing evidence that prevents a verifie
 
 Delivery requires the user's authorization for the selected target and the harness capability to execute its mutation. A task merges into its [epic base](delivery-branches.md#epic-bases), and a [hot-fix](hotfix.md#delivery-unit) into its declared long-lived target, within the authorization and harness permission granted for that target. A target that requires an approving review is merged by its reviewer. An epic or initiative review pull request is the user's to merge, as [Read Target Review Requirements](#1-read-target-review-requirements) states.
 
-- **Claude Code.**
-  User settings (`~/.claude/settings.json`) grant it with an `autoMode.allow` rule and an `autoMode.environment` entry, each array keeping `"$defaults"`; auto mode reads neither from project settings. `claude auto-mode config` prints the rules in effect. eg `{"autoMode": {"environment": ["$defaults", "Source control: github.com/m2ux/workflow-server. Epic bases named iNN/eNN/<branch> carry no review requirement; the default branch requires an approving review"], "allow": ["$defaults", "Merging a task pull request into an epic base iNN/eNN/<branch> of github.com/m2ux/workflow-server is allowed: the work-planner skill's Deliver mode authorizes it and the base requires no review"]}}`
-
 ### Initiative Review
 
 The pull request that carries an initiative's whole work from one of its [initiative branches](delivery-branches.md#initiative-branches) into that branch's long-lived branch.
