@@ -1,12 +1,13 @@
-"""Mode summaries in each skill's SKILL.md, and in Align and Sync mode each issue body derived from the issue's latest record.
+"""Mode summaries in each skill's SKILL.md, and in Align, Sync and Deliver mode, Task Merge and Issue Delivery each issue body derived from the issue's latest record.
 
 A mode bullet names a request that selects the mode, as the skill guidelines'
 Modes section states. Selectivity is a judgement, so the checks here cover the
 clauses a reader can measure: the phrase's shape and the length of the list.
 
 Save Tracker Issue writes a body only while the issue holds the body the change
-was read from, so a mode that saves an issue and goes on to derive another body
-of it names the record that save provided, as Issue Changes states.
+was read from, so a procedure that saves an issue and goes on to derive another
+body of it names the record that save provided, as Issue Changes states. A call
+that provides the saved record leaves its caller nothing to read.
 """
 import re
 import unittest
@@ -16,6 +17,7 @@ SKILLS = Path(__file__).resolve().parents[2]
 ROOT = Path(__file__).resolve().parents[1]
 ALIGN = ROOT / 'modes' / 'align-mode.md'
 SYNC = ROOT / 'modes' / 'sync-mode.md'
+DELIVER = ROOT / 'modes' / 'deliver-mode.md'
 ISSUE = ROOT / 'artifacts' / 'issue.md'
 
 STATUS = re.compile(r'\b(In Progress|In Review|Backlog|Ready|Done)\b')
@@ -110,29 +112,53 @@ SAVE = 'issue.md#save-tracker-issue'
 READ = 'issue.md#read-tracker-issue'
 RECORD = 'issue.md#issue-record'
 PLAN_GAP = 'epic-issue-body.md#plan-gap-task'
-# Each operation that provides an issue body from the issue's record, with the kind of issue it serves; an
-# operation serving either kind takes its kind from the step applying it.
+ISSUE_DELIVERY = 'issue-delivery.md'
+TASK_MERGE = 'task-merge.md'
+EPIC, INITIATIVE = frozenset(['epic']), frozenset(['initiative'])
+KINDS = EPIC | INITIATIVE
+# A step working on a hot-fix, or on an issue not yet saved, works on neither kind.
+OTHER = frozenset(['other'])
+OTHER_NAMED = re.compile(r'\bhot-fix|\bunsaved issue\b', re.IGNORECASE)
+# Each call that provides an issue body from the issue's record, with the kind of issue it serves; an operation
+# serving either kind takes its kind from the step applying it. A protocol listed here derives an epic's body
+# from the record its caller supplies.
 DERIVES = {
-    'epic-issue-body.md#sync-epic': 'epic',
-    'epic-issue-body.md#revise-epic-rows': 'epic',
-    PLAN_GAP: 'epic',
-    'epic.md#inspect-epic-delivery': 'epic',
-    'delivery-evidence.md#read-delivery-evidence': 'epic',
-    'initiative-issue-body.md#sync-initiative': 'initiative',
+    'epic-issue-body.md#sync-epic': EPIC,
+    'epic-issue-body.md#revise-epic-rows': EPIC,
+    'epic-issue-body.md#populate-epic-issue-body': EPIC,
+    'epic-issue-body.md#release-row': EPIC,
+    PLAN_GAP: EPIC,
+    'epic.md#inspect-epic-delivery': EPIC,
+    'delivery-evidence.md#read-delivery-evidence': EPIC,
+    'initiative-issue-body.md#sync-initiative': INITIATIVE,
     'acceptance-criteria.md#tick-verified-criteria': None,
     'issue-body.md#apply-body-corrections': None,
+    ISSUE_DELIVERY: EPIC,
+    TASK_MERGE: EPIC,
 }
-# Each call that saves an epic or initiative body: Save Tracker Issue, and each operation or protocol the two
-# modes call that reaches it for such a body, with the kind it saves. Review Pull Request and Epic Integration
-# reach it only for an arising standalone issue, so neither is listed.
+# Each call that saves an epic or initiative body: Save Tracker Issue, and each operation, protocol or mode the
+# procedures call that reaches it for such a body, with the kinds it saves.
 SAVES = {
     SAVE: None,
-    PLAN_GAP: 'epic',
-    'issue-delivery.md': 'epic',
     'issue-body.md#repair-issue-format': None,
+    PLAN_GAP: EPIC,
+    ISSUE_DELIVERY: EPIC,
+    TASK_MERGE: EPIC,
+    'unit-dispatch.md': EPIC,
+    'advance-mode.md': KINDS,
+    'hoist-mode.md': KINDS,
 }
-KINDS = frozenset(['epic', 'initiative'])
-TARGET = re.compile(r'\]\(\.\./(?:artifacts|protocols)/([\w-]+\.md(?:#[\w-]+)?)\)')
+# Each call that reaches Save Tracker Issue for another issue alone: an arising standalone issue an agent
+# review saves, or the hot-fix under review.
+SAVES_ELSEWHERE = frozenset(['review-pull-request.md', 'epic-integration.md', 'hotfix-review.md'])
+# Each saving call that provides the Issue Record of the issue it saved.
+PROVIDES = {PLAN_GAP: EPIC, ISSUE_DELIVERY: EPIC}
+# The runs of a procedure the search reads in sequence: a protocol runs once for each unit its caller gives it,
+# so a run follows the saves of the run before it.
+RUNS = {ALIGN: 1, SYNC: 1, DELIVER: 1, ROOT / 'protocols' / 'task-merge.md': 2,
+        ROOT / 'protocols' / 'issue-delivery.md': 2}
+TARGET = re.compile(r'\]\((?:\.\./(?:artifacts|protocols|modes)/)?([\w-]+\.md(?:#[\w-]+)?)\)')
+LINK = re.compile(r'\]\((?:(?:\.\./\w+/)?([\w-]+\.md))?(#[\w-]+)?\)')
 SAVED = re.compile(r'\bsaved (epic|initiative|issue|body)\b')
 # An epic's initiative record and an initiative's epic records are inputs beside the issue a step works on.
 BESIDE = re.compile(r'\b(?:initiative|epic) records?\b', re.IGNORECASE)
@@ -141,10 +167,16 @@ BESIDE = re.compile(r'\b(?:initiative|epic) records?\b', re.IGNORECASE)
 READ_KIND = re.compile(r"(?:the|each|every) (epic|initiative)(?:'s (?:body|JSON|current JSON))?\b(?!')")
 READ_KINDS = re.compile(rf' for ((?:{READ_KIND.pattern.replace("(epic|initiative)", "(?:epic|initiative)")}(?: and )?)+)')
 READ_ANY = re.compile(r' for (?:each|every|the selected|each selected) issue\b')
+# A fetch an instruction states in words.
+FETCH = re.compile(r'\b[Ff]etch (?:the|each|every) (?:saved )?(epic|initiative|body)\b')
+# The record a step run once for each item takes, which its own save of the item before renews.
+LATEST = re.compile(r'\[Issue Record\]\(\.\./artifacts/issue\.md#issue-record\) [^,.]*\blast save or read provided')
+# Evidence named as an earlier step of the procedure provided it.
+EARLIER = re.compile(r'\b(?:records|snapshot|evidence)\b[^,.]*\]\(#[\w-]+\) provided')
 
 
 def instructions(text: str) -> list[tuple[str, list[str]]]:
-    """Each instruction of a mode's Procedure in reading order, with the bullets enclosing it, innermost first."""
+    """Each instruction of a Procedure in reading order, with the bullets enclosing it, innermost first."""
     found, enclosing, inside = [], [], False
     for line in text.splitlines():
         if line.startswith('## '):
@@ -169,91 +201,224 @@ def kinds_named(text: str) -> frozenset[str]:
 
 
 def kinds_of(item: str, enclosing: list[str]) -> frozenset[str]:
-    """The kinds of issue an instruction works on: the kind its deriving or saving calls serve, else the kinds
-    it names, else the kinds the nearest enclosing bullet names. Empty where none is named."""
-    served = {{**DERIVES, **SAVES}.get(target) for target in TARGET.findall(item)} - {None}
-    if served:
-        return frozenset(served)
-    return next((kinds_named(text) for text in [item] + enclosing if kinds_named(text)), frozenset())
+    """The kinds of issue an instruction works on: neither where it or a bullet enclosing it names a hot-fix or
+    an unsaved issue, else the kinds its deriving or saving calls serve, else the kinds it names, else the kinds the nearest enclosing
+    bullet names. Empty where none is named."""
+    if any(OTHER_NAMED.search(visible(text)) for text in [item] + enclosing):
+        return OTHER
+    served = frozenset().union(*({**DERIVES, **SAVES}.get(target) or () for target in TARGET.findall(item)))
+    return served or next((kinds_named(text) for text in [item] + enclosing if kinds_named(text)), frozenset())
+
+
+def kinds_fetched(item: str) -> set[str]:
+    """The kinds of issue a Read Tracker Issue names as the issue it fetches. A read of another issue, or of an
+    issue's discussion, fetches none."""
+    if '](../artifacts/' + READ + ')' not in item:
+        return set()
+    fetched = visible(item.split('](../artifacts/' + READ + ')', 1)[1])
+    named = READ_KINDS.match(fetched)
+    return set(KINDS) if READ_ANY.match(fetched) else set(READ_KIND.findall(named.group(1))) if named else set()
 
 
 def kinds_read(item: str, saved: set[str]) -> set[str]:
-    """The kinds of issue whose current record an instruction reads: the kinds a Read Tracker Issue names as
-    the issue it fetches, and the saved issue an instruction names, which is the one the last save wrote. A
-    read of another issue, or of an issue's discussion, reads none."""
-    found = set()
-    if '](../artifacts/' + READ + ')' in item:
-        fetched = visible(item.split('](../artifacts/' + READ + ')', 1)[1])
-        named = READ_KINDS.match(fetched)
-        found |= set(KINDS) if READ_ANY.match(fetched) else set(READ_KIND.findall(named.group(1))) if named else set()
+    """The kinds of issue whose current record an instruction reads: the kinds it fetches, and the saved issue
+    it names, which is the one the last save wrote."""
+    found = kinds_fetched(item)
     for word in SAVED.findall(item):
         found |= {word} if word in KINDS else saved
     return found
 
 
-def stale_derivations(text: str) -> list[str]:
+def stale_derivations(text: str, runs: int = 1) -> list[str]:
     """Each instruction deriving an issue body, after a save of that kind of issue, from no record named since.
 
-    A save is a link to a call SAVES lists. A derivation is a link to an operation DERIVES lists, or a Save
-    Tracker Issue whose own instruction derives nothing, since it writes a body derived earlier. A derivation
-    names its record by linking Issue Record in its own instruction; a read of that kind of issue, or the
-    saved issue named, makes the record current for the instructions after it. A save naming no kind writes
-    the kinds derived since the save before it."""
+    A save is a link to a call SAVES lists. A derivation is a link to a call DERIVES lists, or a Save Tracker
+    Issue whose own instruction derives nothing, since it writes a body derived earlier. A derivation names its
+    record by linking Issue Record in its own instruction; a read of that kind of issue, or the saved issue
+    named, makes the record current for the instructions after it. A save naming no kind writes the kinds
+    derived since the save before it. An instruction that derives and saves one kind may run again after its
+    own save, so it names its record whatever precedes it, and one run for each item names the record the
+    issue's last save or read provided. Each run after the first begins where the run before it ended."""
     findings, stale, derived, saved = [], set(), set(), set()
+    for _ in range(runs):
+        for item, enclosing in instructions(text):
+            kinds = kinds_of(item, enclosing)
+            targets = TARGET.findall(item)
+            named, refused, renews = RECORD in targets, False, False
+            stale -= kinds_read(item, saved)
+            for position, target in enumerate(targets):
+                if target in DERIVES:
+                    subject = (kinds or KINDS) & KINDS
+                    saves = bool(subject) and any(later in SAVES for later in targets[position:])
+                    refused |= not named and (bool(stale & subject) or saves)
+                    renews |= saves
+                    stale -= subject
+                    derived |= subject
+                if target in SAVES:
+                    subject = (kinds or derived or KINDS) & KINDS
+                    refused |= target == SAVE and bool(stale & subject) and not any(
+                        earlier in DERIVES for earlier in targets[:position])
+                    stale |= subject
+                    saved, derived = set(subject), set()
+            refused |= renews and item.startswith('For each ') and not LATEST.search(item)
+            if refused and item not in findings:
+                findings.append(item)
+    return findings
+
+
+def repeated_reads(text: str) -> list[str]:
+    """Each instruction fetching an issue whose saved record a call has provided, with no derivation or fetch
+    of that kind of issue since the call."""
+    findings, provided = [], set()
     for item, enclosing in instructions(text):
         kinds = kinds_of(item, enclosing)
         targets = TARGET.findall(item)
-        stale -= kinds_read(item, saved)
-        for position, target in enumerate(targets):
+        fetched = kinds_fetched(item) | {kind for word in FETCH.findall(visible(item))
+                                         for kind in ([word] if word in KINDS else KINDS)}
+        if fetched & provided:
+            findings.append(item)
+        provided -= fetched
+        for target in targets:
             if target in DERIVES:
-                subject = kinds or KINDS
-                if stale & subject and RECORD not in targets:
-                    findings.append(item)
-                stale -= subject
-                derived |= subject
-            if target in SAVES:
-                subject = kinds or derived or KINDS
-                if target == SAVE and stale & subject and not any(
-                        earlier in DERIVES for earlier in targets[:position]):
-                    findings.append(item)
-                stale |= subject
-                saved, derived = set(subject), set()
+                provided -= kinds or KINDS
+            if target in PROVIDES:
+                provided |= kinds & PROVIDES[target]
     return findings
+
+
+def earlier_evidence(text: str) -> list[str]:
+    """Each derivation taking pull request records, an issue-link snapshot or evidence as an earlier step of
+    the procedure provided it."""
+    return [item for item, _ in instructions(text)
+            if EARLIER.search(item) and any(target in DERIVES for target in TARGET.findall(item))]
+
+
+def bodies() -> dict[str, str]:
+    """The text of each mode's and protocol's Procedure and of each section of the skill's documents, under
+    the name a link reaches it by."""
+    found = {}
+    for folder in ('artifacts', 'modes', 'protocols'):
+        for path in sorted((ROOT / folder).glob('*.md')):
+            lines, heads, fenced = path.read_text().splitlines(), [], False
+            for index, line in enumerate(lines):
+                fenced ^= line.startswith('```')
+                title = None if fenced else re.match(r'(#+) (.*)', line)
+                if title:
+                    anchor = re.sub(r'[^\w\- ]', '', title.group(2).lower()).replace(' ', '-')
+                    heads.append((index, len(title.group(1)), anchor))
+            for position, (start, level, anchor) in enumerate(heads):
+                end = next((index for index, deep, _ in heads[position + 1:] if deep <= level), len(lines))
+                found[f'{path.name}#{anchor}'] = '\n'.join(lines[start + 1:end])
+            found[path.name] = found.get(f'{path.name}#procedure', '')
+    return found
+
+
+def reached(name: str, found: dict[str, str]) -> set[str]:
+    """Each procedure and section a call reaches through the links of the text it names."""
+    seen, queue = set(), [name]
+    while queue:
+        current = queue.pop()
+        for file, mark in LINK.findall(found.get(current, '')):
+            linked = (file or current.split('#')[0]) + mark
+            if linked in found and linked not in seen:
+                seen.add(linked)
+                queue.append(linked)
+    return seen
 
 
 def procedure(*lines: str) -> str:
     return '\n'.join(('## Procedure', '', '### 1. Step', '') + lines)
 
 
+def call(target: str) -> str:
+    folder = 'artifacts' if '#' in target else 'modes' if target.endswith('-mode.md') else 'protocols'
+    return f'[Call](../{folder}/{target})'
+
+
 SAVE_IT = '[Save Tracker Issue](../artifacts/issue.md#save-tracker-issue)'
+READ_IT = '[Read Tracker Issue](../artifacts/issue.md#read-tracker-issue)'
 SYNC_EPIC = '[Sync Epic](../artifacts/epic-issue-body.md#sync-epic)'
 SYNC_INITIATIVE = '[Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative)'
+TICK = '[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria)'
 NAMED = '[Issue Record](../artifacts/issue.md#issue-record)'
+LAST = f"{NAMED} the epic's last save or read provided"
 
 
 class RepeatedSaves(unittest.TestCase):
     def test_no_step_derives_a_body_from_a_record_read_before_a_save(self):
-        for path in (ALIGN, SYNC):
-            with self.subTest(mode=path.name):
-                self.assertEqual(stale_derivations(path.read_text()), [])
+        for path, runs in RUNS.items():
+            with self.subTest(procedure=path.name):
+                self.assertEqual(stale_derivations(path.read_text(), runs), [])
 
-    def test_the_search_reads_each_mode_s_named_records(self):
-        """With the Issue Record link taken out, each mode holds a derivation the search refuses."""
-        for path in (ALIGN, SYNC):
-            with self.subTest(mode=path.name):
-                self.assertTrue(stale_derivations(path.read_text().replace(NAMED, 'record')))
+    def test_the_search_reads_each_procedure_s_named_records(self):
+        """With the Issue Record link taken out, each procedure holds a derivation the search refuses."""
+        for path, runs in RUNS.items():
+            with self.subTest(procedure=path.name):
+                self.assertTrue(stale_derivations(path.read_text().replace(NAMED, 'record'), runs))
 
-    def test_a_call_that_saves_an_epic_is_a_save_of_it(self):
+    def test_the_table_lists_each_call_that_reaches_a_save(self):
+        found = bodies()
+        self.assertIn(SAVE, found)
+        called = {target for path in RUNS for item, _ in instructions(path.read_text())
+                  for target in TARGET.findall(item)}
+        self.assertEqual({target for target in called if target == SAVE or SAVE in reached(target, found)},
+                         set(SAVES) | SAVES_ELSEWHERE)
+
+    def test_a_call_that_saves_an_issue_is_a_save_of_it(self):
+        read = {'epic': f'- {READ_IT} for the epic.', 'initiative': f'- {READ_IT} for the initiative.'}
+        derive = {'epic': f'- {SYNC_EPIC} for the epic.',
+                  'initiative': f'- {SYNC_INITIATIVE} with the initiative JSON.'}
+        for target, kinds in SAVES.items():
+            saving = f'- {call(target)} with the {LAST}.' if kinds else f'- {call(target)} with the provided bodies.'
+            for kind in sorted(kinds or KINDS):
+                with self.subTest(call=target, kind=kind):
+                    self.assertEqual(stale_derivations(procedure(saving, derive[kind])), [derive[kind][2:]])
+                    self.assertEqual(stale_derivations(procedure(saving, read[kind], derive[kind])), [])
+            for kind in sorted(KINDS - (kinds or KINDS)):
+                with self.subTest(call=target, spared=kind):
+                    self.assertEqual(stale_derivations(procedure(saving, derive[kind])), [])
+        for target in sorted(SAVES_ELSEWHERE):
+            with self.subTest(call=target):
+                self.assertEqual(stale_derivations(procedure(f'- {call(target)} for that base.', derive['epic'])), [])
+
+    def test_a_link_within_the_protocols_folder_is_the_same_call(self):
         derive = f'- {SYNC_EPIC} for the epic.'
-        read = '- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic.'
-        for call in ('- Follow [Issue Delivery](../protocols/issue-delivery.md) with the pull request.',
-                     '- [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row.',
-                     '- [Repair Issue Format](../artifacts/issue-body.md#repair-issue-format) for the issue.'):
-            with self.subTest(call=call):
-                self.assertEqual(stale_derivations(procedure(call, derive)), [derive[2:]])
-                self.assertEqual(stale_derivations(procedure(call, read, derive)), [])
-        review = '- Follow [Review Pull Request](../protocols/review-pull-request.md) for that base.'
-        self.assertEqual(stale_derivations(procedure(review, derive)), [])
+        for target in (ISSUE_DELIVERY, TASK_MERGE):
+            with self.subTest(call=target):
+                self.assertEqual(stale_derivations(procedure(
+                    f'- Follow [Call]({target}) with the {LAST}.', derive)), [derive[2:]])
+
+    def test_a_call_for_a_hot_fix_saves_neither_kind(self):
+        derive = f'- {SYNC_EPIC} for the epic.'
+        self.assertEqual(stale_derivations(procedure(
+            '- For the merge of a [hot-fix](../artifacts/hotfix.md):',
+            '  - Follow [Issue Delivery](issue-delivery.md) for the hot-fix.',
+            f'  - {SAVE_IT} with the provided body.', derive)), [])
+
+    def test_a_call_that_derives_and_saves_names_its_record(self):
+        for target in sorted(set(DERIVES) & set(SAVES)):
+            with self.subTest(call=target):
+                bare = f'- {call(target)} for the delivered row.'
+                self.assertEqual(stale_derivations(procedure(bare)), [bare[2:]])
+                self.assertEqual(stale_derivations(procedure(f'- {call(target)} with the {LAST}.')), [])
+        both = f'- {SYNC_EPIC} for its rows, and {SAVE_IT} with the provided body.'
+        self.assertEqual(stale_derivations(procedure(both)), [both[2:]])
+        self.assertEqual(stale_derivations(procedure(
+            f'- {SYNC_EPIC} for its rows with the {LAST}, and {SAVE_IT} with the provided body.')), [])
+
+    def test_a_step_run_for_each_item_takes_the_latest_record(self):
+        once = f'- {READ_IT} for the epic.'
+        each = f'- For each criterion, {TICK} with the {NAMED} that read provided, and {SAVE_IT} with the epic body.'
+        self.assertEqual(stale_derivations(procedure(once, each)), [each[2:]])
+        self.assertEqual(stale_derivations(procedure(
+            once, f'- For each criterion, {TICK} with the {LAST}, and {SAVE_IT} with the epic body.')), [])
+        self.assertEqual(stale_derivations(procedure(once, each.replace('For each criterion, ', ''))), [])
+
+    def test_a_later_run_follows_the_saves_of_the_run_before_it(self):
+        derive, save = f'- {SYNC_EPIC} for the current epic.', f'- {SAVE_IT} with the retained epic body.'
+        self.assertEqual(stale_derivations(procedure(derive, save)), [])
+        self.assertEqual(stale_derivations(procedure(derive, save), runs=2), [derive[2:]])
+        self.assertEqual(stale_derivations(procedure(f'- {SYNC_EPIC} for the {LAST}.', save), runs=2), [])
 
     def test_plan_gap_task_takes_the_record_a_save_before_it_provided(self):
         gap = '- [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row.'
@@ -262,16 +427,14 @@ class RepeatedSaves(unittest.TestCase):
     def test_only_a_read_of_the_saved_kind_makes_its_record_current(self):
         save, derive = f'- {SAVE_IT} with the epic body.', f'- {SYNC_EPIC} again for the epic.'
         for read in ('for its discussion.', 'for the task issue.', "for the proposal the initiative's References name.",
-                     'for the initiative.', 'for the task issues under the epic.', "for the epic's discussion."):
+                     'for the initiative.', 'for the task issues under the epic.', "for the epic's discussion.",
+                     'for each missing issue.'):
             with self.subTest(read=read):
-                self.assertEqual(stale_derivations(procedure(
-                    save, f'- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) {read}', derive)),
-                    [derive[2:]])
+                self.assertEqual(stale_derivations(procedure(save, f'- {READ_IT} {read}', derive)), [derive[2:]])
         for read in ('for the epic.', "for the initiative's body and every epic's body.", 'for each issue.',
                      'for the saved issue.'):
             with self.subTest(read=read):
-                self.assertEqual(stale_derivations(procedure(
-                    save, f'- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) {read}', derive)), [])
+                self.assertEqual(stale_derivations(procedure(save, f'- {READ_IT} {read}', derive)), [])
 
     def test_a_record_named_outside_the_derivation_does_not_serve_it(self):
         save, derive = f'- {SAVE_IT} with the epic body.', f'- {SYNC_EPIC} again for the epic.'
@@ -284,8 +447,7 @@ class RepeatedSaves(unittest.TestCase):
         self.assertEqual(stale_derivations(procedure(
             f'- {SAVE_IT} with the epic body.', f'- {SYNC_EPIC} again with the {NAMED} that save provided.')), [])
         self.assertEqual(stale_derivations(procedure(
-            f'- {SAVE_IT} with the epic body.',
-            '- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic.', derive)), [])
+            f'- {SAVE_IT} with the epic body.', f'- {READ_IT} for the epic.', derive)), [])
         self.assertEqual(stale_derivations(procedure(
             f'- {SAVE_IT} with the epic body.', f'- {SYNC_EPIC} again with the saved epic.')), [])
 
@@ -316,3 +478,50 @@ class RepeatedSaves(unittest.TestCase):
         field = ISSUE.read_text().split('\n### Issue Changes\n', 1)[1].split('\n### ', 1)[0]
         self.assertIn('A body derived after a save of the issue is derived from the [Issue Record](#issue-record) '
                       'that save provided, or from one read since.', field)
+
+
+class ProvidedRecords(unittest.TestCase):
+    def test_no_step_reads_an_epic_after_a_call_that_provides_its_saved_record(self):
+        for path in (ALIGN, SYNC):
+            with self.subTest(mode=path.name):
+                self.assertEqual(repeated_reads(path.read_text()), [])
+
+    def test_a_read_after_a_providing_call_is_refused(self):
+        for target in PROVIDES:
+            provide = f'- {call(target)} with the {LAST}.'
+            for read in (f'- {READ_IT} for the epic.', f'- {READ_IT} for each epic whose body that step saved.',
+                         f'- {READ_IT} for each issue.', '- Fetch the saved epic.', '- When it returns, fetch the saved body.'):
+                with self.subTest(call=target, read=read):
+                    self.assertEqual(repeated_reads(procedure(provide, read)), [read[2:]])
+                    self.assertEqual(repeated_reads(procedure(provide, '- Report the result.', read)), [read[2:]])
+            for read in (f'- {READ_IT} for its discussion.', f'- {READ_IT} for the initiative.',
+                         f'- {READ_IT} for the task issues under the epic.'):
+                with self.subTest(call=target, read=read):
+                    self.assertEqual(repeated_reads(procedure(provide, read)), [])
+
+    def test_a_read_after_the_record_is_taken_is_a_new_read(self):
+        provide = f'- {call(PLAN_GAP)} with the {LAST}.'
+        read = f'- {READ_IT} for the epic.'
+        self.assertEqual(repeated_reads(procedure(provide, f'- {SYNC_EPIC} again with the {LAST}.', read)), [])
+        self.assertEqual(repeated_reads(procedure(provide, read, read)), [read[2:]])
+
+    def test_only_a_call_that_provides_the_record_makes_a_read_a_repeat(self):
+        read = f'- {READ_IT} for the epic.'
+        self.assertEqual(repeated_reads(procedure(f'- {SAVE_IT} with the epic body.', read)), [])
+        self.assertEqual(repeated_reads(procedure(
+            '- For a hot-fix:', '  - Follow [Issue Delivery](issue-delivery.md) for the hot-fix.', read)), [])
+
+
+class CurrentEvidence(unittest.TestCase):
+    def test_no_re_derivation_takes_evidence_an_earlier_step_provided(self):
+        for path in (ALIGN, SYNC):
+            with self.subTest(mode=path.name):
+                self.assertEqual(earlier_evidence(path.read_text()), [])
+
+    def test_evidence_named_by_the_step_that_provided_it_is_refused(self):
+        early = (f'- {SYNC_EPIC} again for the {LAST}, with the pull request records and issue-link snapshot '
+                 '[Fetch](#2-fetch) provided and the fetched epic bases.')
+        self.assertEqual(earlier_evidence(procedure(early)), [early[2:]])
+        self.assertEqual(earlier_evidence(procedure(
+            f'- {SYNC_EPIC} again for the {LAST}, linking every match from [Match](#4-match), with the current '
+            'pull request records and issue-link snapshot.')), [])
