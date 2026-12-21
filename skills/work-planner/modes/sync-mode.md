@@ -61,13 +61,12 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 5. Sync Each Task Issue
 
-- For a task with a delivering pull request, open or merged, Follow [Issue Delivery](../protocols/issue-delivery.md) with that pull request, the task's selected criterion ids, the project checkout, the fetched epic bases and the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- For a task with a delivering pull request, open or merged, Follow [Issue Delivery](../protocols/issue-delivery.md) with that pull request, the task's selected criterion ids, the project checkout, the fetched epic bases, the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
 - Once the pull request has merged, [Comment on Issue](../artifacts/issue.md#comment-on-issue) to record it: `Delivered by #950.`
 - Follow [Issue Closure](../protocols/issue-closure.md) for the task issue when it reports closable.
 
 ### 6. Sync Each Epic
 
-- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for each epic whose body [Sync Each Task Issue](#5-sync-each-task-issue) saved.
 - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), open or merged, with the task issues, the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Linking a pull request replaces the planning-record link on that task.
 
 - Handle the provided delivery findings:
@@ -145,9 +144,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - For an unresolved epic criterion requiring further work:
   - [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row and unmet criterion ids, using the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the project checkout, fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic, which Plan Gap Task saves with a further task.
   - For each criterion Plan Gap Task returns as already holding, [Verify Selected Criteria](../artifacts/acceptance-criteria.md#verify-selected-criteria) for the selected criterion ids against current delivery evidence in the project checkout.
-  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the provided verified ids, the [Issue Record](../artifacts/issue.md#issue-record) that read provided, its [initiative record](../artifacts/acceptance-criteria.md#initiative-record), pull request records, complete issue-link snapshot and output body path, and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
+  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the provided verified ids, the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, its [initiative record](../artifacts/acceptance-criteria.md#initiative-record), pull request records, complete issue-link snapshot and output body path, and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
   - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), with the task issues, the current pull request records and issue-link snapshot, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the epic's output body file, so [Patch](#9-patch) saves a body that holds the further task and those ticks.
   - Resume with Plan Gap Task's recorded disposition; a criterion that cannot be confirmed stays unticked.
 
