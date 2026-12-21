@@ -1,4 +1,5 @@
-"""An initiative branch takes its long-lived branch through one operation, applied where the branch is reviewed.
+"""An initiative branch takes its long-lived branch through one operation, applied where the branch is reviewed, and
+each branch update aborts a conflicted merge and confirms a kept checkout clean.
 
 Update Initiative Branch stands one level above Update Epic Base: a merge in
 the branch's own worktree, pushed, which a conflict stops. Each update brings
@@ -148,6 +149,8 @@ UPDATES = (('Update Initiative Branch', '3. Prepare Initiative Branch Checkout',
            ('Update Epic Base', '3. Prepare Epic Base Checkout', '5. Merge Current Target', 'epic base'),
            ('Update Task Branch', None, '3. Merge Current Task Base', 'unit'))
 GIT = ('git', '-c', 'user.email=t@t', '-c', 'user.name=T', '-c', 'init.defaultBranch=main')
+CLEAN = re.compile(r'^- A \[Clean Checkout\]\(#clean-checkout\) reads `([^`]+)` and names no merge\.$', re.MULTILINE)
+MERGING = re.compile(r'^- A merge in progress reads `([^`]+)` or `([^`]+)`, whatever its tree holds\.$', re.MULTILINE)
 
 
 def command(title):
@@ -171,13 +174,16 @@ class UsableCheckouts(unittest.TestCase):
                 self.assertLess(step.index(merge), step.index(abort))
                 left = step[step.index(abort):].splitlines()[0]
                 self.assertIn(' at the head it held before the merge, with ', left)
-                self.assertIn('A conflict stops the update', left)
+                self.assertRegex(left, r' A conflict stops the update(?:, leaves the pull request open)? and is '
+                                       r'reported\.$')
 
-    def test_a_task_branch_conflict_is_left_to_its_unit_session(self):
+    def test_a_task_branch_conflict_is_aborted_and_reported_and_nothing_more(self):
         step = section(BRANCHES, '3. Merge Current Task Base')
-        self.assertIn('which leaves the task branch at the head it held before the merge, with the work it held.',
-                      step)
-        self.assertIn("and the unit's session resolves it in that checkout.", step)
+        self.assertTrue(step.rstrip().endswith(
+            '- On a conflict, [Abort Merge](#abort-merge) in the unit checkout, which leaves the task branch at the '
+            'head it held before the merge, with the work it held. A conflict stops the update, leaves the pull '
+            'request open and is reported.'))
+        self.assertNotIn('resolve', step)
 
     def test_each_kept_checkout_is_confirmed_clean_before_any_merge(self):
         for operation, prepare, _, checkout in UPDATES:
@@ -187,33 +193,66 @@ class UsableCheckouts(unittest.TestCase):
                     self.assertNotIn('(#check-clean-checkout)', body)
                     continue
                 step = section(BRANCHES, prepare)
-                check = (f'- [Check Clean Checkout](#check-clean-checkout) in the {checkout} checkout; stop on '
-                         'failure, which a change or a merge left there returns, and leave the checkout as it stands.')
+                check = (f'- [Check Clean Checkout](#check-clean-checkout) in the {checkout} checkout. For any status '
+                         'but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, '
+                         'providing a [Failure](#failure) that names the change or merge found, which the user '
+                         'clears.')
                 self.assertLess(step.index(check), step.index('- [Merge Remote Branch](#merge-remote-branch)'))
                 self.assertLess(body.index(check), body.index('[Merge Remote Branch](#merge-remote-branch)'))
                 self.assertIn('stop on failure, after [Abort Merge](#abort-merge) there for a conflict.', step)
 
-    def test_each_shared_command_is_written_once(self):
+    def test_each_caller_routes_a_failed_update(self):
+        merge = section(ROOT / 'protocols' / 'task-pull-request-merge.md', '2. Merge Verified Task Pull').splitlines()
+        update = next(index for index, line in enumerate(merge) if UPDATE_EPIC in line)
+        self.assertEqual(merge[update + 1], f'- On a {FAILURE} it provides, a conflict or a checkout that is not '
+                                            'clean included, provide it to the caller and stop, leaving the pull '
+                                            'request open.')
+
+    def test_each_shared_specification_is_one_command_written_once(self):
         lines = BRANCHES.read_text().splitlines()
         for title in ('Abort Merge', 'Check Clean Checkout'):
             with self.subTest(specification=title):
-                self.assertEqual(lines.count(f'`{command(title)}`'), 1)
+                line = command(title)
+                self.assertEqual(lines.count(f'`{line}`'), 1)
+                self.assertNotRegex(line, r'&&|\|\||;|\|')
                 self.assertIn('Run in the [Checkout](#checkout).', section(BRANCHES, title))
+        self.assertIn('provide [Checkout Status](#checkout-status) to the requester',
+                      section(BRANCHES, 'Check Clean Checkout'))
+        self.assertIn('a merge in progress where the status names one', section(BRANCHES, 'Checkout Status'))
         self.assertIn('no tracked or untracked change and no merge in progress', section(BRANCHES, 'Clean Checkout'))
 
     def test_the_commands_do_what_their_specifications_state(self):
-        """The facts the updates rest on: the check passes on a clean checkout alone, and an aborted merge
+        """The facts the updates rest on: the status reads clean on a clean checkout alone, names a merge in
+        progress whatever the tree holds, names its branch and fails outside a repository, and an aborted merge
         returns the checkout to the head it held with a clean tree."""
         check, abort = command('Check Clean Checkout'), command('Abort Merge')
+        spec = section(BRANCHES, 'Check Clean Checkout')
+        reads_clean = CLEAN.search(spec)[1]
+        merging = MERGING.search(spec).groups()
 
         def git(*args, cwd):
             return subprocess.run(GIT + args, cwd=cwd, capture_output=True, text=True)
 
         def shell(line, cwd):
-            return subprocess.run(line, cwd=cwd, shell=True, capture_output=True, text=True)
+            return subprocess.run(line, cwd=cwd, shell=True, capture_output=True, text=True,
+                                  env={'LC_ALL': 'C', 'PATH': '/usr/local/bin:/usr/bin:/bin',
+                                       'GIT_CEILING_DIRECTORIES': str(Path(cwd).parent)})
+
+        def clean(cwd):
+            status = shell(check, cwd)
+            self.assertEqual(status.returncode, 0)
+            return reads_clean in status.stdout and not any(text in status.stdout for text in merging)
+
+        def merge_named(cwd):
+            return [text for text in merging if text in shell(check, cwd).stdout]
 
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            outside = Path(tmp) / 'outside'
+            outside.mkdir()
+            self.assertNotEqual(shell(check, outside).returncode, 0)
+
+            root = Path(tmp) / 'project'
+            root.mkdir()
             self.assertEqual(git('init', cwd=root).returncode, 0)
             (root / 'f').write_text('base\n')
             git('add', 'f', cwd=root)
@@ -226,25 +265,32 @@ class UsableCheckouts(unittest.TestCase):
             self.assertEqual(git('commit', '-am', 'ours', cwd=root).returncode, 0)
             head = git('rev-parse', 'HEAD', cwd=root).stdout
 
-            clean = shell(check, root)
-            self.assertEqual((clean.returncode, clean.stdout), (0, ''))
+            self.assertTrue(clean(root))
+            self.assertIn('On branch main', shell(check, root).stdout)
             (root / 'stray').write_text('x')
-            self.assertNotEqual(shell(check, root).returncode, 0)
+            self.assertFalse(clean(root))
+            self.assertIn('stray', shell(check, root).stdout)
             (root / 'stray').unlink()
+            (root / 'f').write_text('edited\n')
+            self.assertFalse(clean(root))
+            git('checkout', 'f', cwd=root)
 
             self.assertNotEqual(git('merge', '--no-edit', 'other', cwd=root).returncode, 0)
-            self.assertNotEqual(shell(check, root).returncode, 0)
+            self.assertFalse(clean(root))
+            self.assertEqual(merge_named(root), [merging[0]])
             (root / 'f').write_text('resolved\n')
             git('add', 'f', cwd=root)
+            self.assertFalse(clean(root))
+            self.assertEqual(merge_named(root), [merging[1]])
             git('reset', '--hard', 'HEAD', cwd=root)
-            self.assertEqual(shell(check, root).returncode, 0)
+            self.assertTrue(clean(root))
 
             self.assertNotEqual(git('merge', '--no-edit', 'other', cwd=root).returncode, 0)
             self.assertEqual(shell(abort, root).returncode, 0)
             self.assertEqual(git('rev-parse', 'HEAD', cwd=root).stdout, head)
-            self.assertEqual(shell(check, root).returncode, 0)
+            self.assertTrue(clean(root))
 
-            # A merge whose result equals the tree it started from leaves no change to print.
+            # A merge whose result equals the tree it started from holds no change, and is still a merge.
             git('checkout', '-b', 'same', 'main~1', cwd=root)
             (root / 'g').write_text('g\n')
             git('add', 'g', cwd=root)
@@ -252,7 +298,8 @@ class UsableCheckouts(unittest.TestCase):
             git('checkout', 'main', cwd=root)
             self.assertEqual(git('merge', '--no-commit', '--no-ff', '-s', 'ours', 'same', cwd=root).returncode, 0)
             self.assertEqual(git('status', '--porcelain', cwd=root).stdout, '')
-            self.assertNotEqual(shell(check, root).returncode, 0)
+            self.assertFalse(clean(root))
+            self.assertEqual(merge_named(root), [merging[1]])
 
 
 if __name__ == '__main__':
