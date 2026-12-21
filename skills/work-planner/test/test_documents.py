@@ -987,3 +987,20 @@ class PlanningRecordsBranchHome(unittest.TestCase):
             with self.subTest(file=naming[-1]):
                 self.assertIn(DELIVERY_BRANCHES.resolve(), linked)
         self.assertIn('rules.md', naming)
+
+
+class SavedRecords(unittest.TestCase):
+    """A procedure that saves an epic for its caller provides the Issue Record its last save of the epic provided."""
+
+    def test_plan_gap_task_and_issue_delivery_provide_the_record_of_their_last_epic_save(self):
+        for path, title, record in (
+                (ROOT / 'artifacts' / 'epic-issue-body.md', 'Plan Gap Task', '[Issue Record](issue.md#issue-record)'),
+                (ROOT / 'protocols' / 'issue-delivery.md', '5. Criteria and Bodies',
+                 '[Issue Record](../artifacts/issue.md#issue-record)')):
+            with self.subTest(procedure=title):
+                lines = operation_body(path, title).splitlines()
+                saves = [index for index, line in enumerate(lines) if '#save-tracker-issue)' in line]
+                self.assertTrue(saves)
+                provided = lines[saves[-1] + 1]
+                self.assertTrue(provided.startswith('- Provide '), provided)
+                self.assertIn(f'{record} that save provided', provided)

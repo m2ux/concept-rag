@@ -25,7 +25,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 3. Epic Rows
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the current epic in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches.
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches.
 - Retain the provided epic body for criterion recording and publication.
 - Interpret the provided [Delivery Findings](../artifacts/epic.md#delivery-findings).
 - [Populate Epic Issue Body](../artifacts/epic-issue-body.md#populate-epic-issue-body) for a confirmed unplaced task.
@@ -49,4 +49,4 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 #### Body Publication
 
 - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the retained epic body and each [task body](../artifacts/task-body.md#output-body) provided in [Task Issues](#2-task-issues).
-- Provide the saved identities and findings to the caller.
+- Provide the saved identities, the [Issue Record](../artifacts/issue.md#issue-record) that save provided for the epic, and the findings to the caller.
