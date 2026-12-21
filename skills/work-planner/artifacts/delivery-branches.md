@@ -65,6 +65,38 @@ Command values follow [new branch](#new-branch).
 
 Provide [Branch Result](#branch-result) with the kept or published branch, or [Failure](#failure).
 
+### Update Initiative Branch
+
+The current long-lived branch merged into an initiative branch.
+
+#### 1. Resolve Initiative Branch
+
+Take the long-lived branch the supplied [Initiative Branch Name](#initiative-branch-name) integrates from the [initiative record](#initiative-record), and the initiative branch checkout's path from that name, meeting [Initiative Branches](#initiative-branches).
+
+#### 2. Fetch Current Initiative Branch
+
+[Fetch Remote Branch](#fetch-remote-branch) in the [Project Checkout](#project-checkout) with that initiative branch; stop on failure.
+
+#### 3. Prepare Initiative Branch Checkout
+
+- For an absent initiative branch checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a branch checked out elsewhere returns.
+- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure.
+
+#### 4. Fetch Long-Lived Branch
+
+[Fetch Remote Branch](#fetch-remote-branch) in the initiative branch checkout with its long-lived branch, such as `main`; stop on failure.
+
+#### 5. Merge Long-Lived Branch
+
+[Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with the long-lived branch name, such as `main`, to merge `origin/main`. A conflict stops the update and is reported.
+
+#### 6. Publish Updated Initiative Branch
+
+- After a successful merge:
+  - [Push Checked-Out Branch](#push-checked-out-branch) in the initiative branch checkout.
+
+- After the push, provide [Branch Result](#branch-result) with the updated branch, or [Failure](#failure).
+
 ### Update Epic Base
 
 The current merge target merged into an epic base.
@@ -79,17 +111,8 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 
 #### 3. Prepare Epic Base Checkout
 
-Add Epic Base Worktree in the project checkout for an absent epic base checkout, and reuse an existing one; stop on failure, which a base checked out elsewhere returns.
-
-Create the worktree for an existing epic base and provide [Worktree Result](#worktree-result) to the requester, or [Failure](#failure) if the operation fails.
-
-Command values follow [worktree path](#worktree-path), [epic base](#epic-base-name).
-
-`git worktree add '[<worktree-path>](#worktree-path)' '[<epic-base>](#epic-base-name)'`
-
-- Run in the [Project Checkout](#project-checkout).
-
-- The path resolves against the directory the command runs in, so supply it as [Epic Bases](#epic-bases) anchors it rather than relative to a linked worktree.
+- For an absent epic base checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a base checked out elsewhere returns.
+- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure.
 
 #### 4. Fetch Merge Target
 
@@ -102,14 +125,7 @@ Command values follow [worktree path](#worktree-path), [epic base](#epic-base-na
 #### 6. Publish Updated Epic Base
 
 - After a successful merge:
-  - Push Epic Base in the epic base checkout.
-
-Push the epic base checked out where it runs to its configured upstream and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
-
-`git push`
-
-- Run in the [Checkout](#checkout).
-- Require [Successful Merge](#successful-merge) before executing the command.
+  - [Push Checked-Out Branch](#push-checked-out-branch) in the epic base checkout.
 
 - After the push, provide [Branch Result](#branch-result) with the updated branch, or [Failure](#failure).
 
@@ -290,6 +306,15 @@ Command values follow [source branch](#source-branch).
   The session that made an entry drops it once restored, by the `stash@{<n>}` reference its message holds at that moment, since `git stash drop` takes no bare commit.
 - eg `git stash push -m "i11/e10/w29 before base merge"`, then `git stash list --format='%H %gd %s'` to find the entry, `git stash apply <entry-commit>`, and `git stash drop "stash@{<n>}"`.
 
+### Push Checked-Out Branch
+
+Push the branch checked out where it runs to its configured upstream and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
+
+`git push`
+
+- Run in the [Checkout](#checkout).
+- Require [Successful Merge](#successful-merge) before executing the command.
+
 ### Check Task Worktree
 
 Validate one retained task checkout without changing its files or branch and provide [Verified Task Worktree](#verified-task-worktree), or [Failure](#failure) if validation fails.
@@ -313,6 +338,18 @@ Command values follow [worktree path](#worktree-path), [task branch](#task-branc
 - Require [Prerequisite Evidence](#prerequisite-evidence) before executing the command.
 
 - The path resolves against the directory the command runs in, so supply it as [Task Branches](#task-branches) anchors it rather than relative to a linked worktree.
+
+### Add Branch Worktree
+
+Create the worktree for an existing epic base or initiative branch and provide [Worktree Result](#worktree-result) to the requester, or [Failure](#failure) if the operation fails.
+
+Command values follow [worktree path](#worktree-path), [branch](#worktree-branch).
+
+`git worktree add '[<worktree-path>](#worktree-path)' '[<branch>](#worktree-branch)'`
+
+- Run in the [Project Checkout](#project-checkout).
+
+- The path resolves against the directory the command runs in, so supply it as [Epic Bases](#epic-bases) or [Initiative Branches](#initiative-branches) anchors it rather than relative to a linked worktree.
 
 ### Fetch Branch Protection
 
@@ -385,7 +422,9 @@ An initiative's optional integration branch for one long-lived branch, through w
 - An initiative declaring none has no initiative branch, and its epic bases merge into their long-lived branches.
 - Each of its epic bases for that long-lived branch is cut from it, and its epic review pull request targets it.
 - Each repository's initiative review merges it into its long-lived branch; when that review opens is the [Unmerged](initiative.md#delivery-findings) finding, and when the initiative completes is [Delivery State](initiative.md#delivery-state).
-- It has no worktree of its own: epic review pull requests and the initiative review pull request change it.
+- Epic review pull requests and its initiative review change it, and it takes its long-lived branch by a merge.
+- That merge is worked in one worktree, named by the branch under the worktree directory of the repository's main working tree.
+- eg `i07/main` merges `main` and is checked out at `.worktrees/i07/main`.
 - `initiative_branch.repositories` gives the repositories an initiative changes.
 
 ### Merge Target
@@ -451,6 +490,14 @@ The supplied current issue JSON of the epic's initiative, as [Initiative Record]
 ### Epic-Base Name
 
 The full epic-base branch name. eg `i07/e00/main`
+
+### Initiative Branch Name
+
+The full initiative branch name. eg `i07/main`
+
+### Worktree Branch
+
+The existing epic base or initiative branch a worktree is created for. eg `i07/e00/main`, `i07/main`
 
 ### New Branch
 
@@ -530,7 +577,7 @@ The task branch checkout supplied for this unit.
 
 ### Checkout
 
-The supplied repository checkout in which a git operation acts; callers name the project, epic base, unit or review checkout for that call.
+The supplied repository checkout in which a git operation acts; callers name the project, initiative branch, epic base, unit or review checkout for that call.
 
 ### Revision
 

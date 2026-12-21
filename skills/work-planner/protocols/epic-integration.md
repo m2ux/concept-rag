@@ -22,6 +22,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 2. Refresh and Validate
 
+- Where the epic base's [merge target](../artifacts/delivery-branches.md#merge-target) is an [initiative branch](../artifacts/delivery-branches.md#initiative-branches), [Update Initiative Branch](../artifacts/delivery-branches.md#update-initiative-branch) with the project checkout, that branch and the [initiative record](../artifacts/delivery-branches.md#initiative-record). A [Failure](../artifacts/delivery-branches.md#failure) it provides, a conflict included, is a failed preparation.
 - [Update Epic Base](../artifacts/delivery-branches.md#update-epic-base) with the project checkout, the epic base and the [initiative record](../artifacts/delivery-branches.md#initiative-record).
 - Obtain current criterion verification for the updated result.
 - Refresh the delivery records.

@@ -184,6 +184,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 #### Open the Initiative Review
 
 - For each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) it reports unmerged:
+  - [Update Initiative Branch](../artifacts/delivery-branches.md#update-initiative-branch) with the project checkout of the repository holding it, that branch and the initiative JSON.
+  - On a [Failure](../artifacts/delivery-branches.md#failure) it provides, a conflict included, report it to the user as a blocker and continue with the next branch. That branch's review is neither opened nor handed off until the failure is resolved.
   - [Review Pull Request](../protocols/review-pull-request.md) for its [initiative review](../artifacts/pull-request.md#initiative-review), with the open pull request the finding names when there is one, the initiative JSON, every linked epic record, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records), the project checkout, the confirmed auto-close setting and the provided delivery findings, requesting handoff.
   - Retain the confirmed review evidence for [Initiative Review Handoff](#initiative-review-handoff), and report a blocker it returns to the user.
   - The review's merge is a condition of the initiative's completion, as [Delivery State](../artifacts/initiative.md#delivery-state) states.
