@@ -27,6 +27,7 @@ For each open [delivering pull request](#delivering-pull-request), [Read Pull Re
 ##### A Status
 
 - [Place Issue on Board](board.md#place-issue-on-board) with the supplied board, the hot-fix issue and that status, which adds the item where the board has none.
+- Where the issue's assignees lack the user [Assignees](board.md#assignees) gives that Status, [Find User](board.md#find-user) for the [Assignee Login](board.md#assignee-login), then [Save Tracker Issue](issue.md#save-tracker-issue) with that login as the issue's [Assignee](issue.md#assignee).
 
 ##### Off the Board, With an Item
 
@@ -130,7 +131,7 @@ The selected hot-fix number for the source issue.
 
 ### Board Result
 
-The confirmed saved item and Status, item removal, unchanged board or discrepancy.
+The confirmed saved item, Status and assignee, item removal, unchanged board or discrepancy.
 
 ### Delivery Findings
 
@@ -151,4 +152,5 @@ The supplied source or hot-fix issue's repository, number and URL.
 - An open hot-fix stands In Review while a [delivering pull request](#delivering-pull-request) of it is open, it meets [Item Status](board-status.md#item-status)'s In Review condition, and each open delivering pull request has current published [agent review evidence](agent-review.md#review-record). It stands In Progress while one is open and any of these fails. The pull request's draft state decides nothing.
 - With no delivering pull request open, an open hot-fix holding In Progress or In Review is In Progress, and any other is Ready, whatever any initiative's or epic's [priority](work-priority.md#priority-sets). It reaches the board as its [placement](placement.md#disposition-conditions) orders.
 - A closed hot-fix takes the status [Closure](board-status.md#closure) gives a closed issue.
+- At each Status a hot-fix takes the assignee [Assignees](board.md#assignees) gives an issue there, and one removed from the board keeps the assignees it holds.
 - No initiative or epic waits on a hot-fix, and a hot-fix waits on none.

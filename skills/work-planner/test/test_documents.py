@@ -932,13 +932,16 @@ class ProtocolShapedOperations(unittest.TestCase):
         self.assertNotIn('#update-epic-base', text)
         self.assertNotIn('#update-task-branch', text)
 
-    def test_hot_fix_operations_change_only_its_board_item(self):
+    def test_hot_fix_operations_change_only_its_board_item_and_assignee(self):
         for name, body in (('Settle Hot-fix Board Status',
                             operation_body(ROOT / 'artifacts' / 'hotfix.md', 'Settle Hot-fix Board Status')),):
             with self.subTest(operation=name):
-                for call in ('#produce-agent-review', '#publish-planning-record', '#mark-review-ready',
-                             '#save-tracker-issue'):
+                for call in ('#produce-agent-review', '#publish-planning-record', '#mark-review-ready'):
                     self.assertNotIn(call, body)
+                saves = [line for line in body.splitlines() if '#save-tracker-issue' in line]
+                self.assertEqual(len(saves), 1)
+                self.assertTrue(saves[0].endswith("[Save Tracker Issue](issue.md#save-tracker-issue) with that "
+                                                  "login as the issue's [Assignee](issue.md#assignee)."))
 
     def test_reads_only_read(self):
         for path, title in ((ROOT / 'artifacts' / 'delivery-evidence.md', 'Read Delivery Evidence'),
