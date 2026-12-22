@@ -73,6 +73,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - Handle the provided delivery findings:
   - **Normalized.**
     - [Patch](#9-patch) publishes the corrected table.
+  - **Common findings.**
+    - [Settle Common Findings](#settle-common-findings) for each finding it names.
   - **Unmatched.**
     - Match them as in [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks).
   - **In flight.**
@@ -107,44 +109,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
     - [Verify](#7-verify) settles them.
   - **Unmet.**
     - [Verify](#7-verify) settles the unticked criteria, planning a gap task for any that need further work.
-  - **Each other finding.**
-    - [Settle Common Findings](#settle-common-findings) for it.
 
-- After applying the provided findings, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the refreshed epic evidence in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Recording the epic's delivery is finished when unmatched, in flight, uncited, unconverted, note, unchanged, and unplaced are clear, apart from a pull request the user leaves unmatched.
-
-#### Settle Common Findings
-
-Settles each [delivery finding](../artifacts/epic.md#delivery-findings) a [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) call provides whose disposition does not depend on the mode applying it.
-
-- **Retitle.**
-  - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with the pull request and the title it names.
-- **Conflict.**
-  - Put it to the user.
-- **References.**
-  - [Review Pull Request](../protocols/review-pull-request.md) to bring the body up to the merges, with the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-- **Changes.**
-  - [Review Pull Request](../protocols/review-pull-request.md) to restate the bullet naming the absent path, with the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-- **Uncited.**
-  - [Link Pull Request to Issue](../artifacts/pull-request.md#link-pull-request-to-issue) with the link.
-  - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again.
-- **Unconverted.**
-  - Put a linked issue whose title carries any tag other than its row's to the user, since the row's link may be what is wrong; leave the finding pending until they answer.
-  - Otherwise [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the linked issue's title prefix and type label as task [Titles](../artifacts/task-body.md#titles) state for its row, removing any other `type:` label it carries.
-  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the saved issue, so the next Sync Epic is given its current record.
-- **Unchanged.**
-  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the task issue the row links, so the next Sync Epic is given it.
-- **Ticked early.**
-  - Untick them, or link the missing delivery.
-- **Disagreement.**
-  - Continue recording links, verified criteria and Done despite the reported coverage disagreement.
-- **Unevaluable.**
-  - Report each source and why to the user, with each check the run names not checked.
-  - Leave an unmatched or in-flight pull request whose head is an epic base unmatched, since the run could not tell it from a task delivery.
-  - Fetch each branch or head the run names unread, and [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-- **Source.**
-  - Report it with the results.
-- **Not checked.**
-  - Report each check with the unevaluable sources that left it unread.
+- After applying the provided findings, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the refreshed epic evidence, linking each confirmed match, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Recording the epic's delivery is finished when unmatched, in flight, uncited, unconverted, note, unchanged, and unplaced are clear, apart from a pull request the user leaves unmatched.
 
 ### 7. Verify
 
@@ -166,7 +132,8 @@ Settles each [delivery finding](../artifacts/epic.md#delivery-findings) a [Sync 
 
 ### 9. Patch
 
-[Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each changed body from its output body file.
+- [Apply Body Corrections](../artifacts/issue-body.md#apply-body-corrections) with each untick [Settle Common Findings](#settle-common-findings) provided, to the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
+- [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each changed body from its output body file.
 
 ### 10. Close
 
@@ -327,6 +294,45 @@ Retain [Confirmed Statuses](../artifacts/board-delivery.md#confirmed-statuses) a
 #### Per-Issue Report
 
 - Report per issue: tasks linked, criteria ticked, rows marked done, criteria left unticked and why, conflicts, [test plan](../artifacts/test-plan.md) disagreements, what was closed, each board and assignee change, and each overview written. What the report names about criteria is [Coverage Reports](../artifacts/issue-body.md#coverage-reports).
+
+### Settle Common Findings
+
+Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named below that a [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) call provides, with the caller's project checkout, fetched epic bases and [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+
+#### 1. Settle Each Finding
+
+- **Retitle.**
+  - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with the pull request and the title it names.
+- **Conflict.**
+  - Put it to the user.
+- **References.**
+  - [Review Pull Request](../protocols/review-pull-request.md) to bring the body up to the merges, with the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- **Changes.**
+  - [Review Pull Request](../protocols/review-pull-request.md) to restate the bullet naming the absent path, with the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- **Uncited.**
+  - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.
+  - [Link Pull Request to Issue](../artifacts/pull-request.md#link-pull-request-to-issue) with the link.
+  - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again.
+- **Unconverted.**
+  - Put a linked issue whose title carries any tag other than its row's to the user, since the row's link may be what is wrong; leave the finding pending until they answer.
+  - Otherwise [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the linked issue's title prefix and type label as task [Titles](../artifacts/task-body.md#titles) state for its row, removing any other `type:` label it carries.
+  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the saved issue, so the next Sync Epic is given its current record.
+- **Unchanged.**
+  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the task issue the row links, so the next Sync Epic is given it.
+- **Ticked early.**
+  - Put to the user the choice between unticking each criterion and linking the delivery its row lacks; an unanswered choice stays pending.
+  - To link, add the delivery the user names to the caller's confirmed matches, taking a path as the commit that holds it, so the caller's next Sync Epic call links it.
+  - To untick, provide the confirmed untick to the caller, which applies it to the epic's output body between the last call that derives that body and the save that publishes it.
+- **Disagreement.**
+  - Report it, and continue recording links, verified criteria and Done.
+- **Unevaluable.**
+  - Report each source and why to the user, with each check the run names not checked.
+  - Leave an unmatched or in-flight pull request whose head is an epic base unmatched, since the run could not tell it from a task delivery.
+  - Fetch each branch or head the run names unread, and [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- **Source.**
+  - Report it with the results.
+- **Not checked.**
+  - Report each check with the unevaluable sources that left it unread.
 
 ## Outcomes
 
