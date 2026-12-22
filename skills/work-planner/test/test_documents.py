@@ -1160,9 +1160,9 @@ def labels(text: str) -> set[str]:
     return found
 
 
-def links_common(path: Path, text: str) -> bool:
-    """Whether the text, read from the file at path, links Sync mode's Settle Common Findings."""
-    return any((path.parent / (file or path.name)).resolve() == SYNC_MODE.resolve() and anchor == COMMON_ANCHOR
+def links_operation(path: Path, text: str, wanted: str) -> bool:
+    """Whether the text, read from the file at path, links Sync mode's operation of that anchor."""
+    return any((path.parent / (file or path.name)).resolve() == SYNC_MODE.resolve() and anchor == wanted
                for file, anchor in LINK_TARGET.findall(text))
 
 
@@ -1176,7 +1176,7 @@ class AlignFindings(unittest.TestCase):
         self.assertIn('Unchanged', findings)
         procedure = section(ALIGN_MODE, 'Procedure')
         own = labels(procedure)
-        linked = labels(section(SYNC_MODE, COMMON)) if links_common(ALIGN_MODE, procedure) else set()
+        linked = labels(section(SYNC_MODE, COMMON)) if links_operation(ALIGN_MODE, procedure, COMMON_ANCHOR) else set()
         self.assertEqual(sorted(findings - own - linked), [])
         self.assertEqual(sorted(own & linked), [])
 
@@ -1184,6 +1184,33 @@ class AlignFindings(unittest.TestCase):
         common = section(SYNC_MODE, COMMON)
         procedure = section(SYNC_MODE, 'Procedure')
         self.assertTrue(common and common in procedure, f'{COMMON} in Sync mode\'s Procedure')
-        self.assertTrue(links_common(SYNC_MODE, procedure.replace(common, '')), f'{COMMON} linked')
+        self.assertTrue(links_operation(SYNC_MODE, procedure.replace(common, ''), COMMON_ANCHOR), f'{COMMON} linked')
         self.assertTrue(labels(common))
         self.assertEqual(sorted(labels(procedure.replace(common, '')) & labels(common)), [])
+
+    def test_each_mode_settles_early_ticks_immediately_before_its_save(self):
+        """An untick settled ahead of a later derivation or match could clear a criterion that has come to hold."""
+        settle = section(SYNC_MODE, 'Settle Early Ticks')
+        self.assertTrue(settle)
+        for path in (ALIGN_MODE, SYNC_MODE):
+            with self.subTest(mode=path.name):
+                items = [line for line in section(path, 'Procedure').replace(settle, '').splitlines() if line.strip()]
+                calls = [index for index, line in enumerate(items)
+                         if links_operation(path, line, 'settle-early-ticks')]
+                self.assertEqual(len(calls), 1)
+                self.assertIn('issue.md#save-tracker-issue)', items[calls[0] + 1])
+
+    def test_an_untick_is_followed_by_a_sync_of_the_corrected_body(self):
+        settle = section(SYNC_MODE, 'Settle Early Ticks')
+        self.assertIn('#apply-body-corrections)', settle)
+        self.assertIn('epic-issue-body.md#sync-epic)', settle.split('#apply-body-corrections)')[1])
+
+    def test_each_call_rebuilding_an_epic_links_its_delivery_links(self):
+        """A rebuild from the saved record drops a link held in the output body alone."""
+        for path in (ALIGN_MODE, SYNC_MODE):
+            calls = [line for line in section(path, 'Procedure').splitlines()
+                     if re.match(r' *- .*epic-issue-body\.md#sync-epic\)', line)]
+            self.assertTrue(calls)
+            for line in calls:
+                with self.subTest(mode=path.name, call=line.strip()[:80]):
+                    self.assertIn('delivery links', line)
