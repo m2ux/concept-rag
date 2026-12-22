@@ -70,7 +70,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 #### Other Content Corrections
 
-- [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) with confirmed task splits and Coverage corrections.
+- [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with confirmed task splits and Coverage corrections.
 - Replace an epic a task row names with the rows it consumes when correcting dependencies through [Check Dependencies](#8-check-dependencies).
 
 - For a wrong-kind body:
@@ -122,7 +122,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each task pull request in those records, [Check Test Plan](../artifacts/test-plan.md#check-test-plan) with its own record, saved from the collection as one [Pull Request Record](../artifacts/test-plan.md#pull-request-record), and report each [Plan Finding](../artifacts/test-plan.md#plan-finding). An epic review carries no Test Plan, as [Review Body](../artifacts/pull-request-body.md#review-body) states.
 - An unreadable plan stays a finding until its pull request's Test Plan is written as [Plan Table](../artifacts/test-plan.md#plan-table) defines, from the checks the work ran.
 
-- For each epic being aligned, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the current epic in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches:
+- For each epic being aligned, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches:
   - **Unmet.**
     - Each task the preceding Sync Epic call reports unmet is a gap.
     - [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row and unmet criterion ids, using the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the project checkout, fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
@@ -174,13 +174,13 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each task issue the preceding Sync Epic call provided as unplaced:
   - Draft its row against [Work Breakdown](../artifacts/epic-issue-body.md#work-breakdown).
   - Confirm it with the user; an unanswered placement stays pending.
-  - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) with the confirmed row.
+  - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the confirmed row.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
   - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) that save provided and the refreshed epic evidence, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
 
 ### 12. Review Pull Requests
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for each open epic, with the project checkout and its fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) each open epic's last save or read provided, with the project checkout and its fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 - For each epic base it reports with no open review pull request:
   - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.

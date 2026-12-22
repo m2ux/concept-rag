@@ -49,7 +49,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 4. Match Pull Requests to Tasks
 
-- [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) for each epic with the selected initiative as its [initiative record](../artifacts/epic.md#initiative-record) and the fetched epic bases.
+- [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) for each epic with the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, the selected initiative as its [initiative record](../artifacts/epic.md#initiative-record) and the fetched epic bases.
 - For a Normalized finding:
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided output body.
   - [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) again for the saved epic with the same [initiative record](../artifacts/epic.md#initiative-record) and epic bases.
@@ -151,7 +151,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 8. Tick
 
-[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
+[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria, the [Issue Record](../artifacts/issue.md#issue-record) each epic's last save or read provided and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
 
 ### 9. Patch
 
