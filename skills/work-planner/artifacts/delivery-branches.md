@@ -80,7 +80,7 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 #### 3. Prepare Initiative Branch Checkout
 
 - For an absent initiative branch checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a branch checked out elsewhere returns.
-- [Check Clean Checkout](#check-clean-checkout) in the initiative branch checkout. For any status but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, providing a [Failure](#failure) that names the change or merge found, which the user clears.
+- [Check Clean Checkout](#check-clean-checkout) in the initiative branch checkout, whose own branch is that initiative branch. For any status but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, providing a [Failure](#failure) that names the change, branch state or operation in progress found, which the user clears.
 - [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure, after [Abort Merge](#abort-merge) there for a conflict.
 
 #### 4. Fetch Long-Lived Branch
@@ -114,7 +114,7 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 #### 3. Prepare Epic Base Checkout
 
 - For an absent epic base checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a base checked out elsewhere returns.
-- [Check Clean Checkout](#check-clean-checkout) in the epic base checkout. For any status but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, providing a [Failure](#failure) that names the change or merge found, which the user clears.
+- [Check Clean Checkout](#check-clean-checkout) in the epic base checkout, whose own branch is that epic base. For any status but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, providing a [Failure](#failure) that names the change, branch state or operation in progress found, which the user clears.
 - [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure, after [Abort Merge](#abort-merge) there for a conflict.
 
 #### 4. Fetch Merge Target
@@ -321,7 +321,7 @@ Run in the [Checkout](#checkout).
 
 ### Check Clean Checkout
 
-Report the branch, each tracked and untracked change and any merge in progress of the checkout it runs in and provide [Checkout Status](#checkout-status) to the requester, or [Failure](#failure) if the operation fails.
+Report the branch, each tracked and untracked change and any merge, rebase or other operation in progress of the checkout it runs in and provide [Checkout Status](#checkout-status) to the requester, or [Failure](#failure) if the operation fails.
 
 Run in the [Checkout](#checkout).
 
@@ -329,7 +329,7 @@ Run in the [Checkout](#checkout).
 
 - A [Clean Checkout](#clean-checkout) opens with `On branch` and the checkout's own branch, reads `nothing to commit, working tree clean` and names no merge or other operation in progress.
 - A merge in progress reads `You have unmerged paths` or `All conflicts fixed but you are still merging`, whatever its tree holds.
-- The command fixes git's untranslated long form, whatever the user's locale and `status.short` hold.
+- The command pins git's untranslated long form, whatever the user's locale and `status.short` hold.
 
 ### Push Checked-Out Branch
 
@@ -586,7 +586,7 @@ The commit a selected checkout’s revision resolves to.
 
 ### Checkout Status
 
-Branch or detached-HEAD state, all tracked and untracked changes, and a merge in progress where the status names one.
+Branch or detached-HEAD state, all tracked and untracked changes, and a merge or other operation in progress where the status names one.
 
 ### Workspace
 

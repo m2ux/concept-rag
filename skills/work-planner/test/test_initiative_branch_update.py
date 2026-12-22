@@ -195,10 +195,10 @@ class UsableCheckouts(unittest.TestCase):
                     self.assertNotIn('(#check-clean-checkout)', body)
                     continue
                 step = section(BRANCHES, prepare)
-                check = (f'- [Check Clean Checkout](#check-clean-checkout) in the {checkout} checkout. For any status '
-                         'but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, '
-                         'providing a [Failure](#failure) that names the change or merge found, which the user '
-                         'clears.')
+                check = (f'- [Check Clean Checkout](#check-clean-checkout) in the {checkout} checkout, whose own '
+                         f'branch is that {checkout}. For any status but a [Clean Checkout](#clean-checkout), '
+                         'leave the checkout as it stands and stop, providing a [Failure](#failure) that names '
+                         'the change, branch state or operation in progress found, which the user clears.')
                 self.assertLess(step.index(check), step.index('- [Merge Remote Branch](#merge-remote-branch)'))
                 self.assertLess(body.index(check), body.index('[Merge Remote Branch](#merge-remote-branch)'))
                 self.assertIn('stop on failure, after [Abort Merge](#abort-merge) there for a conflict.', step)
@@ -220,7 +220,7 @@ class UsableCheckouts(unittest.TestCase):
                 self.assertIn('Run in the [Checkout](#checkout).', section(BRANCHES, title))
         self.assertIn('provide [Checkout Status](#checkout-status) to the requester',
                       section(BRANCHES, 'Check Clean Checkout'))
-        self.assertIn('a merge in progress where the status names one', section(BRANCHES, 'Checkout Status'))
+        self.assertIn('a merge or other operation in progress where the status names one', section(BRANCHES, 'Checkout Status'))
         self.assertEqual(command('Check Clean Checkout'),
                          'LC_ALL=C git -c status.short=false status --untracked-files=all')
         clean = section(BRANCHES, 'Clean Checkout')

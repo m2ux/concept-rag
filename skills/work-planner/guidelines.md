@@ -137,7 +137,7 @@ These rules govern named command and access specifications. Procedural operation
   Open with an imperative instruction naming the action, each linked result and its recipient. Put preconditions, input links and any REST gap before the standalone command. Put multi-item details after the command. Preserve literal shell quoting, operators and argument order on the command line.
 
 - **One command.**
-  Each invocation exposes one command or access action. Put sequencing, branching, repetition and readback in the governing procedure. A working-directory prefix and output-filter pipeline belong to the command they serve. Optional flags for one command share its invocation.
+  Each invocation exposes one command or access action. Put sequencing, branching, repetition and readback in the governing procedure. A working-directory prefix, an environment assignment and an output-filter pipeline belong to the command they serve. Optional flags for one command share its invocation.
 - **One home.**
   A command specification lives with the artifact that owns its subject, or with the mode for skill maintenance and work spanning artifacts. It is written in the step that runs it, or is an operation in that file's procedure section where several steps, another file's steps or other text reach it. Callers link the operation by name. A kind supplies only its additional selections to a common operation.
 
