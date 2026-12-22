@@ -1115,22 +1115,40 @@ def field_at(path: Path, level: int, title: str) -> str:
     return '\n'.join(lines[start + 1:checker.heading_end(headings, start, level, len(lines))])
 
 
-def section_at(path: Path, level: int, title: str) -> str:
-    """The section under the heading, or an empty string where the file has none."""
-    try:
-        return field_at(path, level, title)
-    except StopIteration:
+def section(path: Path, title: str) -> str:
+    """The section under the first heading of that title at any level, or an empty string where the file has none."""
+    lines, _, headings = checker.scan(path)
+    found = next(((index, depth) for index, depth, name in headings if name == title), None)
+    if found is None:
         return ''
+    start, level = found
+    return '\n'.join(lines[start + 1:checker.heading_end(headings, start, level, len(lines))])
 
 
-LABEL = re.compile(r'^ *- \*\*([^*]+)\.\*\*', re.MULTILINE)
+ALIGN_MODE = ROOT / 'modes' / 'align-mode.md'
+SYNC_MODE = ROOT / 'modes' / 'sync-mode.md'
 COMMON = 'Settle Common Findings'
-COMMON_LINK = '](sync-mode.md#settle-common-findings)'
+COMMON_ANCHOR = 'settle-common-findings'
+LABEL = re.compile(r'( *)- \*\*([^*]+)\.\*\*')
+LINK_TARGET = re.compile(r'\]\(([^)#\s]*)#([\w-]+)\)')
 
 
 def labels(text: str) -> set[str]:
-    """Each finding a bold branch label names, a label naming several split into each."""
-    return {name for group in LABEL.findall(text) for name in re.split(r', | and ', group)}
+    """Each finding a bold branch label names with a sub-item beneath it, a label naming several split into each."""
+    lines = text.splitlines()
+    found = set()
+    for index, line in enumerate(lines):
+        label = LABEL.fullmatch(line)
+        below = lines[index + 1] if index + 1 < len(lines) else ''
+        if label and re.match(rf' {{{len(label[1]) + 1},}}- ', below):
+            found |= set(re.split(r', | and ', label[2]))
+    return found
+
+
+def links_common(path: Path, text: str) -> bool:
+    """Whether the text, read from the file at path, links Sync mode's Settle Common Findings."""
+    return any((path.parent / (file or path.name)).resolve() == SYNC_MODE.resolve() and anchor == COMMON_ANCHOR
+               for file, anchor in LINK_TARGET.findall(text))
 
 
 class AlignFindings(unittest.TestCase):
@@ -1141,18 +1159,16 @@ class AlignFindings(unittest.TestCase):
         findings = {row.split('|')[1].strip() for row in table if row.startswith('| ')}
         findings -= {'Line', '---'}
         self.assertIn('Unchanged', findings)
-        coverage = section_at(ROOT / 'modes' / 'align-mode.md', 3, '9. Coverage')
-        own = labels(coverage)
-        common = section_at(ROOT / 'modes' / 'sync-mode.md', 4, COMMON)
-        linked = labels(common) if COMMON_LINK in coverage else set()
+        procedure = section(ALIGN_MODE, 'Procedure')
+        own = labels(procedure)
+        linked = labels(section(SYNC_MODE, COMMON)) if links_common(ALIGN_MODE, procedure) else set()
         self.assertEqual(sorted(findings - own - linked), [])
         self.assertEqual(sorted(own & linked), [])
 
-    def test_sync_links_the_common_dispositions_it_shares(self):
-        sync = (ROOT / 'modes' / 'sync-mode.md').read_text()
-        step = section_at(ROOT / 'modes' / 'sync-mode.md', 3, '6. Sync Each Epic')
-        common = section_at(ROOT / 'modes' / 'sync-mode.md', 4, COMMON)
-        self.assertTrue(common and common in step, f'{COMMON} under Sync Each Epic')
-        self.assertTrue(f'[{COMMON}](#settle-common-findings)' in sync, f'{COMMON} linked')
+    def test_sync_links_the_common_dispositions_it_states_once(self):
+        common = section(SYNC_MODE, COMMON)
+        procedure = section(SYNC_MODE, 'Procedure')
+        self.assertTrue(common and common in procedure, f'{COMMON} in Sync mode\'s Procedure')
+        self.assertTrue(links_common(SYNC_MODE, procedure.replace(common, '')), f'{COMMON} linked')
         self.assertTrue(labels(common))
-        self.assertEqual(sorted(labels(step.replace(common, '')) & labels(common)), [])
+        self.assertEqual(sorted(labels(procedure.replace(common, '')) & labels(common)), [])
