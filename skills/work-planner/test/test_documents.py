@@ -1209,9 +1209,9 @@ class AlignFindings(unittest.TestCase):
     def test_each_call_rebuilding_an_epic_links_its_delivery_matches(self):
         """A rebuild from the saved record drops a match held in the output body alone, and a refused match would
         block every later call."""
-        field = section(ROOT / 'artifacts' / 'epic-issue-body.md', 'Delivery Matches')
-        self.assertIn('links them all', field)
-        self.assertRegex(field, r'refuses leaves them\. .*repeat the call without it')
+        operation = section(ROOT / 'artifacts' / 'epic-issue-body.md', 'Sync Epic')
+        self.assertIn('links all its [Delivery Matches](#delivery-matches)', operation)
+        self.assertRegex(operation, r'refuses leaves the Delivery Matches\. .*repeat the call without it')
         for path in (ALIGN_MODE, SYNC_MODE):
             calls = [line for line in section(path, 'Procedure').splitlines()
                      if re.match(r' *- .*epic-issue-body\.md#sync-epic\)', line)]
