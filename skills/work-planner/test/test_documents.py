@@ -3,7 +3,9 @@ each define what every other file reaching it links, Proposals Board alone selec
 board, every document naming a config/ declaration reads it on the tooling branch, each call of Produce Agent
 Review names its checkout and record folder, Repository Labels names the source of a required label's colour
 and description, and Align mode settles each delivery finding Sync Epic reports, each disposition stated once, with
-early ticks settled last and every Sync Epic call of Align and Sync mode linking the epic's Delivery Matches."""
+early ticks settled last and every Sync Epic call of Align and Sync mode linking the epic's Delivery Matches, and
+every Sync Epic call names the pull request records and issue-link snapshot the sync requires, which a delivery
+session reads before its own."""
 import json
 import re
 import tempfile
@@ -1219,3 +1221,121 @@ class AlignFindings(unittest.TestCase):
             for line in calls:
                 with self.subTest(mode=path.name, call=line.strip()[:80]):
                     self.assertIn('](../artifacts/epic-issue-body.md#delivery-matches)', line)
+
+
+EPIC_BODY = ROOT / 'artifacts' / 'epic-issue-body.md'
+SYNC_EPIC = (EPIC_BODY, 'sync-epic')
+EVIDENCE = (EPIC_BODY, 'pull-request-evidence')
+MATCHES = (EPIC_BODY, 'delivery-matches')
+PUBLISH, PULLS, ISSUE_LINKS = ((ROOT / 'artifacts' / 'pull-request.md', anchor) for anchor in (
+    'publish-pull-request', 'read-initiative-pull-requests', 'fetch-pull-request-issue-links'))
+# Each procedure that takes the evidence from its caller and hands it to a Sync Epic call.
+TAKES_EVIDENCE = {(EPIC_BODY, 'plan-gap-task'), (ROOT / 'artifacts' / 'acceptance-criteria.md', 'tick-verified-criteria'),
+                  (SYNC_MODE, 'settle-early-ticks'), (ROOT / 'protocols' / 'issue-delivery.md', '')}
+# A tick of an initiative, and Issue Delivery for a hot-fix, reach no Sync Epic call.
+NO_EPIC = re.compile(r'\bthe (?:current )?initiative JSON\b|\) for the hot-fix\b')
+
+
+def linked(path: Path, text: str) -> list[tuple[Path, str]]:
+    """The file and anchor each link in the text reaches, in order."""
+    found = []
+    for target in checker.LINK.findall(text):
+        file, _, anchor = target.partition('#')
+        found.append(((path.parent / file).resolve() if file else path, anchor))
+    return found
+
+
+def called(path: Path, text: str) -> list[tuple[Path, str]]:
+    """The links of the text, less each that names a call or its report."""
+    return linked(path, re.sub(r'\[[^]]*\]\([^)]*\)(?= (?:call|reports?)\b)', '', text))
+
+
+def names_evidence(path: Path, line: str) -> bool:
+    """Whether the line links the Pull Request Evidence field, or both input fields its own file defines."""
+    links = linked(path, line)
+    return EVIDENCE in links or {(path, 'pull-request-records'), (path, 'issue-links')} <= set(links)
+
+
+class SyncEvidence(unittest.TestCase):
+    """Each procedure that syncs an epic names the pull request records and issue-link snapshot the sync
+    requires, found by the link of each call."""
+
+    def lines(self, targets):
+        """Each line of the skill's documents calling one of the targets."""
+        found = []
+        for path in sorted(ROOT.rglob('*.md')):
+            if 'test' in path.relative_to(ROOT).parts:
+                continue
+            lines, fenced, _ = checker.scan(path)
+            found += [(path, index + 1, line) for index, line in enumerate(lines)
+                      if not fenced[index] and targets & set(called(path, line))]
+        return found
+
+    def test_sync_epic_states_that_both_inputs_are_required(self):
+        operation = section(EPIC_BODY, 'Sync Epic')
+        self.assertRegex(operation, r'(?m)^- `--prs` and `--links` are required, .*#pull-request-evidence\).* is refused\.$')
+        reread = next((line for line in operation.splitlines() if line.startswith('- After a pull request is ')), '')
+        self.assertEqual(linked(EPIC_BODY, reread), [PULLS, ISSUE_LINKS])
+        self.assertEqual(linked(EPIC_BODY, section(EPIC_BODY, 'Pull Request Evidence')),
+                         [(EPIC_BODY, 'pull-request-records'), (EPIC_BODY, 'issue-links')])
+
+    def test_each_sync_epic_call_names_its_evidence(self):
+        found = self.lines({SYNC_EPIC})
+        self.assertIn(ROOT / 'protocols' / 'review-pull-request.md', {path for path, _, _ in found})
+        for path, number, line in found:
+            with self.subTest(call=f'{path.relative_to(ROOT)}:{number}'):
+                self.assertTrue(names_evidence(path, line), line)
+
+    def test_each_procedure_taking_the_evidence_is_given_it(self):
+        found = [(path, number, line) for path, number, line in self.lines(TAKES_EVIDENCE) if not NO_EPIC.search(line)]
+        self.assertEqual({target for path, _, line in found for target in called(path, line)} & TAKES_EVIDENCE,
+                         TAKES_EVIDENCE)
+        for path, number, line in found:
+            with self.subTest(call=f'{path.relative_to(ROOT)}:{number}'):
+                self.assertTrue(names_evidence(path, line), line)
+
+    def test_a_mention_of_the_operation_is_not_a_call(self):
+        mode = ROOT / 'modes' / 'sync-mode.md'
+        link = '[Sync Epic](../artifacts/epic-issue-body.md#sync-epic)'
+        self.assertEqual(called(mode, f'Settles each finding a {link} call provides.'), [])
+        self.assertEqual(called(mode, f'When {link} reports a base unmerged.'), [])
+        self.assertEqual(called(mode, f'  - After these findings, close with {link} again.'), [SYNC_EPIC])
+        self.assertFalse(names_evidence(mode, f'- {link} with the pull request records and issue-link snapshot.'))
+
+    def test_a_delivery_session_reads_the_evidence_before_each_call(self):
+        """Within the call's own step, after the pull request the step opens, with the snapshot captured last."""
+        mode = ROOT / 'modes' / 'deliver-mode.md'
+        found = 0
+        for step in section(mode, 'Run Delivery Session').split('\n#### '):
+            before = []
+            for line in step.splitlines():
+                targets = called(mode, line)
+                if SYNC_EPIC in targets:
+                    found += 1
+                    with self.subTest(call=line.strip()[:80]):
+                        self.assertEqual(before[-2:], [PULLS, ISSUE_LINKS])
+                        self.assertEqual(PUBLISH in before, PUBLISH in called(mode, step))
+                before += [target for target in targets if target in (PULLS, ISSUE_LINKS, PUBLISH)]
+        self.assertTrue(found)
+
+    def test_a_delivery_session_names_the_delivery_each_row_links(self):
+        mode = ROOT / 'modes' / 'deliver-mode.md'
+        found = [line for line in section(mode, 'Run Delivery Session').splitlines() if SYNC_EPIC in called(mode, line)]
+        self.assertTrue(found)
+        for line in found:
+            with self.subTest(call=line.strip()[:80]):
+                self.assertRegex(line, r'linking (?:every pull request the unit opened|the pushed commit) to each row')
+                self.assertIn(MATCHES, linked(mode, line))
+
+    def test_issue_delivery_links_the_delivery_matches(self):
+        protocol = ROOT / 'protocols' / 'issue-delivery.md'
+        found = [line for line in protocol.read_text().splitlines() if SYNC_EPIC in called(protocol, line)]
+        self.assertTrue(found)
+        for line in found:
+            with self.subTest(call=line.strip()[:80]):
+                self.assertIn(MATCHES, linked(protocol, line))
+        self.assertNotIn('task-to-pull-request', protocol.read_text())
+        for path, number, line in self.lines({(protocol, '')}):
+            if not NO_EPIC.search(line):
+                with self.subTest(caller=f'{path.relative_to(ROOT)}:{number}'):
+                    self.assertIn(MATCHES, linked(path, line))
