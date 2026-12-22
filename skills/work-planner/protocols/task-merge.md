@@ -42,3 +42,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - Follow [Issue Closure](issue-closure.md) when eligible, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) with the current initiative, every linked epic record and the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records). Initiative completion does not gate the epic's closure. The epic entering review is the one board change a task merge makes, and the initiative is left to its own sync.
+
+### 6. Provide the Epic Record
+
+Provide the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save provided to the caller.

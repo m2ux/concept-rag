@@ -115,8 +115,9 @@ The continuing coordinator for one authorized delivery scope.
 
 - For each authorized `merge` line, Follow [Task Pull Request Merge](../protocols/task-pull-request-merge.md) with the project checkout, its unit checkout and, for a task of an epic, the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).
 
-- Follow [Task Merge](../protocols/task-merge.md) with each confirmed merge, its epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, where it has one, and selected board identity.
-- For an authorized `unrecorded` line, [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for the merged pull request and Follow [Task Merge](../protocols/task-merge.md) with that result and its epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, where it has one.
+- Follow [Task Merge](../protocols/task-merge.md) with each confirmed merge, selected board identity and, for a task of an epic, the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
+- For an authorized `unrecorded` line, [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for the merged pull request and Follow [Task Merge](../protocols/task-merge.md) with that result and, for a task of an epic, the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
+- A merge following another of the same epic takes, as the epic's last save, the record the earlier merge's Task Merge provided.
 - Return to advance after a recorded merge; its queue, dependencies and available units require fresh evidence.
 - Retain a merge or required-review blocker with its unit and continue with independent work.
 
