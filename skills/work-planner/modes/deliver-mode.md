@@ -79,11 +79,11 @@ The continuing coordinator for one authorized delivery scope.
 - Retain an unavailable row dependency as that unit's blocker and continue with independently verified units.
 
 - For delivery discrepancies:
-  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) for the selected repositories and the initiative as its [initiative record](../artifacts/delivery-evidence.md#initiative-record), against the [Issue Record](../artifacts/issue.md#issue-record) each issue's last save or read provided.
+  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) for the selected repositories and the initiative as its [initiative record](../artifacts/delivery-evidence.md#initiative-record), against the [Issue Record](../artifacts/issue.md#issue-record) this round's read of each issue provided, in the board items [Fetch](#2-fetch) read or a missing issue's read.
   - When it provides a Retitle or Normalized [delivery finding](../artifacts/epic.md#delivery-findings):
     - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with each Retitle finding's pull request and required title.
     - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each Normalized finding's corrected epic body.
-    - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same scope, the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) each Normalized save provided, and use its refreshed evidence.
+    - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and other inputs, taking for each saved epic the [Issue Record](../artifacts/issue.md#issue-record) its Normalized save provided, and use its refreshed evidence.
   - Repeat this survey with the refreshed evidence before selecting a dispatch batch.
 
 - Reconcile each held record with actual harness sessions and the retained inventory, resuming the existing session when available and reporting an absent session without creating a duplicate.

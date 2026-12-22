@@ -22,7 +22,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - When it provides a Retitle or Normalized [delivery finding](../artifacts/epic.md#delivery-findings):
   - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with each Retitle finding's pull request and required title.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each Normalized finding's corrected epic body.
-  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same scope, the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) each Normalized save provided, and use its refreshed evidence.
+  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and other inputs, taking for each saved epic the [Issue Record](../artifacts/issue.md#issue-record) its Normalized save provided, and use its refreshed evidence.
 - Follow [Issue Delivery](issue-delivery.md) for the delivered unit, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
 - Follow [Issue Closure](issue-closure.md) for an eligible task issue.
 
