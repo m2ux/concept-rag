@@ -152,8 +152,9 @@ SAVES = {
     'hoist-mode.md': KINDS,
 }
 # Each call that reaches Save Tracker Issue for another issue alone: an arising standalone issue an agent
-# review saves, the hot-fix under review, or a hot-fix whose board status takes its assignee, which Check
-# Dependencies and Numbering reaches through the board queue's fields.
+# review saves, the hot-fix under review, or a hot-fix whose board status takes its assignee. Check Dependencies
+# and Numbering saves nothing: it reaches Save Tracker Issue only through field links, from Edges through
+# Unresolvable Entries, Compute Board Queue and Membership to Settle Hot-fix Board Status.
 SAVES_ELSEWHERE = frozenset(['review-pull-request.md', 'epic-integration.md', 'hotfix-review.md',
                              'hotfix.md#settle-hot-fix-board-status',
                              'dependency-graph.md#check-dependencies-and-numbering'])
