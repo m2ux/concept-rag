@@ -195,15 +195,17 @@ The current delivery pull requests for one initiative: each one whose title name
 
 #### 1. Fetch Initiative-Prefixed Pull Requests
 
-[Fetch Initiative Pull Requests](#fetch-initiative-pull-requests) for the selected initiative in each of the [Selected Repositories](delivery-evidence.md#selected-repositories).
+- [Fetch Initiative Pull Requests](#fetch-initiative-pull-requests) for the selected initiative in each of the [Selected Repositories](delivery-evidence.md#selected-repositories).
+- Stop on failure: the file a failed fetch leaves reads as an initiative with no pull request.
 
 #### 2. Fetch All Plan-Linked Pull Requests
 
-[Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that collection and [Issue Records](#issue-records).
+- [Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that collection and [Issue Records](#issue-records).
+- Stop on failure.
 
 #### 3. Provide Initiative Pull Collection
 
-Provide [Pull Request Records](#pull-request-records), or [Failure](#failure) naming each unreadable relation or pull request.
+Provide [Pull Request Records](#pull-request-records), or [Failure](#failure) naming each failed fetch and each unreadable relation or pull request.
 
 ### Fetch Initiative Pull Requests
 
@@ -392,6 +394,7 @@ Command values follow [workspace](#workspace), [issue link snapshot file](#link-
 - The snapshot should meet [Issue-Link Snapshot](#issue-link-snapshot).
 - Each batch of [pull requests](#pull-request-records) costs one `gh api graphql` call from a generated query file, so the command runs outside `sbx`, where `gh` reaches the tracker.
 - A relation is unreadable when any page of it does not arrive whole: the tracker returns no node for its subject, names the subject in an error, or reports a further page it does not supply.
+- A collection holding no pull request gives an empty snapshot, `[]`. A missing or unreadable collection exits 1 and writes nothing.
 - Exit 0 means the snapshot is complete. Exit 1 names each unreadable relation with the tracker's reason and writes no snapshot; the caller treats it as a blocker.
 - A call the tracker refuses outright, such as a rejected credential, exits 1 with `GraphQL read failed:` and what `gh` reported, and writes nothing.
 

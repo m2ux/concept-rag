@@ -231,7 +231,12 @@ Confirm the supplied reserved folder exists and the unit remains held for this s
 - A group with no available sub-agent capacity is delivered by this session, as is a unit of one group.
 
 - Once the unit's tests pass, commit each declared file on the [planning-records branch](../artifacts/delivery-branches.md#planning-records-branch) in the engineering worktree and push it straight to that branch.
-- A unit that changes only that branch opens no pull request. [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for its epic, then [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for its rows with the [Issue Record](../artifacts/issue.md#issue-record) that read provided, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the pushed commit, and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
+- A unit that changes only that branch opens no pull request. Once its commit is pushed:
+  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic, its initiative and each task issue of the unit.
+  - [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) for that initiative in the epic's repository, with the issues that read provided as its issue files.
+  - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with the provided records.
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the unit's task rows, with the [Issue Record](../artifacts/issue.md#issue-record) that read provided for the epic, linking the pushed commit to each row as the epic's [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
 - For that unit, Follow [Task Merge](../protocols/task-merge.md) in the project checkout with the pushed commit as its delivery, the unit's current task evidence, the [Issue Record](../artifacts/issue.md#issue-record) that save provided, the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the board identity the brief names, then continue to [Arising Issues](#11-arising-issues).
 
 #### 7. Open the Pull Request
@@ -253,8 +258,10 @@ Confirm the supplied reserved folder exists and the unit remains held for this s
 - A hot-fix unit's title carries its prefix, so its [delivering pull request](../artifacts/hotfix.md#delivering-pull-request) opens as a draft.
 
 - For a unit of rows:
-  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic.
-  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the unit's task rows, with the [Issue Record](../artifacts/issue.md#issue-record) that read provided, the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic, its initiative and each task issue of the unit.
+  - [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) for that initiative in the epic's repository, with the issues that read provided as its issue files.
+  - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with the provided records.
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the unit's task rows, with the [Issue Record](../artifacts/issue.md#issue-record) that read provided for the epic, linking every pull request the unit opened to each row as the epic's [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
 
 #### 8. Fix the Debt

@@ -119,6 +119,32 @@ class PullRequestEnd(unittest.TestCase):
             self.assertIn('unreadable: pull request o/r#951: Could not resolve pullRequest 951.', done.stdout)
             self.assertFalse(out.exists())
 
+    def test_an_empty_collection_gives_an_empty_snapshot_the_sync_reads(self):
+        """A unit that changes only the planning-records branch syncs its epic by commit, before the initiative
+        has any pull request."""
+        epic = issue(2, '[I01:E00] First: Epic', body=epic_body(('W01', 'Work', '')))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            captured, links = pull_end(root, tracker(root, RELATION), [])
+            self.assertEqual(captured.returncode, 0, captured.stderr)
+            self.assertEqual(json.loads(links.read_text()), [])
+            (root / 'epic.json').write_text(json.dumps(epic))
+            done = run('sync.py', str(root / 'epic.json'), *parent(root / 'epic.json'), '--prs', str(root / 'prs.json'),
+                       '--links', str(links), '--link', 'W01=' + 'a' * 40, '--fix', str(root / 'fixed.md'))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn(f"/commit/{'a' * 40})", (root / 'fixed.md').read_text())
+
+    def test_a_missing_or_unreadable_collection_writes_no_snapshot(self):
+        for content in (None, '{"number": 950'):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                records, out = root / 'prs.json', root / 'links.json'
+                if content:
+                    records.write_text(content)
+                done = capture('links-by-pull-request.py', tracker(root, RELATION), '--prs', str(records), '--out', str(out))
+                self.assertEqual(done.returncode, 1)
+                self.assertFalse(out.exists())
+
     def test_the_sync_reads_the_snapshot(self):
         task = issue(3, '[I01:E00:W01] Task: One')
         epic = issue(2, '[I01:E00] First: Epic', body=epic_body(('W01', 'Work', '')))

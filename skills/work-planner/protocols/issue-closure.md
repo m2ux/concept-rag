@@ -26,7 +26,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Read Delivery Branches](../artifacts/delivery-branches.md#read-delivery-branches) in the project checkout for the complete expected bases.
   - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for their merge evidence.
   - Use the current delivery and criterion evidence and confirmed base-merge records.
-  - [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) with the epic's supplied [initiative record](../artifacts/epic.md#initiative-record), against current delivery and verification evidence.
+  - [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) with the epic's supplied [initiative record](../artifacts/epic.md#initiative-record) and the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), against current verification evidence.
   - Reconcile the expected bases with the task delivery targets.
   - Confirm from [Base Merges](../artifacts/epic.md#base-merges) that every base has [merged](../artifacts/delivery-branches.md#merge-target). An unknown or incomplete base list, or missing merge evidence, leaves completion unconfirmed even when every task is delivered and every criterion is ticked.
   - Retain the completion result in [Delivery State](../artifacts/epic.md#delivery-state), identifying remaining blockers. Passing normal delivery checks supplies the evidence for [Close](#4-close); the tracker issue's current Development-link gate still governs the write.

@@ -76,7 +76,7 @@ The supplied [Criterion](#criterion) ids selected for verification or confirmed 
 
 ### Issue Evidence
 
-The complete current issue JSON. For an epic it includes the complete issue-link snapshot, pull request records, its [initiative record](#initiative-record) and any [Delivery Matches](epic-issue-body.md#delivery-matches) the caller holds; for an initiative it includes every linked epic record and its [pull request records](#pull-request-records).
+The complete current issue JSON. For an epic it includes its current [pull request records and issue-link snapshot](epic-issue-body.md#pull-request-evidence), its [initiative record](#initiative-record) and any [Delivery Matches](epic-issue-body.md#delivery-matches) the caller holds; for an initiative it includes every linked epic record and its [pull request records](#pull-request-records).
 
 ### Initiative Record
 

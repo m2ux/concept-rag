@@ -40,7 +40,7 @@ One body's verified criteria and completed rows ticked, providing the resulting 
 
 - Use the [Operation Inputs](#operation-inputs): the issue record, its fetched delivery evidence, the verified criterion ids and the output path, for the [Item Work Kind](#item-work-kind).
 - For an initiative, [Tick Initiative Criteria](initiative-issue-body.md#tick-initiative-criteria) with them and the initiative's [pull request records](initiative-issue-body.md#pull-request-records).
-- For an epic, [Tick Epic Criteria](epic-issue-body.md#tick-epic-criteria) with them and the epic's [initiative record](epic-issue-body.md#initiative-record).
+- For an epic, [Tick Epic Criteria](epic-issue-body.md#tick-epic-criteria) with them, the current [pull request records and issue-link snapshot](epic-issue-body.md#pull-request-evidence) and the epic's [initiative record](epic-issue-body.md#initiative-record).
 - For any other kind, provide the body unchanged: its criteria are ticked as its delivery is recorded.
 - Provide the resulting body and refused criteria the applied operation provides.
 

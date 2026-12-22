@@ -14,7 +14,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - Before any preparation, [Hold Epic Review](../artifacts/pull-request.md#hold-epic-review) for the supplied review identity and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress with the epic, board identity, fresh pull request records, an empty review-record list and output paths. An absent board item is reported; it does not prevent validation.
 - For any failed preparation or readiness gate before the handoff, [Hold Epic Review](../artifacts/pull-request.md#hold-epic-review) and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) again with their preceding inputs before returning or retrying, including failures between ready and board writes. The confirmed absence of a board is the sole exception to board withdrawal.
 - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, which the review pull request needs to link its epic.
-- [Review Pull Request](review-pull-request.md) with the actual task merges, the epic's issue, the [initiative record](../artifacts/epic-issue-body.md#initiative-record), the project checkout, the fetched epic bases and that confirmed setting.
+- [Review Pull Request](review-pull-request.md) with the actual task merges, the epic's issue, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record), the project checkout, the fetched epic bases and that confirmed setting.
 - Follow [Change Overview](change-overview.md) with the review pull request identity.
 - Resume with its published overview so the complete review body cites the task merges and carries that overview.
 - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for the pull request.
@@ -25,18 +25,19 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - Where the epic base's [merge target](../artifacts/delivery-branches.md#merge-target) is an [initiative branch](../artifacts/delivery-branches.md#initiative-branches), [Update Initiative Branch](../artifacts/delivery-branches.md#update-initiative-branch) with the project checkout, that branch and the [initiative record](../artifacts/delivery-branches.md#initiative-record). A [Failure](../artifacts/delivery-branches.md#failure) it provides, a conflict included, is a failed preparation.
 - [Update Epic Base](../artifacts/delivery-branches.md#update-epic-base) with the project checkout, the epic base and the [initiative record](../artifacts/delivery-branches.md#initiative-record).
 - Obtain current criterion verification for the updated result.
-- Refresh the delivery records.
-- [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) with the current epic, its [initiative record](../artifacts/epic.md#initiative-record), delivery records, complete issue-link snapshot and that verification evidence.
+- [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) again for the epic's initiative in the epic's repository, with the initiative, epic and task issues as its issue files.
+- [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again, with the provided records.
+- [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) with the current epic, its [initiative record](../artifacts/epic.md#initiative-record), the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and that verification evidence.
 
 #### Changed Branch Content
 
 - When the branch content changes, before checking merge readiness:
-  - [Review Pull Request](review-pull-request.md) again with the current task merges and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Review Pull Request](review-pull-request.md) again with the current task merges, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - Follow [Change Overview](change-overview.md) again with the same pull request identity and updated head.
 
 #### Current Review Handoff
 
-- [Review Pull Request](review-pull-request.md) requesting handoff, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record), confirmed epic readiness and the delivered criteria and validation evidence its [Review Inputs](../artifacts/agent-review.md#review-inputs) take. Resume only with current agent review evidence. If review fixes changed the head, refresh criterion verification, [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) again for that head and the [initiative record](../artifacts/epic.md#initiative-record) and Follow [Change Overview](change-overview.md) again for the updated integration diff.
+- [Review Pull Request](review-pull-request.md) requesting handoff, with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record), confirmed epic readiness and the delivered criteria and validation evidence its [Review Inputs](../artifacts/agent-review.md#review-inputs) take. Resume only with current agent review evidence. If review fixes changed the head, refresh criterion verification, [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) again for that head with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic.md#initiative-record) and Follow [Change Overview](change-overview.md) again for the updated integration diff.
 - Use the confirmed epic readiness, review identity and published agent review records.
 
 - Require [Epic Readiness](../artifacts/pull-request.md#epic-readiness).
