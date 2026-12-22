@@ -6,7 +6,8 @@ Usage:
 prs.json holds pull requests as JSON lines, as the REST API returns them and sync.py reads them, from
 any number of repositories. The snapshot written to --out is what every script's --links reads: an
 array of {repo, number, closingIssuesReferences: [{repo, number}]}, one entry for each pull request
-in the collection, its linked issues or an empty array.
+in the collection, its linked issues or an empty array. A collection holding no pull request gives an
+empty array.
 
 Each batch of pull requests costs one `gh api graphql` call, so the script runs where `gh` reaches
 the tracker. A relation the tracker could not read is named, no snapshot is written, and the run
@@ -28,8 +29,6 @@ def main() -> int:
     args = parser.parse_args()
 
     keys = list(dict.fromkeys((pr_repo(p), p['number']) for p in records(args.prs)))
-    if not keys:
-        sys.exit('no pull requests in the supplied collection')
     if any(not repo for repo, _ in keys):
         sys.exit('a pull request names no repository in its html_url')
     held, unreadable = read(PULL_REQUEST, keys)
