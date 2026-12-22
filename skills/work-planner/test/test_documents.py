@@ -1299,7 +1299,8 @@ class SyncEvidence(unittest.TestCase):
         self.assertRegex(operation, r'(?m)^- `--prs` and `--links` are required, .*#pull-request-evidence\): a call without either is refused\.$')
         stale = [line for line in operation.splitlines() if ' is stale: ' in line]
         self.assertEqual([linked(EPIC_BODY, line) for line in stale], [[PULLS, ISSUE_LINKS], [ISSUE_LINKS]])
-        self.assertIn('linked to an issue in its Development field', stale[1])
+        self.assertIn('was opened, changed or merged is stale', stale[0])
+        self.assertIn('linked to an issue in its Development field, or unlinked from one, is stale', stale[1])
         self.assertEqual(linked(EPIC_BODY, section(EPIC_BODY, 'Pull Request Evidence')),
                          [(EPIC_BODY, 'pull-request-records'), (EPIC_BODY, 'issue-links')])
 
@@ -1339,6 +1340,26 @@ class SyncEvidence(unittest.TestCase):
         self.assertEqual(before(path, path.read_text(), SYNC_EPIC, reads | {PUBLISH}), [[PUBLISH, PULLS, ISSUE_LINKS]])
         self.assertIn(EVIDENCE, linked(path, next((line for line in section(path, '4. Confirm').splitlines()
                                                    if re.match(r' *- Provide .* to the caller\.$', line)), '')))
+
+    def test_a_review_that_publishes_nothing_reads_nothing(self):
+        """The reads stand under the condition the publication stands under."""
+        path = REVIEW[0]
+        publish = [line for line in section(path, '3. Publish').splitlines() if line.strip()]
+        self.assertTrue(publish[0].startswith('- When '), publish[0])
+        self.assertEqual([line for line in publish[1:] if not line.startswith('  ')], [])
+        reads = {PUBLISH, PULLS, ISSUE_LINKS}
+        self.assertEqual([link for link in called(path, '\n'.join(publish)) if link in reads], [PUBLISH, PULLS, ISSUE_LINKS])
+        self.assertEqual([link for link in called(path, path.read_text()) if link in reads - {PUBLISH}], [PULLS, ISSUE_LINKS])
+
+    def test_a_failed_fetch_stops_the_read_of_an_initiative(self):
+        """An empty collection is accepted as one holding no pull request, which a failed fetch also leaves."""
+        path = PULLS[0]
+        operation = section(path, 'Read Initiative Pull Requests')
+        for anchor in ('fetch-initiative-pull-requests', 'fetch-linked-pull-requests'):
+            with self.subTest(fetch=anchor):
+                after = operation.split(f'](#{anchor})')[1].splitlines()[1]
+                self.assertTrue(after.startswith('- Stop on failure'), after)
+        self.assertRegex(operation, r'\[Failure\]\(#failure\) naming each failed fetch\b')
 
     def test_a_mention_of_the_operation_is_not_a_call(self):
         mode = ROOT / 'modes' / 'sync-mode.md'
