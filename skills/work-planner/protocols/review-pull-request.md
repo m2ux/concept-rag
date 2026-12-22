@@ -34,8 +34,11 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for the published review.
 - Compare its complete body with the published file.
-- For an epic review, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) with the current epic, refreshed review and task-merge records, the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-- Retain its cited-versus-actual merge findings and its Changes path findings with the review identity. The session recording each task merge owns this update.
+- For an epic review:
+  - [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) for the epic's initiative in the epic's repository, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the current epic as its issue files.
+  - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with the provided records.
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) with the current epic, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - Retain its cited-versus-actual merge findings and its Changes path findings with the review identity. The session recording each task merge owns this update.
 - For an initiative review, [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) with the current initiative JSON, every linked epic's JSON and the initiative's refreshed [pull request records](../artifacts/initiative-issue-body.md#pull-request-records), and retain its findings with the review identity.
 
 ### 5. Review the Integration

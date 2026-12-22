@@ -25,11 +25,11 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 3. Epic Rows
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches.
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 - Retain the provided epic body for criterion recording and publication.
 - Interpret the provided [Delivery Findings](../artifacts/epic.md#delivery-findings).
 - [Populate Epic Issue Body](../artifacts/epic-issue-body.md#populate-epic-issue-body) for a confirmed unplaced task, on the retained epic body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the populated body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the refreshed epic evidence, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record), retaining the confirmed task-to-pull-request matches.
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the populated body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 ### 4. Coverage Agreement
 
@@ -43,7 +43,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 #### Remaining Criteria
 
 - When verified criterion ids remain unticked in that body:
-  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) for the provided verified criterion ids on that body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
+  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) for the provided verified criterion ids on that body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
   - Retain the body provided by that Tick Verified Criteria call.
 
 #### Body Publication
