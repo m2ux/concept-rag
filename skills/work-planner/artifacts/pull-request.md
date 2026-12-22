@@ -195,15 +195,17 @@ The current delivery pull requests for one initiative: each one whose title name
 
 #### 1. Fetch Initiative-Prefixed Pull Requests
 
-[Fetch Initiative Pull Requests](#fetch-initiative-pull-requests) for the selected initiative in each of the [Selected Repositories](delivery-evidence.md#selected-repositories).
+- [Fetch Initiative Pull Requests](#fetch-initiative-pull-requests) for the selected initiative in each of the [Selected Repositories](delivery-evidence.md#selected-repositories).
+- Stop on failure: the file a failed fetch leaves reads as an initiative with no pull request.
 
 #### 2. Fetch All Plan-Linked Pull Requests
 
-[Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that collection and [Issue Records](#issue-records).
+- [Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that collection and [Issue Records](#issue-records).
+- Stop on failure.
 
 #### 3. Provide Initiative Pull Collection
 
-Provide [Pull Request Records](#pull-request-records), or [Failure](#failure) naming each unreadable relation or pull request.
+Provide [Pull Request Records](#pull-request-records), or [Failure](#failure) naming each failed fetch and each unreadable relation or pull request.
 
 ### Fetch Initiative Pull Requests
 
