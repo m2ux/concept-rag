@@ -992,15 +992,13 @@ class PlanningRecordsBranchHome(unittest.TestCase):
 class SavedRecords(unittest.TestCase):
     """A procedure that saves an epic for its caller provides the Issue Record its last save of the epic provided."""
 
-    def test_plan_gap_task_and_issue_delivery_provide_the_record_of_their_last_epic_save(self):
-        for path, title, record in (
-                (ROOT / 'artifacts' / 'epic-issue-body.md', 'Plan Gap Task', '[Issue Record](issue.md#issue-record)'),
-                (ROOT / 'protocols' / 'issue-delivery.md', '5. Criteria and Bodies',
-                 '[Issue Record](../artifacts/issue.md#issue-record)')):
+    PROVIDE = re.compile(r'^(?:- )?Provide\b.*\[Issue Record\]\([^)]*#issue-record\)[^,.]*\bsave provided',
+                         re.MULTILINE)
+
+    def test_each_saving_procedure_provides_the_record_its_save_provided(self):
+        bodies = {'Plan Gap Task': operation_body(ROOT / 'artifacts' / 'epic-issue-body.md', 'Plan Gap Task')}
+        for title, name in (('Issue Delivery', 'issue-delivery.md'), ('Task Merge', 'task-merge.md')):
+            bodies[title] = (ROOT / 'protocols' / name).read_text().split('\n## Procedure\n', 1)[1].split('\n## ')[0]
+        for title, body in bodies.items():
             with self.subTest(procedure=title):
-                lines = operation_body(path, title).splitlines()
-                saves = [index for index, line in enumerate(lines) if '#save-tracker-issue)' in line]
-                self.assertTrue(saves)
-                provided = lines[saves[-1] + 1]
-                self.assertTrue(provided.startswith('- Provide '), provided)
-                self.assertIn(f'{record} that save provided', provided)
+                self.assertRegex(body, self.PROVIDE)
