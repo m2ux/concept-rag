@@ -110,7 +110,7 @@ The agreed disposition of criteria a delivered row left unmet.
 
 - [Sync Epic](#sync-epic) for the revised epic in the project checkout with the same fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
 - [Save Tracker Issue](issue.md#save-tracker-issue) with the provided body.
-- Provide [Row Result](#row-result) with the saved row and criterion disposition.
+- Provide [Row Result](#row-result) with the saved row and criterion disposition, and the [Issue Record](issue.md#issue-record) that save provided.
 
 ### Tick Epic Criteria
 

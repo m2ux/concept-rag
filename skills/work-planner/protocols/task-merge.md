@@ -18,12 +18,12 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 2. Read and Record
 
-- [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) with the fetched initiative, epic and task issue JSON. The fetched initiative is the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) every later step supplies.
+- [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) with the fetched initiative and task issue JSON and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided. The fetched initiative is the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) every later step supplies.
 - When it provides a Retitle or Normalized [delivery finding](../artifacts/epic.md#delivery-findings):
   - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with each Retitle finding's pull request and required title.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each Normalized finding's corrected epic body.
-  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same scope and [initiative record](../artifacts/delivery-evidence.md#initiative-record), and use its refreshed evidence.
-- Follow [Issue Delivery](issue-delivery.md) for the delivered unit, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and other inputs, taking for each saved epic the [Issue Record](../artifacts/issue.md#issue-record) its Normalized save provided, and use its refreshed evidence.
+- Follow [Issue Delivery](issue-delivery.md) for the delivered unit, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
 - Follow [Issue Closure](issue-closure.md) for an eligible task issue.
 
 ### 3. Review
@@ -39,6 +39,10 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - After every epic base has merged:
   - Refresh the evidence.
-  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the current epic in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - Follow [Issue Closure](issue-closure.md) when eligible, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) with the current initiative, every linked epic record and the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records). Initiative completion does not gate the epic's closure. The epic entering review is the one board change a task merge makes, and the initiative is left to its own sync.
+
+### 6. Provide the Epic Record
+
+Provide the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save provided to the caller.

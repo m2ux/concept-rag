@@ -994,6 +994,21 @@ class PlanningRecordsBranchHome(unittest.TestCase):
         self.assertIn('rules.md', naming)
 
 
+class SavedRecords(unittest.TestCase):
+    """A procedure that saves an epic for its caller provides the Issue Record its last save of the epic provided."""
+
+    PROVIDE = re.compile(r'^(?:- )?Provide\b.*\[Issue Record\]\([^)]*#issue-record\)[^,.]*\bsave provided',
+                         re.MULTILINE)
+
+    def test_each_saving_procedure_provides_the_record_its_save_provided(self):
+        bodies = {'Plan Gap Task': operation_body(ROOT / 'artifacts' / 'epic-issue-body.md', 'Plan Gap Task')}
+        for title, name in (('Issue Delivery', 'issue-delivery.md'), ('Task Merge', 'task-merge.md')):
+            bodies[title] = (ROOT / 'protocols' / name).read_text().split('\n## Procedure\n', 1)[1].split('\n## ')[0]
+        for title, body in bodies.items():
+            with self.subTest(procedure=title):
+                self.assertRegex(body, self.PROVIDE)
+
+
 PRODUCE = re.compile(r'\[Produce Agent Review\]\((?:\.\./artifacts/agent-review\.md|agent-review\.md)?'
                      r'#produce-agent-review\)')
 

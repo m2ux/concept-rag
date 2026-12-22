@@ -369,7 +369,7 @@ The tracker repository owner and name. Commands use these supplied values as own
 
 ### Issue Record
 
-The complete current tracker issue JSON at the supplied local path, carrying its [Identity](#identity), [Content](#content) and [State](#state). eg `issue-943.json`
+The complete current tracker issue JSON at the supplied local path, carrying its [Identity](#identity), [Content](#content) and [State](#state). Where an operation takes an issue's JSON, a body derived from a record is supplied as that record with its body replaced. eg `issue-943.json`
 
 ### Output Files
 
