@@ -58,6 +58,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - Read its changes and description against the tasks' Descriptions.
 - Name the tasks it works on: one task, or tasks that name each other in Joins.
 - Put any match that is not clear to the user.
+- Hold as the epic's delivery links each match, clear or confirmed by the user, and each delivery a later step matches or the user names. Every later Sync Epic call of the epic links them all.
 
 ### 5. Sync Each Task Issue
 
@@ -67,7 +68,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 6. Sync Each Epic
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), open or merged, with the task issues, the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Linking a pull request replaces the planning-record link on that task.
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking its [delivery links](#4-match-pull-requests-to-tasks), open or merged, with the task issues, the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Linking a pull request replaces the planning-record link on that task.
 
 - Handle the provided delivery findings:
   - **Normalized.**
@@ -99,17 +100,19 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
     - A held row is settled as [Held Change](../artifacts/plan-change.md#held-change) states; an unanswered placement stays pending.
     - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the confirmed row.
     - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
-    - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the saved epic, refreshed task records and the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
+    - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the saved epic, its [delivery links](#4-match-pull-requests-to-tasks), refreshed task records and the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
   - **Open questions.**
     - Return to [Select](#1-select) for this epic.
     - Resolve the questions there.
-    - Fetch the saved body, then [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+    - Fetch the saved body, then [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with its [delivery links](#4-match-pull-requests-to-tasks), the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - **Ready to verify.**
     - [Verify](#7-verify) settles them.
   - **Unmet.**
     - [Verify](#7-verify) settles the unticked criteria, planning a gap task for any that need further work.
+  - **Ticked early.**
+    - [Patch](#9-patch) settles it, once every other derivation of the epic's body is done.
 
-- After applying the provided findings, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the refreshed epic evidence, linking each confirmed match, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Recording the epic's delivery is finished when unmatched, in flight, uncited, unconverted, note, unchanged, and unplaced are clear, apart from a pull request the user leaves unmatched.
+- After applying the provided findings, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the refreshed epic evidence, linking its [delivery links](#4-match-pull-requests-to-tasks), in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Recording the epic's delivery is finished when unmatched, in flight, uncited, unconverted, note, unchanged, and unplaced are clear, apart from a pull request the user leaves unmatched.
 
 ### 7. Verify
 
@@ -121,7 +124,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row and unmet criterion ids, using the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the project checkout, fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - For each criterion Plan Gap Task returns as already holding, [Verify Selected Criteria](../artifacts/acceptance-criteria.md#verify-selected-criteria) for the selected criterion ids against current delivery evidence in the project checkout.
   - When any criterion is verified, [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the provided verified ids, the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, its [initiative record](../artifacts/acceptance-criteria.md#initiative-record), pull request records, complete issue-link snapshot and output body path, and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
-  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), with the task issues, the current pull request records and issue-link snapshot, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the epic's output body file, so [Patch](#9-patch) saves a body that holds the further task and those ticks.
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking its [delivery links](#4-match-pull-requests-to-tasks), with the task issues, the current pull request records and issue-link snapshot, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the epic's output body file, so [Patch](#9-patch) saves a body that holds the further task and those ticks.
   - Resume with Plan Gap Task's recorded disposition; a criterion that cannot be confirmed stays unticked.
 
 ### 8. Tick
@@ -130,7 +133,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 9. Patch
 
-- [Apply Body Corrections](../artifacts/issue-body.md#apply-body-corrections) with each untick [Settle Common Findings](#settle-common-findings) provided, to the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
+- [Settle Early Ticks](#settle-early-ticks) with each epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, and its [delivery links](#4-match-pull-requests-to-tasks), before that body is saved.
 - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each changed body from its output body file.
 
 ### 10. Close
@@ -146,7 +149,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - Fetch the pull requests again, so an epic base the user has merged reads as merged.
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the [Issue Record](../artifacts/issue.md#issue-record) each epic's last save or read provided, the refreshed records, the same project checkout and the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the [Issue Record](../artifacts/issue.md#issue-record) each epic's last save or read provided, its [delivery links](#4-match-pull-requests-to-tasks), the refreshed records, the same project checkout and the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 - Follow [Issue Closure](../protocols/issue-closure.md) each epic the re-run reports closable, with its [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 ### 11. Sync the Initiative
@@ -317,10 +320,6 @@ Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named be
   - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the saved issue, so the next Sync Epic is given its current record.
 - **Unchanged.**
   - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the task issue the row links, so the next Sync Epic is given it.
-- **Ticked early.**
-  - Put to the user the choice between unticking each criterion and linking the delivery its row lacks; an unanswered choice stays pending.
-  - To link, add the delivery the user names to the caller's confirmed matches, taking a path as the commit that holds it, so the caller's next Sync Epic call links it.
-  - To untick, provide the confirmed untick to the caller, which applies it to the epic's output body between the last call that derives that body and the save that publishes it.
 - **Disagreement.**
   - Report it, and continue recording links, verified criteria and Done.
 - **Unevaluable.**
@@ -331,6 +330,25 @@ Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named be
   - Report it with the results.
 - **Not checked.**
   - Report each check with the unevaluable sources that left it unread.
+
+### Settle Early Ticks
+
+Settles the Ticked early [delivery finding](../artifacts/epic.md#delivery-findings) of one epic on the caller's latest output body, with the caller's delivery links and delivery evidence.
+
+#### 1. Decide Each Criterion
+
+- Take the criteria the latest Sync Epic or tick of that body reports ticked early. Where it reports none, provide the body unchanged and return to the caller.
+- For each, put to the user the choice between unticking the criterion and linking the delivery its row lacks. An unanswered choice stays pending.
+
+#### 2. Correct the Body
+
+- When the user chooses to untick any, [Apply Body Corrections](../artifacts/issue-body.md#apply-body-corrections) with the confirmed unticks to that body, with the epic template and field conditions, writing to the same output body file.
+- Add each delivery the user names to the delivery links, taking a path as the commit that holds it.
+- When the user chose either, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) once for that corrected body, linking the delivery links, with the caller's task issues, current pull request records and issue-link snapshot, project checkout, fetched epic bases, [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file, so each Done cell agrees with its criteria.
+
+#### 3. Provide Corrected Body
+
+Provide the output body for the caller to save, and each criterion still ticked early as pending.
 
 ## Outcomes
 

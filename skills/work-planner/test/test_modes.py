@@ -123,8 +123,8 @@ OTHER = frozenset(['other'])
 OTHER_SUBJECT = re.compile(r'^(?:For (?:the merge of )?|[^\]]*\] for )(?:a|the|each) \[?(?:hot-fix|unsaved issue)\b',
                            re.IGNORECASE)
 # Each call that provides an issue body from the issue's record, with the kind of issue it serves; an operation
-# serving either kind takes its kind from the step applying it. A protocol listed here derives an epic's body
-# from the record its caller supplies.
+# serving either kind takes its kind from the step applying it. A protocol, or a mode's operation,
+# listed here derives an epic's body from the record its caller supplies.
 DERIVES = {
     'epic-issue-body.md#sync-epic': EPIC,
     'epic-issue-body.md#revise-epic-rows': EPIC,
@@ -138,6 +138,7 @@ DERIVES = {
     'issue-body.md#apply-body-corrections': None,
     ISSUE_DELIVERY: EPIC,
     TASK_MERGE: EPIC,
+    'sync-mode.md#settle-early-ticks': EPIC,
 }
 # Each call that saves an epic or initiative body: Save Tracker Issue, and each operation, protocol or mode the
 # procedures call that reaches it for such a body, with the kinds it saves.
