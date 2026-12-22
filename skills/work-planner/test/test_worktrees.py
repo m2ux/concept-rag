@@ -97,5 +97,49 @@ class WorktreePlacement(unittest.TestCase):
             self.assertTrue(anchored.is_dir())
 
 
+class WorktreeDirectory(unittest.TestCase):
+    """One field names the directory every placement field puts its worktrees under."""
+
+    CITE = re.compile(r'\[worktree directory\]\((?:[\w./-]*delivery-branches\.md)?#worktree-directory\)', re.IGNORECASE)
+    PLACED = ('Epic Bases', 'Initiative Branches', 'Review Worktrees', 'Task Branches', 'Worktree Path')
+
+    def setUp(self):
+        self.path = ROOT / 'artifacts' / 'delivery-branches.md'
+        self.lines, _, self.headings = checker.scan(self.path)
+
+    def field(self, title):
+        fields = next(start for start, level, name in self.headings if level == 2 and name == 'Fields')
+        end = checker.heading_end(self.headings, fields, 2, len(self.lines))
+        start = next(start for start, level, name in self.headings
+                     if level == 3 and name == title and fields < start < end)
+        return '\n'.join(self.lines[start + 1:checker.heading_end(self.headings, start, 3, len(self.lines))])
+
+    def test_a_field_names_the_directory(self):
+        self.assertIn("`.worktrees` at the root of the repository's main working tree",
+                      self.field('Worktree Directory'))
+
+    def test_each_placement_field_cites_it(self):
+        for title in self.PLACED:
+            with self.subTest(field=title):
+                self.assertRegex(self.field(title), self.CITE)
+
+    def test_no_line_names_the_directory_without_citing_it(self):
+        named = 0
+        for folder in (ROOT / 'modes', ROOT / 'protocols', ROOT / 'artifacts'):
+            for path in sorted(folder.glob('*.md')):
+                for number, line in enumerate(path.read_text().splitlines(), 1):
+                    count = line.lower().count('worktree directory')
+                    if not count or line == '### Worktree Directory':
+                        continue
+                    named += 1
+                    with self.subTest(file=path.name, line=number):
+                        self.assertEqual(count, len(self.CITE.findall(line)))
+        self.assertGreaterEqual(named, len(self.PLACED))
+
+    def test_the_search_counts_every_spelling(self):
+        line = 'Under the Worktree Directory and the [worktree directory](#worktree-directory).'
+        self.assertEqual((line.lower().count('worktree directory'), len(self.CITE.findall(line))), (2, 1))
+
+
 if __name__ == '__main__':
     unittest.main()

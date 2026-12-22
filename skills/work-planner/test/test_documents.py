@@ -1,6 +1,8 @@
 """The installed prose API exposes complete inputs and directed reading paths, Work Priority, Proposal and Test Plan
 each define what every other file reaching it links, Proposals Board alone selects and creates the proposals
-board, and every document naming a config/ declaration reads it on the tooling branch."""
+board, every document naming a config/ declaration reads it on the tooling branch, each call of Produce Agent
+Review names its checkout and record folder, and Repository Labels names the source of a required label's colour
+and description."""
 import json
 import re
 import tempfile
@@ -932,13 +934,16 @@ class ProtocolShapedOperations(unittest.TestCase):
         self.assertNotIn('#update-epic-base', text)
         self.assertNotIn('#update-task-branch', text)
 
-    def test_hot_fix_operations_change_only_its_board_item(self):
+    def test_hot_fix_operations_change_only_its_board_item_and_assignee(self):
         for name, body in (('Settle Hot-fix Board Status',
                             operation_body(ROOT / 'artifacts' / 'hotfix.md', 'Settle Hot-fix Board Status')),):
             with self.subTest(operation=name):
-                for call in ('#produce-agent-review', '#publish-planning-record', '#mark-review-ready',
-                             '#save-tracker-issue'):
+                for call in ('#produce-agent-review', '#publish-planning-record', '#mark-review-ready'):
                     self.assertNotIn(call, body)
+                self.assertEqual(body.count('#save-tracker-issue'), 1)
+                saves = [line for line in body.splitlines() if '#save-tracker-issue' in line]
+                self.assertTrue(saves[0].endswith("[Save Tracker Issue](issue.md#save-tracker-issue) with that "
+                                                  "login as the issue's [Assignee](issue.md#assignee)."))
 
     def test_reads_only_read(self):
         for path, title in ((ROOT / 'artifacts' / 'delivery-evidence.md', 'Read Delivery Evidence'),
@@ -987,3 +992,124 @@ class PlanningRecordsBranchHome(unittest.TestCase):
             with self.subTest(file=naming[-1]):
                 self.assertIn(DELIVERY_BRANCHES.resolve(), linked)
         self.assertIn('rules.md', naming)
+
+
+PRODUCE = re.compile(r'\[Produce Agent Review\]\((?:\.\./artifacts/agent-review\.md|agent-review\.md)?'
+                     r'#produce-agent-review\)')
+
+
+class ReviewInputsAtEachCall(unittest.TestCase):
+    """Each call of Produce Agent Review names the checkout and the planning-record folder Review Inputs holds."""
+
+    CALLS = {
+        'protocols/hotfix-review.md': (
+            "the hot-fix's [unit checkout](../artifacts/delivery-branches.md#unit-checkout)",
+            'every criterion it carries',
+            "the hot-fix's [record folder](../artifacts/hotfix.md#delivery-unit)"),
+        'protocols/review-pull-request.md': (
+            "the epic base's checkout for an epic review or the initiative branch's for an initiative review",
+            'the delivered criteria',
+            "the [planning folder](../artifacts/planning-record.md#planning-folder) of the review pull request's own "
+            'record, whose reference is its number: the one holding its architecture overview where one is published, and '
+            'otherwise the folder the Populate Planning Record that follows creates.'),
+        'artifacts/agent-review.md': ('the same checkout, delivered criteria and planning-record folder',),
+    }
+
+    def calls(self):
+        """Every line linking the operation, in any mode, protocol or artifact."""
+        found = {}
+        for folder in ('modes', 'protocols', 'artifacts'):
+            for path in sorted((ROOT / folder).glob('*.md')):
+                lines = [line for line in path.read_text().splitlines() if PRODUCE.search(line)]
+                if lines:
+                    found[f'{folder}/{path.name}'] = lines
+        return found
+
+    def test_the_callers_are_the_ones_held(self):
+        found = self.calls()
+        self.assertEqual(set(found), set(self.CALLS))
+        for name, lines in found.items():
+            with self.subTest(caller=name):
+                self.assertEqual(len(lines), 1)
+
+    def test_each_call_names_its_checkout_and_record_folder(self):
+        for name, lines in self.calls().items():
+            for line in lines:
+                for supplied in self.CALLS[name]:
+                    with self.subTest(caller=name, supplied=supplied):
+                        self.assertIn(supplied, line)
+
+    def test_review_inputs_says_what_each_is_for(self):
+        inputs = field(ROOT / 'artifacts' / 'agent-review.md', 'Review Inputs')
+        self.assertIn('the checkout of the reviewed branch, where the review reads the change and fixes its '
+                      'findings', inputs)
+        self.assertIn('the planning-record folder that takes the review record', inputs)
+
+    def test_the_handoff_caller_supplies_review_inputs_without_restating_them(self):
+        handoff = next(line for line in (ROOT / 'protocols' / 'epic-integration.md').read_text().splitlines()
+                       if line.startswith('- [Review Pull Request](review-pull-request.md) requesting handoff'))
+        self.assertIn('the delivered criteria and validation evidence its '
+                      '[Review Inputs](../artifacts/agent-review.md#review-inputs) take.', handoff)
+        for restated in ('checkout', 'planning destination', 'fresh metadata'):
+            with self.subTest(restated=restated):
+                self.assertNotIn(restated, handoff)
+
+
+class LabelDefinitionSource(unittest.TestCase):
+    """Repository Labels names where a required label's colour and description come from, and each source it
+    cites holds what it is cited for."""
+
+    def setUp(self):
+        self.path = ROOT / 'artifacts' / 'repository-labels.md'
+        self.identity = field(self.path, 'Label Identity')
+        self.description = self.identity.split('- **Description.**\n', 1)[1]
+
+    def test_a_required_definition_and_an_unknown_one_are_told_apart(self):
+        self.assertIn('A required definition is a label name its caller supplies that opens with `type:`, `theme:` '
+                      'or `priority:`, with the colour and description this field gives it.', self.identity)
+        self.assertIn('A supplied name of any other form, such as `tech-debt`, that the repository lacks is an '
+                      'unknown definition: this field gives it no description, and it is not created.', self.identity)
+        ensure = operation_body(self.path, 'Ensure Repository Labels')
+        self.assertIn('Create Label for each absent required definition.', ensure)
+        self.assertIn('an unknown definition is a finding to resolve before publication', ensure)
+
+    def test_one_colour_serves_every_created_label(self):
+        self.assertRegex(self.identity, r'- \*\*Colour\.\*\*\n  `[0-9a-f]{6}`, a neutral grey, for every label this '
+                                        r'operation creates\.')
+
+    def test_a_type_label_is_described_by_its_kinds_registration(self):
+        self.assertIn('what [Registration](work-kind.md#registration) says its kind is for a `type:*` label',
+                      self.description)
+        kinds = registration()
+        self.assertTrue(kinds)
+        for line in registration_lines().values():
+            if lead := re.match(r'- \*\*([^*]+)\*\*  (.*)$', line):
+                with self.subTest(kind=lead[1]):
+                    self.assertIn(lead[1], kinds)
+                    self.assertRegex(lead[2], r'^[A-Z].+\.$')
+
+    def test_a_theme_label_is_described_by_its_row_in_themes(self):
+        self.assertIn("the text of the Description its row holds in the project's "
+                      '[Themes](../configuration.md#themes) for a `theme:*` label', self.description)
+        self.assertNotIn('board.md', self.description)
+        themes = field_at(ROOT / 'configuration.md', 2, 'Themes').splitlines()
+        table = [[cell.strip() for cell in line.strip('|').split('|')] for line in themes if line.startswith('|')]
+        self.assertEqual(table[0], ['Theme', 'Label', 'Description'])
+        self.assertTrue(table[2:])
+        for theme, label, description in table[2:]:
+            with self.subTest(theme=theme):
+                self.assertRegex(label, r'^`theme:[a-z-]+`$')
+                self.assertTrue(re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', description).strip())
+
+    def test_a_priority_label_is_described_by_its_rank(self):
+        self.assertIn('the rank [Priority Label](work-priority.md#priority-label) gives its number for a priority '
+                      'label', self.description)
+        priority = field(ROOT / 'artifacts' / 'work-priority.md', 'Priority Label')
+        self.assertIn('`priority:` and a positive integer', priority)
+        self.assertIn('- A larger number is higher, with no maximum.', priority)
+
+
+def field_at(path: Path, level: int, title: str) -> str:
+    lines, _, headings = checker.scan(path)
+    start = next(i for i, depth, name in headings if depth == level and name == title)
+    return '\n'.join(lines[start + 1:checker.heading_end(headings, start, level, len(lines))])

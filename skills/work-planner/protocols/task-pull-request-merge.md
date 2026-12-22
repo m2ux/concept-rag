@@ -15,6 +15,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 ### 2. Merge Verified Task Pull
 
 - Where its base is an [epic base](../artifacts/delivery-branches.md#epic-bases), [Update Epic Base](../artifacts/delivery-branches.md#update-epic-base) with the project checkout, that base and the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).
+- On a [Failure](../artifacts/delivery-branches.md#failure) it provides, a conflict or a checkout that is not clean included, provide it to the caller and stop, leaving the pull request open.
 - [Fetch Merge Readiness](../artifacts/pull-request.md#fetch-merge-readiness) for the task pull request and its base.
 - [Merge Delivery Pull Request](../artifacts/pull-request.md#merge-delivery-pull-request) with the verified head, target requirements, [Repository Prerequisite](../artifacts/pull-request.md#repository-prerequisite) and passing [Readiness Evidence](../artifacts/pull-request.md#readiness-evidence), without further confirmation.
 - Stop on `human-handoff`, `harness-denial` or an unconfirmed mutation outcome, providing the result to the caller.
