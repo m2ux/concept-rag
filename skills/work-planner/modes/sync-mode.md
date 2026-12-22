@@ -96,7 +96,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
     - [Check Plan Change Autonomy](../artifacts/plan-change.md#check-plan-change-autonomy) for the row, which is a task creation, with the allowance the caller supplied.
     - Confirm an automatic row as drafted and [Record Plan Change](../artifacts/plan-change.md#record-plan-change) with that row.
     - A held row is settled as [Held Change](../artifacts/plan-change.md#held-change) states; an unanswered placement stays pending.
-    - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) with the confirmed row.
+    - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the confirmed row.
     - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
     - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the saved epic, refreshed task records and the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
   - **Open questions.**
