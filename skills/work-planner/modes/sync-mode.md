@@ -299,7 +299,7 @@ Retain [Confirmed Statuses](../artifacts/board-delivery.md#confirmed-statuses) a
 
 ### Settle Common Findings
 
-Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named below that a [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) call provides, with the caller's project checkout, fetched epic bases and [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named below that a [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) call provides, with the caller's project checkout, fetched epic bases, current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 #### 1. Settle Each Finding
 

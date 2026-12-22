@@ -139,7 +139,7 @@ Command values follow [workspace](#workspace), [epic json file](#epic-record), [
 - An unmerged epic base keeps the epic open, even when every row is delivered and every criterion is ticked.
 - `--prs` and `--links` are required, the [pull request records and issue-link snapshot](#pull-request-evidence): a call without either is refused.
 - Evidence read before a pull request was opened, changed or merged is stale: [Read Initiative Pull Requests](pull-request.md#read-initiative-pull-requests) again, then [Fetch Pull Request Issue Links](pull-request.md#fetch-pull-request-issue-links), before the call.
-- A snapshot captured before a pull request was linked to an issue in its Development field is stale: [Fetch Pull Request Issue Links](pull-request.md#fetch-pull-request-issue-links) again before the call.
+- A snapshot captured before a pull request was linked to an issue in its Development field, or unlinked from one, is stale: [Fetch Pull Request Issue Links](pull-request.md#fetch-pull-request-issue-links) again before the call.
 - `--initiative` is required: without it a declared initiative branch would read as none. Each base is read against its [merge target](delivery-branches.md#merge-target), which that [initiative record](#initiative-record) declares, and has merged as Merge Target counts a merge.
 - An epic base is reported `draft` only where it holds a commit its merge target lacks. The base is read at the `--revision` naming it and its merge target beside it on the same remote, so `origin/i07/e00/main` is compared with `origin/main`, or `origin/i07/main` where the initiative declares that branch; a base no `--revision` names is reported `unevaluable`.
 - Fetch the [tooling branch](delivery-branches.md#tooling-branch) before the run.
