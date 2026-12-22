@@ -108,7 +108,7 @@ The agreed disposition of criteria a delivered row left unmet.
 
 #### 3. Reconcile Revised Delivery
 
-- [Sync Epic](#sync-epic) for the revised epic in the project checkout with the same fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
+- [Sync Epic](#sync-epic) for the revised epic with the supplied [pull request records and issue-link snapshot](#pull-request-evidence), in the project checkout with the same fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
 - [Save Tracker Issue](issue.md#save-tracker-issue) with the provided body.
 - Provide [Row Result](#row-result) with the saved row and criterion disposition, and the [Issue Record](issue.md#issue-record) that save provided.
 
@@ -118,7 +118,7 @@ The confirmed epic criteria and completed rows recorded in the epic body.
 
 #### 1. Run Epic Sync With Ticks
 
-[Sync Epic](#sync-epic) for the current epic with the verified criterion ids as its [Criterion Selection](#criterion-selection), the supplied [Delivery Matches](#delivery-matches), the project checkout, the fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
+[Sync Epic](#sync-epic) for the current epic with the verified criterion ids as its [Criterion Selection](#criterion-selection), the supplied [Delivery Matches](#delivery-matches), the supplied [pull request records and issue-link snapshot](#pull-request-evidence), the project checkout, the fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
 
 #### 2. Provide Ticked Epic Body
 
@@ -137,6 +137,8 @@ Command values follow [workspace](#workspace), [epic json file](#epic-record), [
 - A row whose id links its task [issue links](#issue-links) the pull request instead.
 - A pull request whose head is an epic base is the pull request that merges that base, and is not matched to a task.
 - An unmerged epic base keeps the epic open, even when every row is delivered and every criterion is ticked.
+- `--prs` and `--links` are required, the [pull request records and issue-link snapshot](#pull-request-evidence): a call without either is refused.
+- After a pull request is opened, changed, merged or linked, [Read Initiative Pull Requests](pull-request.md#read-initiative-pull-requests) and [Fetch Pull Request Issue Links](pull-request.md#fetch-pull-request-issue-links) again before the next call.
 - `--initiative` is required: without it a declared initiative branch would read as none. Each base is read against its [merge target](delivery-branches.md#merge-target), which that [initiative record](#initiative-record) declares, and has merged as Merge Target counts a merge.
 - An epic base is reported `draft` only where it holds a commit its merge target lacks. The base is read at the `--revision` naming it and its merge target beside it on the same remote, so `origin/i07/e00/main` is compared with `origin/main`, or `origin/i07/main` where the initiative declares that branch; a base no `--revision` names is reported `unevaluable`.
 - Fetch the [tooling branch](delivery-branches.md#tooling-branch) before the run.
@@ -349,6 +351,10 @@ The supplied current pull request records for the epic. eg `prs.json`
 ### Issue Links
 
 The complete supplied issue-link snapshot. eg `links.json`
+
+### Pull Request Evidence
+
+The [Pull Request Records](#pull-request-records) and the [Issue Links](#issue-links) of those pull requests, both as the tracker holds them.
 
 ### Task Records
 
