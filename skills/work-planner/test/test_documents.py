@@ -1,8 +1,8 @@
 """The installed prose API exposes complete inputs and directed reading paths, Work Priority, Proposal and Test Plan
 each define what every other file reaching it links, Proposals Board alone selects and creates the proposals
 board, every document naming a config/ declaration reads it on the tooling branch, each call of Produce Agent
-Review names its checkout and record folder, and Repository Labels names the source of a required label's colour
-and description."""
+Review names its checkout and record folder, Repository Labels names the source of a required label's colour
+and description, and Align mode settles each delivery finding Sync Epic reports, each disposition stated once."""
 import json
 import re
 import tempfile
@@ -1113,3 +1113,46 @@ def field_at(path: Path, level: int, title: str) -> str:
     lines, _, headings = checker.scan(path)
     start = next(i for i, depth, name in headings if depth == level and name == title)
     return '\n'.join(lines[start + 1:checker.heading_end(headings, start, level, len(lines))])
+
+
+def section_at(path: Path, level: int, title: str) -> str:
+    """The section under the heading, or an empty string where the file has none."""
+    try:
+        return field_at(path, level, title)
+    except StopIteration:
+        return ''
+
+
+LABEL = re.compile(r'^ *- \*\*([^*]+)\.\*\*', re.MULTILINE)
+COMMON = 'Settle Common Findings'
+COMMON_LINK = '](sync-mode.md#settle-common-findings)'
+
+
+def labels(text: str) -> set[str]:
+    """Each finding a bold branch label names, a label naming several split into each."""
+    return {name for group in LABEL.findall(text) for name in re.split(r', | and ', group)}
+
+
+class AlignFindings(unittest.TestCase):
+    """Align mode settles each delivery finding Sync Epic reports, each disposition stated once."""
+
+    def test_align_states_or_links_a_disposition_for_each_delivery_finding(self):
+        table = field_at(ROOT / 'artifacts' / 'epic.md', 3, 'Delivery Findings').splitlines()
+        findings = {row.split('|')[1].strip() for row in table if row.startswith('| ')}
+        findings -= {'Line', '---'}
+        self.assertIn('Unchanged', findings)
+        coverage = section_at(ROOT / 'modes' / 'align-mode.md', 3, '9. Coverage')
+        own = labels(coverage)
+        common = section_at(ROOT / 'modes' / 'sync-mode.md', 4, COMMON)
+        linked = labels(common) if COMMON_LINK in coverage else set()
+        self.assertEqual(sorted(findings - own - linked), [])
+        self.assertEqual(sorted(own & linked), [])
+
+    def test_sync_links_the_common_dispositions_it_shares(self):
+        sync = (ROOT / 'modes' / 'sync-mode.md').read_text()
+        step = section_at(ROOT / 'modes' / 'sync-mode.md', 3, '6. Sync Each Epic')
+        common = section_at(ROOT / 'modes' / 'sync-mode.md', 4, COMMON)
+        self.assertTrue(common and common in step, f'{COMMON} under Sync Each Epic')
+        self.assertTrue(f'[{COMMON}](#settle-common-findings)' in sync, f'{COMMON} linked')
+        self.assertTrue(labels(common))
+        self.assertEqual(sorted(labels(step.replace(common, '')) & labels(common)), [])
