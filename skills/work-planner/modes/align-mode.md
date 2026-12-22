@@ -70,7 +70,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 #### Other Content Corrections
 
-- [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with confirmed task splits and Coverage corrections.
+- [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the corrected body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with confirmed task splits and Coverage corrections.
 - Replace an epic a task row names with the rows it consumes when correcting dependencies through [Check Dependencies](#8-check-dependencies).
 
 - For a wrong-kind body:
@@ -174,13 +174,13 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each task issue the preceding Sync Epic call provided as unplaced:
   - Draft its row against [Work Breakdown](../artifacts/epic-issue-body.md#work-breakdown).
   - Confirm it with the user; an unanswered placement stays pending.
-  - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the confirmed row.
+  - [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the confirmed row.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
   - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) that save provided and the refreshed epic evidence, in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). An unanswered placement stays pending.
 
 ### 12. Review Pull Requests
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) each open epic's last save or read provided, with the project checkout and its fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for each open epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, with the project checkout and its fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 - For each epic base it reports with no open review pull request:
   - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.

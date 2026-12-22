@@ -151,7 +151,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 8. Tick
 
-[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria, the [Issue Record](../artifacts/issue.md#issue-record) each epic's last save or read provided and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
+[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria, each epic's output body file, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
 
 ### 9. Patch
 
