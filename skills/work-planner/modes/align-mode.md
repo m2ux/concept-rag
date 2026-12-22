@@ -136,6 +136,31 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
     - For a criterion ticked while its row links no pull request and no commit, [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for its discussion.
     - Link the one delivery that discussion names, taking a path as the commit that holds it. Several candidates, or none, go to the user before linking.
     - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the corrected evidence, the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file.
+  - **Normalized.**
+    - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) from the output body file, without asking.
+  - **Unmatched and In flight.**
+    - Draft the task each pull request works on from its changes and description, read against the tasks' Descriptions.
+    - Confirm the match with the user; an unanswered match stays pending.
+  - **Note.**
+    - Take the pull request the [issue-link snapshot](../artifacts/delivery-evidence.md#issue-link-snapshot) links to the row's task issue as its match. Several candidates, or none, go to the user.
+  - **No epic.**
+    - Confirm with the user the epic the pull request works on.
+    - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with that epic's reference, `[I07:E00] Purpose`.
+  - **Open questions.**
+    - [Resolve Content Decisions](#6-resolve-content-decisions) with each question as a non-mechanical finding; an unanswered question stays pending.
+  - **Ready to verify.**
+    - When the user chooses to verify them now, [Verify Selected Criteria](../artifacts/acceptance-criteria.md#verify-selected-criteria) for those criterion ids against current delivery evidence in the project checkout.
+    - When any criterion is verified, [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the verified ids, the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record), and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
+    - Report failed verification or deferred criteria as pending; no criterion is ticked for them.
+  - **Target.**
+    - [Branches](#10-branches) settles it.
+  - **Unplaced.**
+    - [Unplaced Task Issues](#11-unplaced-task-issues) settles it.
+  - **Draft and Unmerged.**
+    - [Review Pull Requests](#12-review-pull-requests) settles them.
+  - **Each other finding.**
+    - [Settle Common Findings](sync-mode.md#settle-common-findings) for it.
+  - After these findings, [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking each confirmed match, in the project checkout with the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file.
 
 - For an initiative being aligned:
   - [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) with the current initiative JSON, every linked epic's current JSON, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records) and an output body file.
