@@ -70,7 +70,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 #### Other Content Corrections
 
-- [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the corrected body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with confirmed task splits and Coverage corrections.
+- [Revise Epic Rows](../artifacts/epic-issue-body.md#revise-epic-rows) for the corrected body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, or that record's own body where there is none, with confirmed task splits and Coverage corrections.
 - Replace an epic a task row names with the rows it consumes when correcting dependencies through [Check Dependencies](#8-check-dependencies).
 
 - For a wrong-kind body:
@@ -180,7 +180,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 12. Review Pull Requests
 
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for each open epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, with the project checkout and its fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for each open epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, or that record's own body where there is none, with the project checkout and its fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 - For each epic base it reports with no open review pull request:
   - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.

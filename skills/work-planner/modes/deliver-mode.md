@@ -79,7 +79,7 @@ The continuing coordinator for one authorized delivery scope.
 - Retain an unavailable row dependency as that unit's blocker and continue with independently verified units.
 
 - For delivery discrepancies:
-  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for each epic and task issue in scope.
+  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for each epic and task issue of the initiative.
   - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) for the selected repositories and the initiative as its [initiative record](../artifacts/delivery-evidence.md#initiative-record), against the [Issue Record](../artifacts/issue.md#issue-record) that read provided for each issue.
   - When it provides a Retitle or Normalized [delivery finding](../artifacts/epic.md#delivery-findings):
     - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with each Retitle finding's pull request and required title.
