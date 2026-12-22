@@ -2,7 +2,8 @@
 each define what every other file reaching it links, Proposals Board alone selects and creates the proposals
 board, every document naming a config/ declaration reads it on the tooling branch, each call of Produce Agent
 Review names its checkout and record folder, Repository Labels names the source of a required label's colour
-and description, and Align mode settles each delivery finding Sync Epic reports, each disposition stated once."""
+and description, and Align mode settles each delivery finding Sync Epic reports, each disposition stated once, with
+early ticks settled last and every Sync Epic call of Align and Sync mode linking the epic's Delivery Matches."""
 import json
 import re
 import tempfile
@@ -1205,12 +1206,16 @@ class AlignFindings(unittest.TestCase):
         self.assertIn('#apply-body-corrections)', settle)
         self.assertIn('epic-issue-body.md#sync-epic)', settle.split('#apply-body-corrections)')[1])
 
-    def test_each_call_rebuilding_an_epic_links_its_delivery_links(self):
-        """A rebuild from the saved record drops a link held in the output body alone."""
+    def test_each_call_rebuilding_an_epic_links_its_delivery_matches(self):
+        """A rebuild from the saved record drops a match held in the output body alone, and a refused match would
+        block every later call."""
+        field = section(ROOT / 'artifacts' / 'epic-issue-body.md', 'Delivery Matches')
+        self.assertIn('links them all', field)
+        self.assertRegex(field, r'refuses leaves them\. .*repeat the call without it')
         for path in (ALIGN_MODE, SYNC_MODE):
             calls = [line for line in section(path, 'Procedure').splitlines()
                      if re.match(r' *- .*epic-issue-body\.md#sync-epic\)', line)]
             self.assertTrue(calls)
             for line in calls:
                 with self.subTest(mode=path.name, call=line.strip()[:80]):
-                    self.assertIn('delivery links', line)
+                    self.assertIn('](../artifacts/epic-issue-body.md#delivery-matches)', line)
