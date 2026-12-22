@@ -152,8 +152,11 @@ SAVES = {
     'hoist-mode.md': KINDS,
 }
 # Each call that reaches Save Tracker Issue for another issue alone: an arising standalone issue an agent
-# review saves, or the hot-fix under review.
-SAVES_ELSEWHERE = frozenset(['review-pull-request.md', 'epic-integration.md', 'hotfix-review.md'])
+# review saves, the hot-fix under review, or a hot-fix whose board status takes its assignee, which Check
+# Dependencies and Numbering reaches through the board queue's fields.
+SAVES_ELSEWHERE = frozenset(['review-pull-request.md', 'epic-integration.md', 'hotfix-review.md',
+                             'hotfix.md#settle-hot-fix-board-status',
+                             'dependency-graph.md#check-dependencies-and-numbering'])
 # Each saving call that provides the Issue Record of the issue it saved.
 PROVIDES = {PLAN_GAP: EPIC, ISSUE_DELIVERY: EPIC, TASK_MERGE: EPIC}
 # The runs of a procedure the search reads in sequence: a protocol runs once for each unit its caller gives it,

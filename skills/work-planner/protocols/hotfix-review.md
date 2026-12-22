@@ -8,7 +8,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 1. Review the Head
 
-- [Produce Agent Review](../artifacts/agent-review.md#produce-agent-review) for the resulting head with fresh metadata and updated validation evidence.
+- [Produce Agent Review](../artifacts/agent-review.md#produce-agent-review) for the resulting head with fresh metadata, the hot-fix's [unit checkout](../artifacts/delivery-branches.md#unit-checkout), every criterion it carries, updated validation evidence and the hot-fix's [record folder](../artifacts/hotfix.md#delivery-unit).
 - [Populate Planning Record](../artifacts/planning-record.md#populate-planning-record) with its provided record, then [Publish Planning Record](../artifacts/planning-record.md#publish-planning-record) with that record.
 - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) to link that published record from the pull request body.
 

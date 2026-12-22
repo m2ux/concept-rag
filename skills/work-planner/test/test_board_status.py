@@ -1,4 +1,4 @@
-"""Board Status owns the proposed board change and the commands computing it, and Board Delivery and Hot-fix reach them with the decisions they gave.
+"""Board Status owns the proposed board change and the commands computing it, and Board Delivery and Hot-fix reach them with the decisions they gave, and a hot-fix's settlement assigns the user its Status takes.
 
 The documented commands run from the artifact that now holds them, over fixtures whose
 decisions the delivery, dispatch and queue scripts already gave: closure, review evidence,
@@ -324,6 +324,46 @@ class HotfixCaller(unittest.TestCase):
             for anchor in re.findall(r'board-status\.md#([a-z0-9-]+)', path.read_text()):
                 with self.subTest(file=str(path.relative_to(ROOT)), anchor=anchor):
                     self.assertIn(anchor, anchors)
+
+
+class HotfixAssignee(unittest.TestCase):
+    """A hot-fix's settlement applies the assignee Assignees gives the Status it sets."""
+
+    ASSIGNEES = '[Assignees](board.md#assignees)'
+
+    def setUp(self):
+        self.lines, _, self.headings = checker.scan(HOTFIX)
+
+    def part(self, title, level):
+        start = next(index for index, depth, name in self.headings if depth == level and name == title)
+        return '\n'.join(self.lines[start:checker.heading_end(self.headings, start, level, len(self.lines))])
+
+    def test_a_status_brings_its_assignee(self):
+        placed = self.part('A Status', 5)
+        find = ('- [Find User](board.md#find-user) for the [Assignee Login](board.md#assignee-login), the user '
+                + self.ASSIGNEES + ' gives that Status.')
+        assign = ("- Where the issue's assignees lack that login, [Save Tracker Issue](issue.md#save-tracker-issue) "
+                  "with that login as the issue's [Assignee](issue.md#assignee).")
+        positions = [placed.index(item) for item in
+                     ('- [Place Issue on Board](board.md#place-issue-on-board)', find, assign)]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_a_removal_changes_no_assignee(self):
+        for title in ('Off the Board, With an Item', 'Off the Board, With No Item'):
+            with self.subTest(branch=title):
+                self.assertNotIn('#save-tracker-issue', self.part(title, 5))
+        self.assertIn('Leave its issue as it stands.',
+                      (ROOT / 'artifacts' / 'board.md').read_text().split('### Remove Board Item\n', 1)[1]
+                      .split('\n### ')[0])
+
+    def test_one_rule_states_the_assignee_at_each_status(self):
+        rule = self.part('Board Status', 3)
+        self.assertIn('- At each Status a hot-fix takes the assignee ' + self.ASSIGNEES + ' gives an issue there, '
+                      'and one removed from the board keeps the assignees it holds.', rule)
+        assignees = (ROOT / 'artifacts' / 'board.md').read_text().split('### Assignees\n', 1)[1].split('\n### ')[0]
+        self.assertIn('An issue at Ready, In Progress, In Review or Done is assigned to the user; one in Backlog has '
+                      'no assignee.', assignees)
+        self.assertNotIn('assigned to the user', HOTFIX.read_text())
 
 
 if __name__ == '__main__':

@@ -80,7 +80,8 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 #### 3. Prepare Initiative Branch Checkout
 
 - For an absent initiative branch checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a branch checked out elsewhere returns.
-- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure.
+- [Check Clean Checkout](#check-clean-checkout) in the initiative branch checkout, whose own branch is that initiative branch. For any status but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, providing a [Failure](#failure) that names the change, branch state or operation in progress found, which the user clears.
+- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with that initiative branch, which brings a checkout kept from an earlier run to the fetched branch; stop on failure, after [Abort Merge](#abort-merge) there for a conflict.
 
 #### 4. Fetch Long-Lived Branch
 
@@ -88,7 +89,8 @@ Take the long-lived branch the supplied [Initiative Branch Name](#initiative-bra
 
 #### 5. Merge Long-Lived Branch
 
-[Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with the long-lived branch name, such as `main`, to merge `origin/main`. A conflict stops the update and is reported.
+- [Merge Remote Branch](#merge-remote-branch) in the initiative branch checkout with the long-lived branch name, such as `main`, to merge `origin/main`.
+- On a conflict, [Abort Merge](#abort-merge) in the initiative branch checkout, which leaves its branch at the head it held before the merge, with a clean tree. A conflict stops the update and is reported.
 
 #### 6. Publish Updated Initiative Branch
 
@@ -112,7 +114,8 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 #### 3. Prepare Epic Base Checkout
 
 - For an absent epic base checkout, [Add Branch Worktree](#add-branch-worktree) in the project checkout; stop on failure, which a base checked out elsewhere returns.
-- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure.
+- [Check Clean Checkout](#check-clean-checkout) in the epic base checkout, whose own branch is that epic base. For any status but a [Clean Checkout](#clean-checkout), leave the checkout as it stands and stop, providing a [Failure](#failure) that names the change, branch state or operation in progress found, which the user clears.
+- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with that epic base, which brings a checkout kept from an earlier run to the fetched base; stop on failure, after [Abort Merge](#abort-merge) there for a conflict.
 
 #### 4. Fetch Merge Target
 
@@ -120,7 +123,8 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 
 #### 5. Merge Current Target
 
-[Merge Remote Branch](#merge-remote-branch) in the epic base checkout with the target branch name, such as `main`, to merge `origin/main`. A conflict stops the update, leaves the pull request open and is reported.
+- [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with the target branch name, such as `main`, to merge `origin/main`.
+- On a conflict, [Abort Merge](#abort-merge) in the epic base checkout, which leaves its base at the head it held before the merge, with a clean tree. A conflict stops the update, leaves the pull request open and is reported.
 
 #### 6. Publish Updated Epic Base
 
@@ -143,7 +147,8 @@ Stop on failure.
 
 #### 3. Merge Current Task Base
 
-[Merge Remote Branch](#merge-remote-branch) in the unit checkout with the base name, such as `i07/e00/main`, to merge `origin/i07/e00/main`. A conflict stops the update, leaves the pull request open and is reported.
+- [Merge Remote Branch](#merge-remote-branch) in the unit checkout with the base name, such as `i07/e00/main`, to merge `origin/i07/e00/main`.
+- On a conflict, [Abort Merge](#abort-merge) in the unit checkout, which leaves the task branch at the head it held before the merge, with the work it held. A conflict stops the update, leaves the pull request open and is reported.
 
 #### 4. Publish Updated Task Branch
 
@@ -306,6 +311,26 @@ Command values follow [source branch](#source-branch).
   The session that made an entry drops it once restored, by the `stash@{<n>}` reference its message holds at that moment, since `git stash drop` takes no bare commit.
 - eg `git stash push -m "i11/e10/w29 before base merge"`, then `git stash list --format='%H %gd %s'` to find the entry, `git stash apply <entry-commit>`, and `git stash drop "stash@{<n>}"`.
 
+### Abort Merge
+
+End the conflicted merge in the checkout it runs in, returning its branch to the head and the tree it held before the merge, and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
+
+Run in the [Checkout](#checkout).
+
+`git merge --abort`
+
+### Check Clean Checkout
+
+Report the branch, each tracked and untracked change and any merge, rebase or other operation in progress of the checkout it runs in and provide [Checkout Status](#checkout-status) to the requester, or [Failure](#failure) if the operation fails.
+
+Run in the [Checkout](#checkout).
+
+`LC_ALL=C git -c status.short=false status --untracked-files=all`
+
+- A [Clean Checkout](#clean-checkout) opens with `On branch` and the checkout's own branch, reads `nothing to commit, working tree clean` and names no merge or other operation in progress.
+- A merge in progress reads `You have unmerged paths` or `All conflicts fixed but you are still merging`, whatever its tree holds.
+- The command pins git's untranslated long form, whatever the user's locale and `status.short` hold.
+
 ### Push Checked-Out Branch
 
 Push the branch checked out where it runs to its configured upstream and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
@@ -409,7 +434,7 @@ The epic's base-branch collection, one branch per changed long-lived branch.
 - Each long-lived branch an epic changes, other than the [planning-records branch](#planning-records-branch), which takes direct pushes, has a base branch, named for the initiative, the epic and that branch, and rooted in its [merge target](#merge-target). Its prerequisite epics are [delivered](epic.md#delivered-epic).
 - eg `i07/e00/main` for an epic base cut from `main`, or from `i07/main` where the initiative declares that branch.
 - The base's last segment is its long-lived branch, whose merge target it merges and is merged into.
-- Each base is worked in one worktree, named by the base under the worktree directory of the repository's main working tree.
+- Each base is worked in one worktree, named by the base under the [worktree directory](#worktree-directory).
 - eg `i07/e00/main` merges `main` and is checked out at `.worktrees/i07/e00/main`.
 - Every pull request delivering the epic's tasks targets that epic base.
 - Each base merges into its merge target through its epic review pull request. When the epic counts as delivered is [Delivered Epic](epic.md#delivered-epic). Another epic still incomplete holds no base back unless it is a prerequisite.
@@ -423,7 +448,7 @@ An initiative's optional integration branch for one long-lived branch, through w
 - Each of its epic bases for that long-lived branch is cut from it, and its epic review pull request targets it.
 - Each repository's initiative review merges it into its long-lived branch; when that review opens is the [Unmerged](initiative.md#delivery-findings) finding, and when the initiative completes is [Delivery State](initiative.md#delivery-state).
 - Epic review pull requests and its initiative review change it, and it takes its long-lived branch by a merge.
-- That merge is worked in one worktree, named by the branch under the worktree directory of the repository's main working tree.
+- That merge is worked in one worktree, named by the branch under the [worktree directory](#worktree-directory).
 - eg `i07/main` merges `main` and is checked out at `.worktrees/i07/main`.
 - `initiative_branch.repositories` gives the repositories an initiative changes.
 
@@ -435,7 +460,7 @@ The branch an epic base is cut from and merges into: the [initiative branch](#in
 
 ### Review Worktrees
 
-The detached checkout path for a reviewed pull request, named by its repository-local number under the `pr` folder of the worktree directory of the repository's main working tree.
+The detached checkout path for a reviewed pull request, named by its repository-local number under the `pr` folder of the [worktree directory](#worktree-directory).
 
 - eg `.worktrees/pr/950` for pull request 950.
 
@@ -453,7 +478,11 @@ A collection of task-branch, base-branch and worktree-path triples for the unit.
 - **Hot-fix.**
   A hot-fix works on the branch its [Branch](hotfix.md#branch) names.
 
-Each worktree is named by its branch under the worktree directory of the repository's main working tree.
+Each worktree is named by its branch under the [worktree directory](#worktree-directory).
+
+### Worktree Directory
+
+The folder holding every worktree the skill places: `.worktrees` at the root of the repository's main working tree. `deliver.WORKTREES` names it.
 
 ### Prepared Task Worktrees
 
@@ -513,7 +542,7 @@ The fetched base from which the task branch is rooted. eg `i07/e00/main`
 
 ### Worktree Path
 
-The caller-composed lasting path, resolved against the checkout running the command and placed under the project’s worktree directory. eg `.worktrees/i07/e00/w01-queue-plan`
+The caller-composed lasting path, resolved against the checkout running the command and placed under the [worktree directory](#worktree-directory). eg `.worktrees/i07/e00/w01-queue-plan`
 
 ### Pull Request Number
 
@@ -557,7 +586,7 @@ The commit a selected checkout’s revision resolves to.
 
 ### Checkout Status
 
-Branch or detached-HEAD state and all tracked and untracked changes.
+Branch or detached-HEAD state, all tracked and untracked changes, and a merge or other operation in progress where the status names one.
 
 ### Workspace
 
@@ -594,6 +623,10 @@ A destination branch origin lacks: a listing of origin's heads, run in the [proj
 ### Remote Branch
 
 The full name of one branch looked up on origin, and the listing's output: that name when origin holds it, empty when it does not. eg `i07/main`
+
+### Clean Checkout
+
+A checkout on its own branch whose [Checkout Status](#checkout-status) holds no tracked or untracked change and no merge or other operation in progress. A detached head, another branch and a stopped rebase are each not clean.
 
 ### Successful Merge
 

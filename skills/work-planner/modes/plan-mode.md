@@ -62,9 +62,11 @@ The supplied findings reported, applied and recorded, and the goal traced again.
 
 - Apply each confirmed resolution to the drafts:
   - For a local epic finding, [Populate Epic Issue Body](../artifacts/epic-issue-body.md#populate-epic-issue-body) with the confirmed Proposal, row and criterion changes, including every new or renumbered criterion in Coverage, retaining the same output path in the record's folder.
-  - For a confirmed distinct concern:
-    - Draft its own epic and initiative row.
-    - Repeat ordering review for the new epic and initiative row.
+  - For a resolution changing the initiative body, [Draft Initiative Issue Body](../artifacts/initiative-issue-body.md#draft-initiative-issue-body) with the confirmed changes, retaining the same output path in the record's folder.
+  - For a resolution changing a work item or its [File Inventory](../artifacts/work-item.md#file-inventory), [Populate Work Item](../artifacts/work-item.md#populate-work-item) for its task with the confirmed changes, retaining the same output file in the record's folder.
+  - For a confirmed distinct concern, draft its own epic and initiative row.
+
+- Where a resolution changed a task row, an edge or a [File Inventory](../artifacts/work-item.md#file-inventory), or added an epic, [Check Dependencies and Numbering](../artifacts/dependency-graph.md#check-dependencies-and-numbering) again across the drafts and the provided work-item files.
 
 - Record the finding, resolution and decision in the planning record.
 
@@ -160,7 +162,7 @@ One further independent round, at the user's decision.
   - After prerequisites pass, for each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) the epic's initiative declares, Follow [Initiative Branch Adoption](../protocols/initiative-branch-adoption.md) with its [initiative record](../artifacts/delivery-branches.md#initiative-record), the project checkout of each repository holding one of its epics and the saved initiative, epic and task issues, retaining its provided branch result.
   - [Prepare Delivery Bases](../artifacts/delivery-branches.md#prepare-delivery-bases) with the confirmed prerequisites and any adopted branch result, the project checkout and the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).
   - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) to retarget each affected open task pull request to its epic base.
-  - Repeat goal and ordering review on changed bodies before returning readiness.
+  - [Review Initiative Goal](../artifacts/goal-trace.md#review-initiative-goal) and [Check Dependencies and Numbering](../artifacts/dependency-graph.md#check-dependencies-and-numbering) again on changed bodies before returning readiness.
 
 ### 9. Record Delivered Work
 
