@@ -118,7 +118,7 @@ The confirmed epic criteria and completed rows recorded in the epic body.
 
 #### 1. Run Epic Sync With Ticks
 
-[Sync Epic](#sync-epic) for the current epic with the verified criterion ids as its [Criterion Selection](#criterion-selection), the project checkout, the fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
+[Sync Epic](#sync-epic) for the current epic with the verified criterion ids as its [Criterion Selection](#criterion-selection), the supplied [Delivery Matches](#delivery-matches), the project checkout, the fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
 
 #### 2. Provide Ticked Epic Body
 
@@ -354,7 +354,10 @@ The supplied task issue JSON files. eg `issue-637.json`
 
 ### Delivery Matches
 
-The confirmed task-to-pull-request matches supplied by the caller. eg `W01=950,W01=951,W02=950`
+The epic's task-to-delivery matches the caller holds for its run, each a task id with the pull request or the full commit SHA that delivers it. eg `W01=950,W01=951,W02=950`
+
+- Every [Sync Epic](#sync-epic) call of the epic in that run links them all, so a body derived from the saved record keeps each.
+- Each match a call refuses leaves them. Put it to the user with the refusal, and repeat the call without it, since a refused call writes no output body.
 
 ### Project Checkout
 
