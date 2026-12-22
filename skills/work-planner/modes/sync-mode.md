@@ -33,7 +33,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - When it provides a Retitle or Normalized [delivery finding](../artifacts/epic.md#delivery-findings):
   - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with each Retitle finding's pull request and required title.
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each Normalized finding's corrected epic body.
-  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same scope, the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) each Normalized save provided, and use its refreshed evidence.
+  - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and other inputs, taking for each saved epic the [Issue Record](../artifacts/issue.md#issue-record) its Normalized save provided, and use its refreshed evidence.
 - Use its provided pull request records, complete issue-link snapshot and findings in the following steps.
 - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository holding the issues, which gates every link, merge and closure this run makes.
 - Capture each issue's Development links.
@@ -49,7 +49,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 4. Match Pull Requests to Tasks
 
-- [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) for each epic with the selected initiative as its [initiative record](../artifacts/epic.md#initiative-record) and the fetched epic bases.
+- [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) for each epic with the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, the selected initiative as its [initiative record](../artifacts/epic.md#initiative-record) and the fetched epic bases.
 - For a Normalized finding:
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided output body.
   - [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) again for the saved epic with the same [initiative record](../artifacts/epic.md#initiative-record) and epic bases.
@@ -61,14 +61,13 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 5. Sync Each Task Issue
 
-- For a task with a delivering pull request, open or merged, Follow [Issue Delivery](../protocols/issue-delivery.md) with that pull request, the task's selected criterion ids, the project checkout, the fetched epic bases and the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- For a task with a delivering pull request, open or merged, Follow [Issue Delivery](../protocols/issue-delivery.md) with that pull request, the task's selected criterion ids, the project checkout, the fetched epic bases, the epic's [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided.
 - Once the pull request has merged, [Comment on Issue](../artifacts/issue.md#comment-on-issue) to record it: `Delivered by #950.`
 - Follow [Issue Closure](../protocols/issue-closure.md) for the task issue when it reports closable.
 
 ### 6. Sync Each Epic
 
-- [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for each epic whose body [Sync Each Task Issue](#5-sync-each-task-issue) saved.
-- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) that read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), open or merged, with the task issues, the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Linking a pull request replaces the planning-record link on that task.
+- [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), open or merged, with the task issues, the project checkout and the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record). Linking a pull request replaces the planning-record link on that task.
 
 - Handle the provided delivery findings:
   - **Normalized.**
@@ -145,15 +144,14 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - For an unresolved epic criterion requiring further work:
   - [Plan Gap Task](../artifacts/epic-issue-body.md#plan-gap-task) for the delivered row and unmet criterion ids, using the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the project checkout, fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-  - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the epic, which Plan Gap Task saves with a further task.
   - For each criterion Plan Gap Task returns as already holding, [Verify Selected Criteria](../artifacts/acceptance-criteria.md#verify-selected-criteria) for the selected criterion ids against current delivery evidence in the project checkout.
-  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the provided verified ids, the [Issue Record](../artifacts/issue.md#issue-record) that read provided, its [initiative record](../artifacts/acceptance-criteria.md#initiative-record), pull request records, complete issue-link snapshot and output body path, and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
-  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), with the task issues, the pull request records and issue-link snapshot [Fetch](#2-fetch) provided, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the epic's output body file, so [Patch](#9-patch) saves a body that holds the further task and those ticks.
+  - When any criterion is verified, [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the provided verified ids, the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, its [initiative record](../artifacts/acceptance-criteria.md#initiative-record), pull request records, complete issue-link snapshot and output body path, and [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided body.
+  - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking every match from [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks), with the task issues, the current pull request records and issue-link snapshot, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the epic's output body file, so [Patch](#9-patch) saves a body that holds the further task and those ticks.
   - Resume with Plan Gap Task's recorded disposition; a criterion that cannot be confirmed stays unticked.
 
 ### 8. Tick
 
-[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
+[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria, each epic's output body file, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
 
 ### 9. Patch
 
