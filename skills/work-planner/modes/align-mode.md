@@ -145,8 +145,6 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - **No epic.**
     - Confirm with the user the epic the pull request works on.
     - [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) with that epic's reference, `[I07:E00] Purpose`.
-    - [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) again, with the fetched issue files.
-    - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again.
     - Take the retitled pull request as an Unmatched or In flight finding below.
   - **Unmatched and In flight.**
     - Draft the tasks each pull request works on from its changes and description, read against the tasks' Descriptions: one task, or tasks that name each other in Joins.
@@ -168,7 +166,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - **Draft and Unmerged.**
     - [Review Pull Requests](#12-review-pull-requests) settles them.
   - After these findings, close with [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the same output body file.
-  - [Settle Early Ticks](sync-mode.md#settle-early-ticks) with the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches) and the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence).
+  - [Settle Early Ticks](sync-mode.md#settle-early-ticks) with the epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches) and the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence).
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) from the same output body file, without asking.
   - [Re-Run](#13-re-run) settles each finding the closing Sync Epic call reports that this run has neither settled nor put to the user.
 
@@ -219,7 +217,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - For each epic base it reports with no open review pull request:
   - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.
-  - Follow [Review Pull Request](../protocols/review-pull-request.md) for that base, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and that setting, which opens its draft review pull request.
+  - Follow [Review Pull Request](../protocols/review-pull-request.md) for that base, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and that setting, which opens its draft review pull request.
 - Leave the epic open. A subsequent delivery or sync run establishes readiness from the completed delivery evidence.
 
 ### 13. Re-Run

@@ -43,7 +43,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 #### Remaining Criteria
 
 - When verified criterion ids remain unticked in that body:
-  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) for the provided verified criterion ids on that body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
+  - [Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) for the provided verified criterion ids on that body, derived from the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
   - Retain the body provided by that Tick Verified Criteria call.
 
 #### Body Publication

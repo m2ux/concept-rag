@@ -17,7 +17,7 @@ The pull requests and issue links that establish current delivery.
 
 #### 2. Inspect Epic Delivery
 
-- [Inspect Epic Delivery](epic.md#inspect-epic-delivery) with the epic JSON, the [initiative record](#initiative-record), pull request records and complete issue-link snapshot.
+- [Inspect Epic Delivery](epic.md#inspect-epic-delivery) with the epic JSON, the [initiative record](#initiative-record) and the current [pull request records and issue-link snapshot](epic-issue-body.md#pull-request-evidence).
 - Route the provided [Delivery Findings](epic.md#delivery-findings) to matching, verification or user decisions.
 
 #### 3. Provide Complete Evidence

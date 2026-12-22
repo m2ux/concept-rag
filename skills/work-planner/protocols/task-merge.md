@@ -28,12 +28,12 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 3. Review
 
-[Review Pull Request](review-pull-request.md) for the affected epic base, with the epic's issue, the [initiative record](../artifacts/epic-issue-body.md#initiative-record), the project checkout, the fetched epic bases and the repository setting confirmed for the session.
+[Review Pull Request](review-pull-request.md) for the affected epic base, with the epic's issue, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record), the project checkout, the fetched epic bases and the repository setting confirmed for the session.
 
 ### 4. Complete When Ready
 
 - When every task and criterion is complete:
-  - Follow [Epic Integration](epic-integration.md) with the epic identity and body, the [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, current delivery records, complete issue-link snapshot, criterion verification evidence and supplied board identity. An unmet delivery or handoff condition stays pending.
+  - Follow [Epic Integration](epic-integration.md) with the epic identity and body, the [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), criterion verification evidence and supplied board identity. An unmet delivery or handoff condition stays pending.
 
 ### 5. Close the Epic
 
@@ -41,7 +41,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) again, with the initiative, epic and task issues as its issue files.
   - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again, with the provided records.
   - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) for the [Issue Record](../artifacts/issue.md#issue-record) the epic's last save or read provided, linking the same [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), in the project checkout with the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-  - Follow [Issue Closure](issue-closure.md) when eligible, with the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - Follow [Issue Closure](issue-closure.md) when eligible, with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
   - [Sync Initiative](../artifacts/initiative-issue-body.md#sync-initiative) with the current initiative, every linked epic record and the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records). Initiative completion does not gate the epic's closure. The epic entering review is the one board change a task merge makes, and the initiative is left to its own sync.
 
 ### 6. Provide the Epic Record

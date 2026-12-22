@@ -44,7 +44,7 @@ The epic's eligibility for integration from current delivery and criterion evide
 
 #### 1. Inspect Current Delivery
 
-[Inspect Epic Delivery](#inspect-epic-delivery) for the selected epic and its [initiative record](#initiative-record).
+[Inspect Epic Delivery](#inspect-epic-delivery) for the selected epic with its [Pull Request Records](#pull-request-records), [Issue Links](#issue-links) and [initiative record](#initiative-record).
 
 #### 2. Confirm Integration Conditions
 

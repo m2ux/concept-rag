@@ -49,10 +49,10 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 4. Match Pull Requests to Tasks
 
-- [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) for each epic with the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, the selected initiative as its [initiative record](../artifacts/epic.md#initiative-record) and the fetched epic bases.
+- [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) for each epic with the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, the selected initiative as its [initiative record](../artifacts/epic.md#initiative-record), the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the fetched epic bases.
 - For a Normalized finding:
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the provided output body.
-  - [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) again for the saved epic with the same [initiative record](../artifacts/epic.md#initiative-record) and epic bases.
+  - [Inspect Epic Delivery](../artifacts/epic.md#inspect-epic-delivery) again for the saved epic with the same [initiative record](../artifacts/epic.md#initiative-record), the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the same epic bases.
 
 - Use the unmatched and in-flight results defined in [Delivery Findings](../artifacts/epic.md#delivery-findings).
 - Read its changes and description against the tasks' Descriptions.
@@ -80,7 +80,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - **In flight.**
     - Match them as in [Match Pull Requests to Tasks](#4-match-pull-requests-to-tasks).
   - **Draft.**
-    - Follow [Review Pull Request](../protocols/review-pull-request.md) for the epic base it names, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the confirmed auto-close setting, which opens its draft review pull request.
+    - Follow [Review Pull Request](../protocols/review-pull-request.md) for the epic base it names, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the confirmed auto-close setting, which opens its draft review pull request.
     - Leave the epic open while its delivery is incomplete.
   - **Unmerged.**
     - [Close](#10-close) opens its review pull request where none exists and carries it through Epic Integration to the user, who merges it.
@@ -129,29 +129,29 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 8. Tick
 
-[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria, each epic's output body file, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
+[Tick Verified Criteria](../artifacts/acceptance-criteria.md#tick-verified-criteria) with the confirmed criteria, each epic's output body file, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and each epic's [initiative record](../artifacts/acceptance-criteria.md#initiative-record).
 
 ### 9. Patch
 
-- [Settle Early Ticks](#settle-early-ticks) with each epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches) and the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), before that body is saved.
+- [Settle Early Ticks](#settle-early-ticks) with each epic's latest output body, derived from the [Issue Record](../artifacts/issue.md#issue-record) its last save or read provided, with its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches) and the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), before that body is saved.
 - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each changed body from its output body file.
 
 ### 10. Close
 
 - [Select Project Board](../artifacts/board.md#select-project-board) for the initiative theme when the caller supplied no board identity. Report an absent board; integration still follows its own evidence gates.
 - When the preceding Sync Epic call reports an epic base unmerged and names no open pull request:
-  - Follow [Review Pull Request](../protocols/review-pull-request.md) for that base, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the confirmed auto-close setting, which opens its draft review pull request.
+  - Follow [Review Pull Request](../protocols/review-pull-request.md) for that base, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the confirmed auto-close setting, which opens its draft review pull request.
   - Leave the epic open. Epic Integration establishes readiness from the completed delivery evidence.
 
 - For each open epic pull request:
-  - Follow [Epic Integration](../protocols/epic-integration.md) with the epic identity and body, its [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, current delivery records, complete issue-link snapshot, criterion verification evidence and selected board identity or its confirmed absence.
+  - Follow [Epic Integration](../protocols/epic-integration.md) with the epic identity and body, its [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), criterion verification evidence and selected board identity or its confirmed absence.
   - Report incomplete delivery, each handoff blocker and each review pull request handed to the user.
 
 - [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) again, with the fetched issue files, so an epic base the user has merged reads as merged.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again, with the provided records.
 
 - [Sync Epic](../artifacts/epic-issue-body.md#sync-epic) again with the [Issue Record](../artifacts/issue.md#issue-record) each epic's last save or read provided, its [Delivery Matches](../artifacts/epic-issue-body.md#delivery-matches), the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the same project checkout and the same epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
-- Follow [Issue Closure](../protocols/issue-closure.md) each epic the re-run reports closable, with its [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+- Follow [Issue Closure](../protocols/issue-closure.md) each epic the re-run reports closable, with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and its [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 
 ### 11. Sync the Initiative
 
@@ -308,13 +308,12 @@ Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named be
 - **Conflict.**
   - Put it to the user.
 - **References.**
-  - [Review Pull Request](../protocols/review-pull-request.md) to bring the body up to the merges, with the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Review Pull Request](../protocols/review-pull-request.md) to bring the body up to the merges, with the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 - **Changes.**
-  - [Review Pull Request](../protocols/review-pull-request.md) to restate the bullet naming the absent path, with the project checkout, the fetched epic bases and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
+  - [Review Pull Request](../protocols/review-pull-request.md) to restate the bullet naming the absent path, with the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 - **Uncited.**
   - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.
   - [Link Pull Request to Issue](../artifacts/pull-request.md#link-pull-request-to-issue) with the link.
-  - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) again.
 - **Unconverted.**
   - Put a linked issue whose title carries any tag other than its row's to the user, since the row's link may be what is wrong; leave the finding pending until they answer.
   - Otherwise [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the linked issue's title prefix and type label as task [Titles](../artifacts/task-body.md#titles) state for its row, removing any other `type:` label it carries.
