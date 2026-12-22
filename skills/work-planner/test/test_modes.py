@@ -123,8 +123,8 @@ OTHER = frozenset(['other'])
 OTHER_SUBJECT = re.compile(r'^(?:For (?:the merge of )?|[^\]]*\] for )(?:a|the|each) \[?(?:hot-fix|unsaved issue)\b',
                            re.IGNORECASE)
 # Each call that provides an issue body from the issue's record, with the kind of issue it serves; an operation
-# serving either kind takes its kind from the step applying it. A protocol listed here derives an epic's body
-# from the record its caller supplies.
+# serving either kind takes its kind from the step applying it. A protocol, or a mode's operation,
+# listed here derives an epic's body from the record its caller supplies.
 DERIVES = {
     'epic-issue-body.md#sync-epic': EPIC,
     'epic-issue-body.md#revise-epic-rows': EPIC,
@@ -138,6 +138,7 @@ DERIVES = {
     'issue-body.md#apply-body-corrections': None,
     ISSUE_DELIVERY: EPIC,
     TASK_MERGE: EPIC,
+    'sync-mode.md#settle-early-ticks': EPIC,
 }
 # Each call that saves an epic or initiative body: Save Tracker Issue, and each operation, protocol or mode the
 # procedures call that reaches it for such a body, with the kinds it saves.
@@ -152,12 +153,14 @@ SAVES = {
     'hoist-mode.md': KINDS,
 }
 # Each call that reaches Save Tracker Issue for another issue alone: an arising standalone issue an agent
-# review saves, the hot-fix under review, or a hot-fix whose board status takes its assignee. Check Dependencies
-# and Numbering saves nothing: it reaches Save Tracker Issue only through field links, from Edges through
-# Unresolvable Entries, Compute Board Queue and Membership to Settle Hot-fix Board Status.
+# review saves, the hot-fix under review, a hot-fix whose board status takes its assignee, or the task issue
+# Settle Common Findings titles and labels for an Unconverted finding. Check Dependencies and Numbering saves
+# nothing: it reaches Save Tracker Issue only through field links, from Edges through Unresolvable Entries,
+# Compute Board Queue and Membership to Settle Hot-fix Board Status.
 SAVES_ELSEWHERE = frozenset(['review-pull-request.md', 'epic-integration.md', 'hotfix-review.md',
                              'hotfix.md#settle-hot-fix-board-status',
-                             'dependency-graph.md#check-dependencies-and-numbering'])
+                             'dependency-graph.md#check-dependencies-and-numbering',
+                             'sync-mode.md#settle-common-findings'])
 # Each saving call that provides the Issue Record of the issue it saved.
 PROVIDES = {PLAN_GAP: EPIC, ISSUE_DELIVERY: EPIC, TASK_MERGE: EPIC}
 # The runs of a procedure the search reads in sequence: a protocol runs once for each unit its caller gives it,

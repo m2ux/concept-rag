@@ -118,7 +118,7 @@ The confirmed epic criteria and completed rows recorded in the epic body.
 
 #### 1. Run Epic Sync With Ticks
 
-[Sync Epic](#sync-epic) for the current epic with the verified criterion ids as its [Criterion Selection](#criterion-selection), the project checkout, the fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
+[Sync Epic](#sync-epic) for the current epic with the verified criterion ids as its [Criterion Selection](#criterion-selection), the supplied [Delivery Matches](#delivery-matches), the project checkout, the fetched epic bases and the [initiative record](epic-issue-body.md#initiative-record).
 
 #### 2. Provide Ticked Epic Body
 
@@ -145,6 +145,8 @@ Command values follow [workspace](#workspace), [epic json file](#epic-record), [
 - An open review pull request's Changes paths are read at its head commit in the `--project` repository: a path with a directory stands where the head holds a file or a directory at it, and a bare file name anywhere in the tree. A head commit the repository does not hold is reported `unevaluable`.
 - Passed checks settle criteria under [Test Evidence](#test-evidence).
 - Repeat a task id in `--link` once per pull request, one per long-lived branch its unit changes, or once with the full SHA of the pushed commit when its unit changes only the planning-records branch. Retain its existing deliveries and add only those missing, so repeated execution is idempotent.
+- Every call for an epic in a run links all its [Delivery Matches](#delivery-matches), so a body derived from the saved record keeps each.
+- A match the call refuses leaves the Delivery Matches. Put it to the user with the refusal, and repeat the call without it, since a refused call writes no output body.
 
 - `<task-pull-request-map>` is a comma-separated list of `<task-id>=<pull-request-number>` pairs, with a pair for each pull request a task id links, and a `<task-id>=<commit-sha>` pair for each commit it links. Pass each task JSON file as a separate argument after `--tasks`.
 - `<criterion-ids>` is a comma-separated list of [verified criterion ids](#criterion-selection). A criterion not ready to verify is refused and left unticked.
@@ -354,7 +356,7 @@ The supplied task issue JSON files. eg `issue-637.json`
 
 ### Delivery Matches
 
-The confirmed task-to-pull-request matches supplied by the caller. eg `W01=950,W01=951,W02=950`
+The epic's task-to-delivery matches the caller holds for its run, each a task id with the pull request or the full commit SHA that delivers it. eg `W01=950,W01=951,W02=950`
 
 ### Project Checkout
 

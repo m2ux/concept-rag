@@ -179,7 +179,7 @@ Read this before adding or changing a mode, applying [SOLID](#solid).
 - **Body files.**
   A file that populates a body is named `<subject>-body.md`. The mode owns how many of that subject a request becomes.
 - **Other modes.**
-  Link the selected mode, protocol, operation or exact local subsection and name the caller's scope. Use the verb in a linked action name as the step's verb. Introduce a noun-led procedure name with an appropriate verb, such as Follow. A subsection call executes that subsection only. Calls are sequential unless concurrency is explicit. Finish the called work, then resume with its result. A blocker provides control to the caller.
+  Link the selected mode, protocol, operation or exact local subsection and name the caller's scope. A mode may call another mode's named operation, an unnumbered subsection of its Procedure. Use the verb in a linked action name as the step's verb. Introduce a noun-led procedure name with an appropriate verb, such as Follow. A subsection call executes that subsection only. Calls are sequential unless concurrency is explicit. Finish the called work, then resume with its result. A blocker provides control to the caller.
 
 - **No spare parts.**
   A mode does not carry an outcome, a procedure unit, or a command its procedure never uses.
