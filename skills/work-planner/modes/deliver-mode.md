@@ -57,7 +57,7 @@ The continuing coordinator for one authorized delivery scope.
 
 - [Read Board State](../artifacts/board.md#read-board-state) for current board items and Status.
 
-- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items.
+- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and those holding an epic its initiatives' rows name, and its items.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with those records.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration) and [Find User](../artifacts/board.md#find-user).
 - Fetch the published agent review records linked from each open epic review pull request into one [Published Reviews](../artifacts/delivery-plan.md#published-reviews) file, retaining absent or unreadable evidence as a prerequisite not handed off.

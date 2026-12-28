@@ -249,6 +249,14 @@ class MergeOutcomes(unittest.TestCase):
         self.assertLess(survey.index('[Epic Integration]'), survey.index('[Check Epic Prerequisites]'))
         self.assertIn(order, section((ROOT / 'modes' / 'sync-mode.md').read_text(), '10. Close'))
 
+    def test_each_mode_reading_a_prerequisites_handoff_fetches_its_repository(self):
+        """A prerequisite may sit in a repository no board item lives in."""
+        for mode in ('advance', 'deliver', 'sync'):
+            with self.subTest(mode=mode):
+                fetch = next(line for line in (ROOT / 'modes' / f'{mode}-mode.md').read_text().splitlines()
+                             if '#fetch-all-delivery-pull-requests)' in line)
+                self.assertIn("and those holding an epic its initiatives' rows name", fetch)
+
     def test_removed_epic_guard_is_rejected_by_route_fixture(self):
         source = '\n'.join(line for line in PULL.read_text().splitlines()
                            if not line.startswith('- When the pull request is an epic review'))
