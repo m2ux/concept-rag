@@ -1,6 +1,6 @@
 """Issue and pull request records as the REST API returns them: the one home of reading record files, an
-issue's identity and completion, a pull request's repository, and the Development links between them,
-for every script that reads them.
+issue's identity and completion, a pull request's repository, the Development links between them and the
+state of a pull request's head checks, for every script that reads them.
 """
 import json
 import re
@@ -54,15 +54,18 @@ def pr_repo(pr: dict) -> str:
 
 
 def attach_links(prs: list[dict], path: str) -> None:
-    """Give each pull request the closing issue references GitHub holds for it.
+    """Give each pull request the closing issue references GitHub holds for it, and the state of its head's
+    checks as head_checks.
 
     The file is what Fetch Pull Request Issue Links writes: an array of
-    {repo, number, closingIssuesReferences: [{repo, number}]}. A pull request the file does not
-    name holds no link."""
-    held = {(entry.get('repo', '').lower(), entry['number']): entry.get('closingIssuesReferences') or []
+    {repo, number, closingIssuesReferences: [{repo, number}], checks: {head, state}}. A pull request the
+    file does not name holds no link, and its checks are unread."""
+    held = {(entry.get('repo', '').lower(), entry['number']): entry
             for entry in json.loads(Path(path).read_text())}
     for pr in prs:
-        pr['closingIssuesReferences'] = held.get((pr_repo(pr).lower(), pr['number']), [])
+        entry = held.get((pr_repo(pr).lower(), pr['number']), {})
+        pr['closingIssuesReferences'] = entry.get('closingIssuesReferences') or []
+        pr['head_checks'] = entry.get('checks') or {}
 
 
 def links_issue(pr: dict, key: Key) -> bool:
