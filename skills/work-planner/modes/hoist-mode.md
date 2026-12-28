@@ -85,7 +85,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 ###### New Initiative Destination
 
 - Ask which long-lived branches the new initiative integrates through an [initiative branch](../artifacts/delivery-branches.md#initiative-branches) as an [Interview](../guidelines.md#modes), recommending the choice [Initiative Branch Choice](../artifacts/delivery-branches.md#initiative-branch-choice) gives from the orphan's scoped problem.
-- [Populate Initiative Issue Body](../artifacts/initiative-issue-body.md#populate-initiative-issue-body) from the orphan's scoped problem, confirmed goal and the confirmed branch decision.
+- Ask whether its epics start from a reviewed prerequisite or wait for it to merge as an [Interview](../guidelines.md#modes), recommending the choice [Epic Start Choice](../artifacts/epic.md#epic-start-choice) gives from the same problem.
+- [Populate Initiative Issue Body](../artifacts/initiative-issue-body.md#populate-initiative-issue-body) from the orphan's scoped problem, confirmed goal and the confirmed branch and epic start decisions.
 - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the populated initiative body.
 
 ###### Hot-Fix Destination

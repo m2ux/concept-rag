@@ -14,7 +14,7 @@ def main():
     parser.add_argument('--pr', required=True, help='fresh REST pull request JSON')
     parser.add_argument('--agent-reviews', required=True, help='published review records as a JSON list')
     parser.add_argument('--prerequisites', nargs='*', default=[],
-                        help="fresh REST pull request JSON of each open review whose base this one's base carries")
+                        help="fresh REST pull request JSON of each open review this one waits for")
     args = parser.parse_args()
     pull = json.loads(Path(args.pr).read_text())
     prerequisites = [json.loads(Path(path).read_text()) for path in args.prerequisites]

@@ -33,7 +33,7 @@ Require the caller's confirmed [prerequisite evidence](#prerequisite-evidence) b
   - [Publish Missing Branch](#publish-missing-branch) in the project checkout with its [merge target](#merge-target) as [source branch](#source-branch), such as `main`, or `i07/main` for an initiative declaring that [initiative branch](#initiative-branches), and the [Epic-Base Name](#epic-base-name) as [new branch](#new-branch), such as `i07/e00/main`, meeting [Epic Bases](#epic-bases).
   - Retain the [Branch Result](#branch-result) or [Failure](#failure) it provides.
 
-- For each base with [Carried Bases](#carried-bases), created here or kept, [Update Epic Base](#update-epic-base) with the project checkout, that base and the [initiative record](#initiative-record). A failure it provides leaves that base unprepared, and no task starts on it.
+- For each base, created here or kept, that has [Carried Bases](#carried-bases) or lacks one of its [Prerequisite Heads](#prerequisite-heads), [Update Epic Base](#update-epic-base) with the project checkout, that base and the [initiative record](#initiative-record). A failure it provides leaves that base unprepared, and no task starts on it.
 
 #### 6. Provide Prepare Delivery Bases
 
@@ -443,7 +443,7 @@ The epic's base-branch collection, one branch per changed long-lived branch.
 - Each long-lived branch an epic changes, other than the [planning-records branch](#planning-records-branch), which takes direct pushes, has a base branch, named for the initiative, the epic and that branch, and rooted in its [merge target](#merge-target). It is created once the epic meets [Epic Start](epic.md#epic-start).
 - eg `i07/e00/main` for an epic base cut from `main`, or from `i07/main` where the initiative declares that branch.
 - The base's last segment is its long-lived branch, whose merge target it merges and is merged into.
-- A base holds each of its [Carried Bases](#carried-bases).
+- A base holds each of its [Prerequisite Heads](#prerequisite-heads).
 - Each base is worked in one worktree, named by the base under the [worktree directory](#worktree-directory).
 - eg `i07/e00/main` merges `main` and is checked out at `.worktrees/i07/e00/main`.
 - Every pull request delivering the epic's tasks targets that epic base.
@@ -451,11 +451,15 @@ The epic's base-branch collection, one branch per changed long-lived branch.
 
 ### Carried Bases
 
-The unmerged prerequisite bases an epic base holds: for each epic it is built on that [Epic Start](epic.md#epic-start) admitted before its merge, directly or through another, that epic's open base for the same long-lived branch in the same repository. The rows of the [initiative record](#initiative-record) and the open epic review pull requests give them. eg `i07/e01/main` carries `i07/e00/main` until E00's review merges.
+The unmerged prerequisite bases an epic base holds: those of its epic's [Awaited Reviews](pull-request.md#awaited-reviews) for the same long-lived branch in the same repository. eg `i07/e01/main` carries `i07/e00/main` until E00's review merges.
 
 - A change to a carried base is merged into each base carrying it, by [Update Epic Base](#update-epic-base), which leaves their agent reviews [stale](agent-review.md#review-record).
 - An epic with every prerequisite merged carries none, and takes their work from its merge target.
-- `board.Board.carried_reviews` and `review_records.carried` implement it.
+- `review_records.carried` implements it.
+
+### Prerequisite Heads
+
+The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets a handed-off prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases), and the head each merged prerequisite's base for the same long-lived branch in the same repository was merged at. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them.
 
 ### Initiative Branches
 

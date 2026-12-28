@@ -73,7 +73,7 @@ An epic is delivered once its issue is closed as completed, for its initiative's
 An epic can start once its Open Questions section is empty and each prerequisite epic its initiative row names lets it start:
 
 - A [delivered](#delivered-epic) prerequisite does.
-- A [handed-off](board-queue.md#epic-handoff) prerequisite does where the dependent epic's initiative carries the [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration), wherever the prerequisite sits. Its current [agent review](agent-review.md#review-record) and every check on its review pull requests' heads pass, and so do those of each unmerged epic it is built on in turn. A head with no check passes.
+- A [handed-off](board-queue.md#epic-handoff) prerequisite does where the dependent epic's initiative carries the [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration) and both epics have the same [merge target](delivery-branches.md#merge-target): they belong to one initiative, or neither one's initiative has an [initiative branch](delivery-branches.md#initiative-branches). The prerequisite may sit in any repository. Its current [agent review](agent-review.md#review-record) and every check on its review pull requests' heads pass, and so do those of each unmerged epic it is built on in turn. A head with no check passes.
 - Any other prerequisite holds the epic: it starts no work, and once started it takes no new task until the prerequisite lets it start again.
 
 A handed-off prerequisite stands In Review until the user merges it. `board.Board.prerequisite_met` implements the rule.
@@ -124,7 +124,7 @@ The current initiative body and row, including each prerequisite the row names.
 
 ### Prerequisite Records
 
-The current issue and base-merge records for every prerequisite named by the initiative row and, for one the user has not merged, its open review pull requests, their published agent review records and head checks.
+The current issue and base-merge records for every prerequisite named by the initiative row and, for each unmerged epic the epic is built on under [Epic Start](#epic-start), its initiative, its open review pull requests, their published agent review records and head checks.
 
 ### Pull Request Records
 

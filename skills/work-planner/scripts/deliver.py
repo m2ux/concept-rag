@@ -120,7 +120,7 @@ import testplan
 from statuses import DISPATCH, STATUSES, Changes, StatusField, board_items, label, status_of
 from body_text import AC, cell, cells, hrefs, id_cell, join_sections, reservation, row, row_id, split_sections, table, Unreadable
 from tooling import RECORDS_BRANCH, git, long_lived_names, origin_repository, undeclared
-from issue_records import ISSUE_URL, attach_links, issue_key, Key, records
+from issue_records import ISSUE_URL, attach_links, issue_key, Key, pr_repo, records
 
 RECORD = re.compile(r'^(.*/artifacts/planning/)[^/]+/?$')
 CRITERION = re.compile(r'AC\d+')
@@ -498,19 +498,20 @@ def survey(args: argparse.Namespace) -> int:
 
 
 def uncarried(board: Board, key: Key, bases: list[str], project: str) -> str:
-    """The first of the epic's bases a unit changes that lacks the head of an unmerged prerequisite base it
-    carries, as review_records.carried names them, read in the project checkout, or '' when each holds them."""
-    prerequisites = board.carried_reviews(key)
+    """The first of the epic's bases a unit changes that lacks one of its Prerequisite Heads, as
+    artifacts/delivery-branches.md states them, read in the project checkout, or '' when each holds them."""
+    reviews = board.prerequisite_reviews(key)
     for base in bases:
-        for ref, sha in sorted(carried(key[0], base, prerequisites).items()):
-            if git(project, 'merge-base', '--is-ancestor', sha or '', f'{REMOTE}/{base}').returncode:
-                return f'{base} lacks its prerequisite base {ref} at {(sha or "no commit")[:12]}'
+        for review in reviews:
+            for ref, sha in carried(key[0], base, [review]).items():
+                if git(project, 'merge-base', '--is-ancestor', sha or '', f'{REMOTE}/{base}').returncode:
+                    return f'{base} lacks its prerequisite base {ref} at {(sha or "no commit")[:12]}'
     return ''
 
 
 def place(args: argparse.Namespace) -> int:
     """Render the Status calls a dispatch settles, within the DISPATCH jurisdiction, and a draft line for
-    each epic review whose prerequisites have not merged."""
+    each epic review that waits for others to merge."""
     field = StatusField(args.fields, args.out, STATUSES)
     wanted: dict[int, str] = {}
     for given, status in ((args.progress, 'In Progress'), (args.review, 'In Review')):
@@ -538,7 +539,7 @@ def place(args: argparse.Namespace) -> int:
                          'handoff blocked')
             if problem := board.review_problem(on_board[number][0]):
                 sys.exit(f'#{number}: {problem}; handoff blocked')
-            if waits := board.early_prerequisites(on_board[number][0]):
+            if waits := board.awaited_reviews(on_board[number][0]):
                 drafts.append((number, waits))
     home = Counter(key[0] for key, _, _, _ in on_board.values()).most_common(1)[0][0]
     changes = Changes(DISPATCH, args.board, field, args.assignee, ' (the board matches the dispatch)')
@@ -547,7 +548,7 @@ def place(args: argparse.Namespace) -> int:
         changes.place(key, f"{label(key, home)} {issue['title']}", issue,
                       held, field.settle(wanted[number]), item_id, home)
     return changes.report(notes=[
-        f"  draft #{number}: its review stays draft until {', '.join(label(k, home) for k in sorted(waits))} merged"
+        f"  draft #{number}: its review waits for {', '.join(label((pr_repo(p), p['number']), home) for p in waits)}"
         for number, waits in drafts])
 
 

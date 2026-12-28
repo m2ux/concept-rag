@@ -126,7 +126,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [priority](../scripts/priority.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_hotfix](test_hotfix.py), [test_priority](test_priority.py), [test_progress](test_progress.py) |
 | [progress](../scripts/progress.py) | [test_progress](test_progress.py), [test_shared](test_shared.py) |
 | [pull_request_body](../scripts/pull_request_body.py) | [test_pull_request_body](test_pull_request_body.py) |
-| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_initiative_branch](test_initiative_branch.py), [test_review_scope](test_review_scope.py) |
+| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_review_scope](test_review_scope.py) |
 | [renumber](../scripts/renumber.py) | [test_renumber](test_renumber.py), [test_shared](test_shared.py) |
 | [revision-check](../scripts/revision-check.py) | [test_revision_check](test_revision_check.py) |
 | [statuses](../scripts/statuses.py) | [test_board](test_board.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
@@ -164,8 +164,9 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [plan-mode](../modes/plan-mode.md) | [test_plan_mode](test_plan_mode.py), [test_plan_publication](test_plan_publication.py) |
 | [propose-mode](../modes/propose-mode.md) | [test_plan_mode](test_plan_mode.py) |
 | [align-mode](../modes/align-mode.md) | [test_modes](test_modes.py) |
-| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_modes](test_modes.py) |
-| [deliver-mode](../modes/deliver-mode.md) | [test_modes](test_modes.py) |
+| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py), [test_modes](test_modes.py) |
+| [hoist-mode](../modes/hoist-mode.md) | [test_plan_mode](test_plan_mode.py) |
+| [deliver-mode](../modes/deliver-mode.md) | [test_merge_outcomes](test_merge_outcomes.py), [test_modes](test_modes.py) |
 | [issue](../artifacts/issue.md) | [test_modes](test_modes.py) |
 | [issue-delivery](../protocols/issue-delivery.md) | [test_modes](test_modes.py) |
 | [task-merge](../protocols/task-merge.md) | [test_modes](test_modes.py) |

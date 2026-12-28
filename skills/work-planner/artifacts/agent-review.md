@@ -44,7 +44,7 @@ Command values follow [workspace](#workspace), [pull request json file](#pull-re
 
 `cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/agent_review.py --pr '[<pull-request-json-file>](#pull-request-record)' --agent-reviews '[<review-records-file>](#published-reviews)'`
 
-- For an epic review whose base has [Carried Bases](delivery-branches.md#carried-bases), add `--prerequisites` with the freshly fetched pull request JSON of each of their open reviews.
+- For an epic review with [Awaited Reviews](pull-request.md#awaited-reviews), add `--prerequisites` with the freshly fetched pull request JSON of each. The [Carried Bases](delivery-branches.md#carried-bases) among them are the ones the record names.
 - Missing or stale evidence, an incomplete record or an unresolved finding blocks handoff.
 - Refresh both pull request tips immediately before ready, board and user-handoff actions. A tip change that invalidates [Review Record](#review-record) requires another review.
 

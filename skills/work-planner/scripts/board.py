@@ -69,7 +69,7 @@ Printed: the gh call for each issue to add, item to remove, Status to set and as
 remove, which statuses.py renders within the DELIVERY jurisdiction. Run the calls, fetch the issues
 and items again and re-run: the board is current when nothing is left to do.
 """
-from review_records import checks_problem, epic_check, load_records, open_integrations
+from review_records import checks_problem, epic_check, integrations, load_records, open_integrations
 
 import argparse
 import json
@@ -83,7 +83,7 @@ from typing import NamedTuple
 from body_text import (LINK, TICK, Unreadable, cell, criteria_met, done_mark, hrefs, id_cell, open_questions,
                        reservation, row_id, split_sections, table)
 from epic_start import starts_reviewed
-from initiative_branch import declarations, declared_for, epic_base, landing, merge_target, ref_initiative
+from initiative_branch import branches, declarations, declared_for, epic_base, landing, merge_target, ref_initiative
 from statuses import DELIVERY, STATUSES, Changes, Jurisdiction, StatusField, board_items, label
 from title_tags import PR_REF, is_epic, is_initiative, tags
 from tooling import RECORDS_BRANCH, git
@@ -392,26 +392,39 @@ class Board:
             return Resolution.UNRESOLVABLE
         return Resolution.MET if issue_done(self.issues[key]) else Resolution.UNMET
 
+    def prerequisites(self, key: Key) -> set[Key]:
+        """The epics whose handoff can start this one, as Epic Start in artifacts/epic.md states: each the rows
+        naming it depend on, in an initiative starting epics from a reviewed prerequisite, whose merge target
+        is this epic's. An epic whose issue or initiative is not given is among them, its target unread."""
+        found = set()
+        for parent, issue in self.issues.items():
+            if not is_initiative(issue) or not starts_reviewed(issue):
+                continue
+            header, listed = self.table(parent)
+            epics = {name: linked_issue(id_cell(header, r)) for name, r in listed.items()}
+            for r in listed.values():
+                if linked_issue(id_cell(header, r)) == key:
+                    found |= {named for named in self.named_epics(cell(header, r, 'Depends on'), parent, epics)
+                              if self.shares_target(named, parent) is not False}
+        return found - {key}
+
+    def shares_target(self, epic: Key, initiative: Key) -> bool | None:
+        """Whether the epic's bases merge into the branches those of the initiative's epics do, both
+        initiatives declaring the same initiative branches, or None while the epic's initiative is not given."""
+        given = self.issues.get(epic)
+        own = (tags(given['title']) or ('',))[0] if given else ''
+        if own not in self.outputs.branches:
+            return None
+        return self.outputs.branches[own] == branches(self.issues[initiative])
+
     def early_prerequisites(self, key: Key) -> set[Key]:
-        """The unmerged epics this one is built on: each open prerequisite its initiative's row names, and
-        each of theirs, where the initiative naming it starts epics from a reviewed prerequisite, as
-        epic_start.starts_reviewed reads it. An initiative without that declaration contributes none."""
+        """The unmerged epics this one is built on: each open epic its prerequisites name, and each of theirs."""
         found, queue = set(), [key]
         while queue:
-            epic = queue.pop()
-            for parent, issue in self.issues.items():
-                if not is_initiative(issue) or not starts_reviewed(issue):
-                    continue
-                header, listed = self.table(parent)
-                epics = {name: linked_issue(id_cell(header, r)) for name, r in listed.items()}
-                for r in listed.values():
-                    if linked_issue(id_cell(header, r)) != epic:
-                        continue
-                    for named in self.named_epics(cell(header, r, 'Depends on'), parent, epics):
-                        if named not in found and named != key and not (
-                                named in self.issues and issue_done(self.issues[named])):
-                            found.add(named)
-                            queue.append(named)
+            for named in self.prerequisites(queue.pop()) - found - {key}:
+                if not (named in self.issues and issue_done(self.issues[named])):
+                    found.add(named)
+                    queue.append(named)
         return found
 
     def named_epics(self, depends: str, home: Key, epics: dict[str, Key | None]) -> set[Key]:
@@ -430,14 +443,34 @@ class Board:
                 found.add(key)
         return found
 
-    def carried_reviews(self, key: Key) -> list[dict]:
-        """The open integration pull requests of the unmerged epics this one is built on."""
+    def prerequisite_reviews(self, key: Key) -> list[dict]:
+        """The open and merged integration pull requests of the epics this one is built on, and of the
+        merged ones each of those names."""
+        early = self.early_prerequisites(key)
         found = []
-        for epic in self.early_prerequisites(key):
+        for epic in sorted(early.union(*map(self.prerequisites, {key, *early})) - {key}):
             issue = self.issues.get(epic)
             if issue and is_epic(issue):
-                found += open_integrations(issue, list(self.pulls.values()), self.declared(issue) or {})
+                found += integrations(issue, list(self.pulls.values()), self.declared(issue) or {})
         return found
+
+    def awaited_reviews(self, key: Key) -> list[dict]:
+        """The open reviews this epic's own waits for, as Awaited Reviews in artifacts/pull-request.md states."""
+        return [p for p in self.prerequisite_reviews(key) if p['state'] == 'open']
+
+    def evidence_gap(self, key: Key) -> str | None:
+        """The first record of an unmerged epic this one is built on that the run was not given, or None."""
+        for epic in sorted(self.early_prerequisites(key)):
+            issue, named = self.issues.get(epic), label(epic, self.home)
+            if issue is None:
+                return f'its prerequisite epic {named} is not given'
+            if not is_epic(issue):
+                continue
+            if tags(issue['title'])[0] not in self.outputs.branches:
+                return f'the initiative of its prerequisite epic {named} is not given'
+            if not integrations(issue, list(self.pulls.values()), self.declared(issue) or {}):
+                return f'no review pull request of its prerequisite epic {named} is given'
+        return None
 
     def declared(self, epic: dict) -> dict[str, str] | None:
         """The initiative branches the epic's initiative declares, or None while they are unread, as
@@ -453,7 +486,8 @@ class Board:
         declared = self.declared(issue)
         if declared is None:
             return 'its initiative branches are unread'
-        return epic_check(issue, list(self.pulls.values()), self.reviews, declared, self.carried_reviews(key))
+        return self.evidence_gap(key) or epic_check(issue, list(self.pulls.values()), self.reviews, declared,
+                                                     self.awaited_reviews(key))
 
     def handed_off(self, key: Key) -> bool:
         """Whether an open epic is handed off with its evidence passing, as Epic Start in artifacts/epic.md
@@ -466,11 +500,17 @@ class Board:
 
     def prerequisite_met(self, key: Key, home: Key, why: str) -> Resolution:
         """Whether an issue a Depends on cell of home's table names is delivered, or, where home is an
-        initiative starting epics from a reviewed prerequisite, is an epic handed off, as is every unmerged
-        epic it is built on."""
+        initiative starting epics from a reviewed prerequisite, is an epic with the same merge target handed
+        off, as is every unmerged epic it is built on."""
         answer = self.issue_delivered(key, why)
         table = self.issues.get(home)
         if answer is not Resolution.UNMET or not table or not is_initiative(table) or not starts_reviewed(table):
+            return answer
+        shared = self.shares_target(key, home) if is_epic(self.issues[key]) else False
+        if shared is None:
+            self.unresolved.append(f'{why}: {UNRESOLVABLE} {label(key, self.home)}: its initiative is not given')
+            return Resolution.UNRESOLVABLE
+        if not shared:
             return answer
         return Resolution.MET if all(map(self.handed_off, {key, *self.early_prerequisites(key)})) else answer
 
@@ -742,6 +782,9 @@ def main() -> int:
             task_epic[task_issue] = number
         if epic['state'] == 'closed':
             status[number] = 'Done' if issue_done(epic) else None
+        elif criteria_met(epic) and (gap := board.evidence_gap(number)):
+            unresolved.append(f'{label(number, home)}: {gap}')
+            unplaceable.append(label(number, home))
         elif criteria_met(epic):
             problem = board.review_problem(number)
             status[number] = 'In Progress' if problem else 'In Review'

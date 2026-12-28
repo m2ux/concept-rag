@@ -14,6 +14,7 @@ from fixtures import SCRIPTS, declared, epic_body, git, initiative_body, issue, 
 
 sys.path.insert(0, str(SCRIPTS))
 import epic_start  # noqa: E402
+import review_records  # noqa: E402
 
 FIELDS = [{'id': 7, 'name': 'Status', 'options': [
     {'name': name, 'id': n} for n, name in enumerate(('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'), 1)]}]
@@ -35,6 +36,7 @@ class Chain(unittest.TestCase):
         self.point('i07/e00/main', self.e00)
         self.point('i07/e01/main', self.e00)
         self.declaration = EARLY
+        self.others = []
         self.epics = {'e00': self.epic(2, 'E00', ticked=True), 'e01': self.epic(3, 'E01'),
                       'e02': self.epic(4, 'E02')}
         self.status = {'e00': 'In Review', 'e01': 'Ready', 'e02': 'Ready'}
@@ -97,6 +99,9 @@ class Chain(unittest.TestCase):
     def initiative(self) -> dict:
         rows = initiative_body((f"[E00]({url('issues', 2)})", ''), (f"[E01]({url('issues', 3)})", 'E00'),
                                (f"[E02]({url('issues', 4)})", 'E01'))
+        return self.planned(rows)
+
+    def planned(self, rows: str) -> dict:
         return issue(1, '[I07] Queue Plan: Initiative', labels=('priority: 3',),
                      body=f'## Overview\n\nGoal.\n\n{self.declaration}\n\n{rows}')
 
@@ -104,7 +109,8 @@ class Chain(unittest.TestCase):
         """Every input file the scripts take, by name."""
         items = []
         for n, (content, status) in enumerate([(self.initiative(), 'In Progress')]
-                                              + [(self.epics[e], self.status[e]) for e in self.epics]):
+                                              + [(self.epics[e], self.status[e]) for e in self.epics]
+                                              + [(other, 'In Progress') for other in self.others]):
             content['id'] = 1000 + n
             items.append({**item(content, status), 'id': 100 + n})
         held = {'items': items, 'fields': FIELDS, 'reviews': list(self.records.values()),
@@ -117,7 +123,7 @@ class Chain(unittest.TestCase):
             Path(paths[name]).write_text(json.dumps(value))
         paths['prs'] = str(self.root / 'prs.json')
         Path(paths['prs']).write_text(''.join(json.dumps(p) + '\n' for p in self.pulls.values()))
-        for n, content in enumerate([self.initiative(), *self.epics.values()]):
+        for n, content in enumerate([self.initiative(), *self.epics.values(), *self.others]):
             Path(self.root, f'issue-{n + 1}.json').write_text(json.dumps(content))
         return paths
 
@@ -257,6 +263,32 @@ class CarriedBases(Chain):
         self.point('i07/e01/main', changed)
         self.assertIn('  unit I07:E01:W01', self.survey())
 
+    def test_a_base_lacking_what_its_prerequisite_merged_offers_no_unit_until_it_takes_it(self):
+        """The prerequisite took a change and merged before the base's next update, or the base never held it."""
+        changed = self.commit(self.e00, 'requested')
+        self.pulls['e00'] = self.review('e00', changed)
+        self.deliver_e00()
+        self.point('main', changed)
+        for held in (self.e00, self.main):
+            with self.subTest(held=held):
+                self.point('i07/e01/main', held)
+                self.assertIn(f'blocked I07:E01:W01: i07/e01/main lacks its prerequisite base i07/e00/main at '
+                              f'{changed[:12]}', self.survey())
+        self.point('i07/e01/main', changed)
+        self.assertIn('  unit I07:E01:W01', self.survey())
+
+    def test_without_the_declaration_no_merged_head_is_asked_for(self):
+        self.declaration = ''
+        self.deliver_e00()
+        self.point('i07/e01/main', self.main)
+        self.assertIn('  unit I07:E01:W01', self.survey())
+
+    def test_only_bases_of_the_same_branch_and_repository_are_carried(self):
+        review, elsewhere = self.pulls['e00'], json.loads(json.dumps(self.pulls['e00']).replace('/o/r/', '/o/other/'))
+        self.assertEqual(review_records.carried('o/r', 'i07/e01/main', [review]), {'i07/e00/main': self.e00})
+        self.assertEqual(review_records.carried('o/r', 'i07/e01/workflows', [review]), {})
+        self.assertEqual(review_records.carried('o/r', 'i07/e01/main', [elsewhere]), {})
+
     def test_an_output_on_a_prerequisite_base_is_available_where_the_consumer_base_holds_it(self):
         """E00's row is delivered by a merge into its own base, which E01's row names."""
         self.epics['e00'] = self.epic(2, 'E00', ticked=True)
@@ -275,6 +307,74 @@ class CarriedBases(Chain):
         lacking = self.survey()
         self.assertIn(f'absent at origin/i07/e01/main {self.main[:12]}', lacking)
         self.assertNotIn('  unit I07:E01:W01', lacking)
+
+
+class OtherInitiative(Chain):
+    """E00 belongs to I08, and I07's E01 names it by its issue."""
+
+    def setUp(self):
+        super().setUp()
+        self.epics['e00']['title'] = '[I08:E00] Other: Work'
+        self.pulls['e00']['title'] = '[I08:E00] Integration'
+        self.pulls['e00']['head']['ref'] = 'i08/e00/main'
+        self.other()
+
+    def other(self, *lines: str) -> None:
+        """I08's body, with the given Overview lines."""
+        rows = initiative_body((f"[E00]({url('issues', 2)})", ''))
+        overview = '\n\n'.join(('## Overview', 'Goal.', *lines))
+        self.others = [issue(5, '[I08] Other: Initiative', labels=('priority: 3',), body=f'{overview}\n\n{rows}')]
+
+    def initiative(self) -> dict:
+        return self.planned(initiative_body((f"[E01]({url('issues', 3)})", f"[#2]({url('issues', 2)})"),
+                                            (f"[E02]({url('issues', 4)})", 'E01')))
+
+    def hand_off_e01(self) -> None:
+        super().hand_off_e01()
+        self.records['e01']['prerequisites'] = {'i08/e00/main': self.e00}
+
+    def test_the_dependents_initiative_alone_decides(self):
+        self.assert_start(True)
+        self.declaration = ''
+        self.other(EARLY)
+        self.assert_start(False)
+
+    def test_an_initiative_branch_on_either_side_holds_it(self):
+        self.other('Branch: `i08/main`')
+        self.pulls['e00']['base']['ref'] = 'i08/main'
+        self.assert_start(False)
+        self.other()
+        self.pulls['e00']['base']['ref'] = 'main'
+        self.declaration = f'{EARLY}\n\nBranch: `i07/main`'
+        self.assert_start(False)
+
+    def test_the_survey_names_an_initiative_it_was_not_given(self):
+        self.others = []
+        self.assertIn('#2: its initiative is not given', self.survey())
+
+    def sync(self, *others: int):
+        """The sync board run over I07, given each named issue with --others."""
+        paths = self.write()
+        return run('board.py', str(self.root / 'issue-1.json'), '--epics', str(self.root / 'issue-3.json'),
+                   str(self.root / 'issue-4.json'), '--others', *(str(self.root / f'issue-{n}.json') for n in others),
+                   '--prs', paths['prs'], '--links', paths['links'], '--agent-reviews', paths['reviews'], '--board',
+                   'users/o/projectsV2/9', '--fields', paths['fields'], '--items', paths['items'], '--out',
+                   str(self.root / 'out'), '--assignee', 'me')
+
+    def test_the_sync_board_names_each_missing_record_and_keeps_the_status(self):
+        self.hand_off_e01()
+        for others, missing in (((), 'its prerequisite epic #2 is not given'),
+                                ((2,), 'the initiative of its prerequisite epic #2 is not given')):
+            with self.subTest(others=others):
+                done = self.sync(*others)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn(f'#3: {missing}', done.stdout + done.stderr)
+                self.assertNotIn('#3 [I07:E01]', done.stdout)
+        done = self.sync(2, 5)
+        self.assertNotIn('not given', done.stdout + done.stderr)
+        self.assertNotIn('handoff blocked', done.stdout + done.stderr)
+        self.pulls.pop('e00')
+        self.assertIn('#3: no review pull request of its prerequisite epic #2 is given', self.sync(2, 5).stdout)
 
 
 class ReviewCurrency(Chain):
@@ -332,7 +432,30 @@ class DraftHold(Chain):
     def test_a_handoff_names_what_its_draft_waits_for(self):
         self.hand_off_e01()
         done = self.place('--review', '3')
-        self.assertIn('  draft #3: its review stays draft until #2 merged', done.stdout)
+        self.assertIn('  draft #3: its review waits for #10\n', done.stdout)
+
+    def test_a_review_waits_for_a_prerequisite_on_another_branch(self):
+        """E00 changes workflows alone, so E01's base on main carries nothing and its record names nothing."""
+        self.hand_off_e01()
+        self.pulls['e00']['head']['ref'], self.pulls['e00']['base']['ref'] = 'i07/e00/workflows', 'workflows'
+        self.records['e01'] = self.record('e01')
+        done = self.place('--review', '3')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('  draft #3: its review waits for #10\n', done.stdout)
+
+    def test_a_merged_prerequisite_whose_issue_is_still_open_is_not_waited_for(self):
+        self.hand_off_e01()
+        self.pulls['e00'].update(state='closed', merged_at='2026-12-28T12:00:00Z')
+        self.records['e01'] = self.record('e01')
+        done = self.place('--review', '3')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn('  draft ', done.stdout)
+
+    def test_a_handoff_names_the_prerequisite_review_it_was_not_given(self):
+        self.hand_off_e01()
+        self.pulls.pop('e00')
+        self.assertIn('no review pull request of its prerequisite epic o/r#2 is given; handoff blocked',
+                      self.place('--review', '3').stderr)
 
     def test_an_epic_with_every_prerequisite_merged_waits_for_none(self):
         self.assertNotIn('  draft ', self.place('--review', '2').stdout)

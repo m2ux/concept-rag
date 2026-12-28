@@ -344,6 +344,14 @@ class EpicStartQuestion(unittest.TestCase):
                       question)
         self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
 
+    def test_hoisting_into_a_new_initiative_asks_it_too(self):
+        text = (ROOT / 'modes' / 'hoist-mode.md').read_text()
+        lines = section(text, '###### New Initiative Destination').splitlines()
+        asked = [n for n, line in enumerate(lines) if '#epic-start-choice)' in line]
+        self.assertEqual(len(asked), 1)
+        self.assertIn('initiative-branch-choice)', lines[asked[0] - 1])
+        self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
+
 
 if __name__ == '__main__':
     unittest.main()

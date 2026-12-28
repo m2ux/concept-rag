@@ -217,19 +217,36 @@ class MergeOutcomes(unittest.TestCase):
         self.assertNotIn('Hold Epic Review', handed)
         self.assertIn('return without holding it', handed)
 
-    def test_a_draft_waiting_for_carried_bases_returns_before_any_hold_and_is_never_marked_ready(self):
-        text, carried = EPIC.read_text(), '../artifacts/delivery-branches.md#carried-bases'
+    def test_a_draft_with_awaited_reviews_returns_before_any_hold_and_is_never_marked_ready(self):
+        text, awaited = EPIC.read_text(), '../artifacts/pull-request.md#awaited-reviews'
         prepare = section(text, '1. Prepare the Evidence')
-        waiting = next(line for line in prepare.splitlines() if carried in line)
+        waiting = next(line for line in prepare.splitlines() if awaited in line)
         self.assertIn('return without holding it', waiting)
         self.assertLess(prepare.index(waiting), prepare.index('[Hold Epic Review]'))
         ready = next(line for line in text.splitlines() if '[Mark Review Ready]' in line)
-        self.assertTrue(ready.startswith(f'- For a draft whose base has no [Carried Bases]({carried}) and '))
-        handed = next(line for line in section(text, '3. Hand Off').splitlines() if carried in line)
-        self.assertIn('each review pull request it waits for, and stop', handed)
+        self.assertTrue(ready.startswith(f'- For a draft with no [Awaited Reviews]({awaited}) and '))
+        handed = next(line for line in section(text, '3. Hand Off').splitlines() if awaited in line)
+        self.assertIn('and each of them, and stop', handed)
         state = section(PULL.read_text(), 'State')
-        self.assertIn('[Carried Bases](delivery-branches.md#carried-bases) has merged, and that base holds its '
+        self.assertIn('none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its '
                       'current [merge target](delivery-branches.md#merge-target)', state)
+
+    def test_the_evidence_of_every_awaited_review_is_read_before_the_review_is_validated(self):
+        prepare = section(EPIC.read_text(), '1. Prepare the Evidence')
+        first = next(line for line in prepare.splitlines() if line.startswith('- '))
+        for part in ('#prerequisite-records', '[Read Tracker Issue]', '[Read Initiative Pull Requests]',
+                     "that epic's initiative"):
+            self.assertIn(part, first)
+        again = next(line for line in section(EPIC.read_text(), '2. Refresh and Validate').splitlines()
+                     if line.startswith('- [Read Initiative Pull Requests]'))
+        self.assertIn('each other initiative in its [Prerequisite Records]', again)
+
+    def test_delivery_and_sync_refresh_a_chain_from_its_first_epic(self):
+        order = 'an epic after every one it is built on'
+        survey = section((ROOT / 'modes' / 'deliver-mode.md').read_text(), '3. Survey')
+        self.assertIn(order, survey)
+        self.assertLess(survey.index('[Epic Integration]'), survey.index('[Check Epic Prerequisites]'))
+        self.assertIn(order, section((ROOT / 'modes' / 'sync-mode.md').read_text(), '10. Close'))
 
     def test_removed_epic_guard_is_rejected_by_route_fixture(self):
         source = '\n'.join(line for line in PULL.read_text().splitlines()

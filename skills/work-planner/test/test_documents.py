@@ -759,13 +759,14 @@ class EpicStartHome(unittest.TestCase):
         rule = field(self.EPIC, 'Epic Start')
         for part in ('[delivered](#delivered-epic)', '[handed-off](board-queue.md#epic-handoff)',
                      'initiative-issue-body.md#epic-start-declaration', 'agent-review.md#review-record',
-                     'Open Questions section is empty'):
+                     'Open Questions section is empty', 'delivery-branches.md#merge-target'):
             self.assertIn(part, rule)
 
     def test_the_queue_delivery_and_branch_pages_name_it(self):
         artifacts = ROOT / 'artifacts'
         for path, title in ((artifacts / 'delivery-plan.md', 'Report Lines'), (DELIVERY_BRANCHES, 'Epic Bases'),
-                            (DELIVERY_BRANCHES, 'Prerequisite Evidence'), (DELIVERY_BRANCHES, 'Carried Bases')):
+                            (DELIVERY_BRANCHES, 'Prerequisite Evidence'), (DELIVERY_BRANCHES, 'Prerequisite Heads'),
+                            (artifacts / 'pull-request.md', 'Awaited Reviews')):
             with self.subTest(file=path.name, field=title):
                 self.assertIn('(epic.md#epic-start)', field(path, title))
         self.assertIn('when an inactive epic can start is [Epic Start](epic.md#epic-start).',

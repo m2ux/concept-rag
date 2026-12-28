@@ -123,14 +123,19 @@ def integration(pr, initiative, epic, declared):
     return bool(epic_base(head, initiative, epic)) and base == merge_target(head, declared)
 
 
-def open_integrations(epic, prs, declared):
-    """Every open integration pull request belonging to the epic, its merge target read from its
+def integrations(epic, prs, declared):
+    """Every open or merged integration pull request belonging to the epic, its merge target read from its
     initiative's declared branches, declared."""
     initiative, number, _ = tags(epic['title'])
     home = epic.get('html_url', '').split('/issues/')[0]
-    return [p for p in prs if p.get('state') == 'open'
+    return [p for p in prs if (p.get('state') == 'open' or p.get('merged_at'))
             and p.get('html_url', '').startswith(home + '/pull/')
             and integration(p, initiative, number, declared)]
+
+
+def open_integrations(epic, prs, declared):
+    """Those of the epic's integration pull requests still open, as integrations finds them."""
+    return [p for p in integrations(epic, prs, declared) if p.get('state') == 'open']
 
 
 def carried(repo, base, prerequisites):
