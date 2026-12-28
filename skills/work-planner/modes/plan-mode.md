@@ -30,7 +30,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - For a new initiative, [Select Tracker Number](../artifacts/issue.md#select-tracker-number) for its proposed prefix with the initiative prefix letter.
 - Ask once per initiative which long-lived branches it integrates through an [initiative branch](../artifacts/delivery-branches.md#initiative-branches) as an [Interview](../guidelines.md#modes), recommending the choice [Initiative Branch Choice](../artifacts/delivery-branches.md#initiative-branch-choice) gives from its epic summaries. Reuse the decision an existing initiative's [Initiative Branch](../artifacts/initiative-issue-body.md#initiative-branch) lines record.
-- [Draft Initiative Issue Body](../artifacts/initiative-issue-body.md#draft-initiative-issue-body) for each initiative with the scoped proposal, where there is one, confirmed goal clauses, requirement sources, epic summaries, the confirmed branch decision and an output path in the record's folder. The epics' acceptance criteria carry the detail that makes the initiative's criteria true.
+- Ask once per initiative whether its epics start from a reviewed prerequisite or wait for it to merge as an [Interview](../guidelines.md#modes), recommending the choice [Epic Start Choice](../artifacts/epic.md#epic-start-choice) gives from its epic summaries. Reuse the decision an existing initiative's [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), or its absence, records.
+- [Draft Initiative Issue Body](../artifacts/initiative-issue-body.md#draft-initiative-issue-body) for each initiative with the scoped proposal, where there is one, confirmed goal clauses, requirement sources, epic summaries, the confirmed branch and epic start decisions and an output path in the record's folder. The epics' acceptance criteria carry the detail that makes the initiative's criteria true.
 
 ### 4. Populate the Epics
 

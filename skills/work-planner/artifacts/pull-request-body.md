@@ -105,8 +105,9 @@ The epic or [initiative review](pull-request.md#initiative-review) document, con
 - Changes holds one heading per area, with a bullet per functional change.
 - A Changes bullet states what the base does and carries no count of the corpus, such as how many specifications or files it holds. A count belongs in the unit's planning record, with the revision that produced it.
 - Each file a Changes bullet names in a code span stands at the base's head. A code name, such as `board.Outputs`, names no file.
+- While the base has [Carried Bases](delivery-branches.md#carried-bases), the Overview ends with a `Waits for:` line linking each of their open review pull requests, since this one merges after them. A body whose base carries none has no such line.
 - References cites each task pull request merged into that base, or, for an [initiative review](pull-request.md#initiative-review), each epic review pull request merged into its initiative branch.
-- It carries no [Test Plan](test-plan.md), since it delivers no task of its own, and no statement about what the epic or initiative has yet to deliver. Its issue's Work Breakdown is where delivery state is read.
+- It carries no [Test Plan](test-plan.md), since it delivers no task of its own, and no statement about what the epic or initiative has yet to deliver, but for the Waits For line. Its issue's Work Breakdown is where delivery state is read.
 
 ### Change Evidence
 

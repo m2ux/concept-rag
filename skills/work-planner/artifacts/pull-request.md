@@ -443,7 +443,7 @@ Command values follow [pull request number](#identity), [owner](#repository).
 
 ### State
 
-A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, and current [agent review evidence](agent-review.md#review-record) on it passes. An [initiative review](#initiative-review) is draft from its opening until current agent review evidence on it passes. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after.
+A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, current [agent review evidence](agent-review.md#review-record) on it passes, each of its base's [Carried Bases](delivery-branches.md#carried-bases) has merged, and that base holds its current [merge target](delivery-branches.md#merge-target). An [initiative review](#initiative-review) is draft from its opening until current agent review evidence on it passes. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after. An epic In Review whose review waits only for its carried bases keeps it draft.
 
 ### Scope
 
@@ -519,7 +519,7 @@ Complete pull request REST responses stored as JSON lines, from one or more repo
 
 ### Issue-Link Snapshot
 
-The complete saved Development snapshot, with one entry per pull request and every linked issue’s repository and number, or an empty array. eg `[{"repo": "owner/repo", "number": 950, "closingIssuesReferences": [{"repo": "owner/repo", "number": 637}]}]`
+The complete saved Development snapshot, with one entry per pull request: every linked issue’s repository and number, or an empty array, and the pull request's last commit with the state its checks roll up to, null where it has none. eg `[{"repo": "owner/repo", "number": 950, "closingIssuesReferences": [{"repo": "owner/repo", "number": 637}], "checks": {"head": "<sha>", "state": "SUCCESS"}}]`
 
 ### Link-Snapshot Path
 

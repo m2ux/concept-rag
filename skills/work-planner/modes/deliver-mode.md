@@ -60,11 +60,12 @@ The continuing coordinator for one authorized delivery scope.
 - [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with those records.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration) and [Find User](../artifacts/board.md#find-user).
+- Fetch the published agent review records linked from each open epic review pull request into one [Published Reviews](../artifacts/delivery-plan.md#published-reviews) file, retaining absent or unreadable evidence as a prerequisite not handed off.
 - Provide a scope-wide fetch failure with its missing evidence before selecting a batch.
 
 #### 3. Survey
 
-- [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite and base-merge records.
+- [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite, base-merge and published review records.
 
 - For each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) a confirmed epic's initiative declares, Follow [Initiative Branch Adoption](../protocols/initiative-branch-adoption.md) with its [initiative record](../artifacts/delivery-branches.md#initiative-record), the project checkout of each repository on the board and the fetched board issues, retaining its provided branch result.
 - [Prepare Delivery Bases](../artifacts/delivery-branches.md#prepare-delivery-bases) with each confirmed result and any adopted branch result, the project checkout and the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).

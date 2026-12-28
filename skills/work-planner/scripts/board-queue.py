@@ -10,7 +10,7 @@ items.json is the board's items with the Status field, as board.py reads them. p
 sync.py reads it, and links.json the closing issue references those pull requests hold, as Fetch
 Pull Request Issue Links writes them. fields.json is the board's fields. An issue the rows depend on that is not on
 the board is given with --others. reviews.json is the published agent review records a kind's board_status
-reads, as review_records.py loads them.
+and a prerequisite epic's handoff read, as review_records.py loads them.
 
 --unplanned names an initiative the user left with no priority.
 
@@ -93,7 +93,7 @@ class Queue:
         self.unplanned = unplanned
         self.shelved: set = set()
         self.waiting: set = set()
-        self.board = Board(issues, [], home, prs)
+        self.board = Board(issues, [], home, prs, reviews=reviews)
         self.wanted: dict = {}
         self.unresolvable: list[str] = []
         self.removed: set = set()

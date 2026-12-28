@@ -217,6 +217,20 @@ class MergeOutcomes(unittest.TestCase):
         self.assertNotIn('Hold Epic Review', handed)
         self.assertIn('return without holding it', handed)
 
+    def test_a_draft_waiting_for_carried_bases_returns_before_any_hold_and_is_never_marked_ready(self):
+        text, carried = EPIC.read_text(), '../artifacts/delivery-branches.md#carried-bases'
+        prepare = section(text, '1. Prepare the Evidence')
+        waiting = next(line for line in prepare.splitlines() if carried in line)
+        self.assertIn('return without holding it', waiting)
+        self.assertLess(prepare.index(waiting), prepare.index('[Hold Epic Review]'))
+        ready = next(line for line in text.splitlines() if '[Mark Review Ready]' in line)
+        self.assertTrue(ready.startswith(f'- For a draft whose base has no [Carried Bases]({carried}) and '))
+        handed = next(line for line in section(text, '3. Hand Off').splitlines() if carried in line)
+        self.assertIn('each review pull request it waits for, and stop', handed)
+        state = section(PULL.read_text(), 'State')
+        self.assertIn('[Carried Bases](delivery-branches.md#carried-bases) has merged, and that base holds its '
+                      'current [merge target](delivery-branches.md#merge-target)', state)
+
     def test_removed_epic_guard_is_rejected_by_route_fixture(self):
         source = '\n'.join(line for line in PULL.read_text().splitlines()
                            if not line.startswith('- When the pull request is an epic review'))

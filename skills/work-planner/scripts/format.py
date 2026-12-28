@@ -99,6 +99,8 @@ Left to decide, since each needs new content or a judgement:
     naming a long-lived branch none of their config/branches declares, as initiative_branch.faults checks them;
     the check unchecked, naming each such repository without a readable checkout; and a checkout of
     another repository named and set aside
+  - an initiative Overview's Epic start: label on a line that does not read Epic start: `reviewed`, or on a
+    second line, as epic_start.faults checks them
   - a Work Breakdown reference to an epic that cannot be linked: one of another initiative, one the
     initiative's table does not list, or any at all when an epic is checked without --initiative
   - an epic lacking a criterion its project requires, and required criteria that are unevaluable
@@ -114,6 +116,7 @@ from pathlib import Path
 
 from body_text import (AC, LINK, REFERENCE, TICK, cell, cells, description, done_mark, id_cell, join_sections, prose, row,
                        row_id, split_sections, work_table)
+import epic_start
 import initiative_branch
 from issue_records import label_names, records
 from kinds import KINDS, interface, select
@@ -361,12 +364,13 @@ class Review:
         return fixed
 
     def check_branches(self) -> None:
-        """The Initiative Branch field's validity: each fault initiative_branch.faults finds in the Branch: lines,
-        against the --project checkouts."""
+        """The Initiative Branch and Epic Start Declaration fields' validity: each fault initiative_branch.faults finds
+        in the Branch: lines, against the --project checkouts, and epic_start.faults in the Epic start: lines."""
         if self.branches is None and self.projects:
             self.branches = [(read_branches(project), origin_repository(project)) for project in self.projects]
             self.sources.extend(names.source for names, _ in self.branches)
         self.decide.extend(initiative_branch.faults(self.issue, self.branches))
+        self.decide.extend(epic_start.faults(self.issue))
 
     def check_references(self, lines: list[str]) -> None:
         """The References section does not link issues or pull requests on the same board."""

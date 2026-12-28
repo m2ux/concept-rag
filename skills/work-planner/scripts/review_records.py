@@ -3,8 +3,9 @@ checking a pull request's current record, and checking an epic's integration pul
 script that reads them. A record is current while it names the pull request's head and base SHAs, and every
 finding passes only once fixed, with its evidence linked. On a pull request whose title opens with the tag
 of a delivery-unit kind kinds.py registers, the kind's review rule decides which record fields hold a
-record current. Either rule reads the head and base SHAs and the base branch only once validated, so a pull
-request lacking any of them has no current record.
+record current. A record on an epic review whose base carries unmerged prerequisite bases, as carried reads
+them, also names each of those bases with its head. Either rule reads the head and base SHAs and the base
+branch only once validated, so a pull request lacking any of them has no current record.
 """
 import json
 import re
@@ -12,7 +13,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from initiative_branch import epic_base, merge_target
-from title_tags import tags
+from issue_records import pr_repo
+from title_tags import is_epic, tags
 from kinds import Tips, general_review, interface, kind_of
 
 
@@ -67,8 +69,9 @@ def review(pr, tips):
     return general_review(tips)
 
 
-def check(pr, records):
-    """Return a finding unless one complete, published review matches both current tips."""
+def check(pr, records, prerequisites=None):
+    """Return a finding unless one complete, published review matches both current tips and names, in its
+    prerequisites field, exactly the unmerged prerequisite bases given with their current heads."""
     identity = pr.get('html_url')
     if not web_url(identity) or not all(isinstance(pr.get(k), dict) for k in ('head', 'base')):
         return 'full REST pull request metadata required'
@@ -85,6 +88,10 @@ def check(pr, records):
     current = [r for r in matching if all(r.get(name) == value for name, value in rule.current.items())]
     if not current:
         return 'stale agent review: integration head or target changed'
+    current = [r for r in current if (r.get('prerequisites') or {}) == (prerequisites or {})]
+    if not current:
+        named = ', '.join(f'{ref} {sha}' for ref, sha in sorted((prerequisites or {}).items())) or 'none'
+        return f'stale agent review: its unmerged prerequisite bases are {named}'
     # The last record for this revision is authoritative, including a later blocking finding.
     record = current[-1]
     for name in ('reviewer', 'reviewed_at', 'scope', 'criteria', 'validation'):
@@ -116,20 +123,45 @@ def integration(pr, initiative, epic, declared):
     return bool(epic_base(head, initiative, epic)) and base == merge_target(head, declared)
 
 
-def epic_check(epic, prs, records, declared):
-    """Require current evidence for every open integration pull request belonging to the epic, whose
-    title tag title_tags.tags reads, its merge target read from its initiative's declared branches, declared."""
-    tagged = tags(epic.get('title') or '')
-    if not tagged or not tagged[1] or tagged[2]:
-        return 'a task does not stand In Review'
-    initiative, number, _ = tagged
+def open_integrations(epic, prs, declared):
+    """Every open integration pull request belonging to the epic, its merge target read from its
+    initiative's declared branches, declared."""
+    initiative, number, _ = tags(epic['title'])
     home = epic.get('html_url', '').split('/issues/')[0]
-    reviews = [p for p in prs if p.get('state') == 'open'
-               and p.get('html_url', '').startswith(home + '/pull/')
-               and integration(p, initiative, number, declared)]
+    return [p for p in prs if p.get('state') == 'open'
+            and p.get('html_url', '').startswith(home + '/pull/')
+            and integration(p, initiative, number, declared)]
+
+
+def carried(repo, base, prerequisites):
+    """The unmerged prerequisite bases the epic base of repo carries, each mapped to its head: those of
+    prerequisites, the open integration pull requests of the epics it is built on, in the same repository and
+    for the same long-lived branch, as Carried Bases in artifacts/delivery-branches.md states."""
+    return {p['head']['ref']: p['head'].get('sha') for p in prerequisites
+            if pr_repo(p).lower() == repo.lower() and epic_base(p['head']['ref']) == epic_base(base)}
+
+
+def checks_problem(pr):
+    """Why the checks of the pull request's current head do not pass, or None when they do. They are read
+    from the head_checks issue_records.attach_links gives it; a head with no check passes."""
+    held = pr.get('head_checks') or {}
+    if not held.get('head') or held['head'] != (pr.get('head') or {}).get('sha'):
+        return 'head checks unread at the current head'
+    if held.get('state') not in (None, 'SUCCESS'):
+        return f"head checks {held['state'].lower()}"
+    return None
+
+
+def epic_check(epic, prs, records, declared, prerequisites=()):
+    """Require current evidence for every open integration pull request belonging to the epic, as
+    open_integrations finds them. prerequisites is the open integration pull requests of the unmerged epics
+    it needs, whose bases its own carry."""
+    if not is_epic(epic):
+        return 'a task does not stand In Review'
+    reviews = open_integrations(epic, prs, declared)
     if not reviews:
         return 'missing open epic integration pull request'
     for pr in reviews:
-        if problem := check(pr, records):
+        if problem := check(pr, records, carried(pr_repo(pr), pr['head']['ref'], prerequisites)):
             return f"#{pr['number']}: {problem}"
     return None

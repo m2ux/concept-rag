@@ -18,7 +18,7 @@ Apply the initiative's [whole-epic dependency rule](initiative-issue-body.md#wor
 
 #### 3. Confirm Prerequisite Delivery
 
-Confirm from [Prerequisite Records](#prerequisite-records) that each prerequisite epic is [delivered](#delivered-epic) and every one of its bases has [merged](delivery-branches.md#merge-target). Missing records leave the prerequisite unconfirmed.
+Confirm from [Prerequisite Records](#prerequisite-records) that each prerequisite epic meets [Epic Start](#epic-start): it is delivered, with every one of its bases [merged](delivery-branches.md#merge-target), or it is handed off where that rule admits it. Missing records leave the prerequisite unconfirmed.
 
 #### 4. Provide Prerequisite Evidence
 
@@ -58,7 +58,7 @@ Provide the integration readiness in [Delivery State](#delivery-state), with the
 
 ### Prerequisite Evidence
 
-Each prerequisite has its issue identity and completion state, expected delivery bases and their merge evidence. The result identifies confirmed and missing conditions for the candidate epic.
+Each prerequisite has its issue identity and completion state, expected delivery bases and their merge evidence, or its handoff evidence under [Epic Start](#epic-start) with its [Carried Bases](delivery-branches.md#carried-bases). The result identifies confirmed and missing conditions for the candidate epic.
 
 ### Delivery State
 
@@ -67,6 +67,16 @@ The epic is identified by its repository and issue number. Its state contains ta
 ### Delivered Epic
 
 An epic is delivered once its issue is closed as completed, for its initiative's row, for the epics naming it as a prerequisite and for the queue. Its closure as completed requires every one of its bases [merged](delivery-branches.md#merge-target). An open epic, or one closed as not planned, is undelivered, including when every initiative criterion is ticked.
+
+### Epic Start
+
+An epic can start once its Open Questions section is empty and each prerequisite epic its initiative row names lets it start:
+
+- A [delivered](#delivered-epic) prerequisite does.
+- A [handed-off](board-queue.md#epic-handoff) prerequisite does where the dependent epic's initiative carries the [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration), wherever the prerequisite sits. Its current [agent review](agent-review.md#review-record) and every check on its review pull requests' heads pass, and so do those of each unmerged epic it is built on in turn. A head with no check passes.
+- Any other prerequisite holds the epic: it starts no work, and once started it takes no new task until the prerequisite lets it start again.
+
+A handed-off prerequisite stands In Review until the user merges it. `board.Board.prerequisite_met` implements the rule.
 
 ### Delivery Findings
 
@@ -114,7 +124,7 @@ The current initiative body and row, including each prerequisite the row names.
 
 ### Prerequisite Records
 
-The current issue and base-merge records for every prerequisite named by the initiative row.
+The current issue and base-merge records for every prerequisite named by the initiative row and, for one the user has not merged, its open review pull requests, their published agent review records and head checks.
 
 ### Pull Request Records
 
@@ -139,3 +149,9 @@ The supplied local scratch destination for the corrected epic body. eg `epic-bod
 ### Epic Body
 
 The supplied complete current epic body text.
+
+## Guidance
+
+### Epic Start Choice
+
+The recommended epic start for an initiative's body. An initiative whose epics form a chain, each waiting on the review of the one before it, carries the [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration), so work continues while the user reviews. One where a change requested in an early epic would rework much of what follows waits for each merge, and carries none.

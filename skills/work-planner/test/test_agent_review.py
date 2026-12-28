@@ -202,7 +202,8 @@ class AgentReview(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertEqual(epic_check(issue(943, title), [self.pr], [self.record], {}),
                                  'a task does not stand In Review')
-        with mock.patch('review_records.tags', return_value=('07', '00', '')):
+        with mock.patch('review_records.tags', return_value=('07', '00', '')), \
+                mock.patch('title_tags.tags', return_value=('07', '00', '')):
             self.assertIsNone(epic_check(issue(943, 'Read through the title-tag owner'), [self.pr], [self.record], {}))
 
     def test_wrong_repository_or_task_pr_cannot_supply_review(self):

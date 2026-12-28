@@ -5,7 +5,7 @@ Usage:
   python3 deliver.py --items items.json --prs prs.json --links links.json
       [--others issue-750.json ...]
       [--project .] [--bases i07/e00/main,i07/e00/workflows]
-      [--engineering .engineering] [--lane 2] [--date 2026-10-06]
+      [--engineering .engineering] [--agent-reviews reviews.json] [--lane 2] [--date 2026-10-06]
       [--dispatch-plan available.json]
   python3 deliver.py --items items.json --board users/{owner}/projectsV2/9 --fields fields.json
       --out board/ --assignee m2ux [--progress 637,943] [--review 944]
@@ -22,8 +22,9 @@ request links are read. An issue a row depends on that is not on the board is gi
 A task row's id says where its work stands: a link to a pull request or a commit is work in flight
 or delivered, a link to a planning folder is work a session holds, and anything else is free. A row
 is available when its epic admits units, as Work Units in artifacts/delivery-plan.md states, the
-prerequisite epics its initiative row names are completed, its Done cell carries no tick, its id is
-free, and every entry in its own Depends on cell is delivered. A row waits for what it names and for
+prerequisite epics its initiative row names let it start, as Epic Start in artifacts/epic.md states
+and board.Board.prerequisite_met reads it, each base it changes holds the bases it carries, its Done
+cell carries no tick, its id is free, and every entry in its own Depends on cell is delivered. A row waits for what it names and for
 nothing a sibling row names, so the rows of one epic start in the order that epic's own graph sets,
 whatever its siblings wait on. An entry naming another epic's row is delivered when that row is and
 each output it delivered is available on its declared branch in the repository --project locates,
@@ -50,8 +51,8 @@ initiative_branch.declared_for reads it, which is offered as no unit; an undecla
 with a missing or unreadable work item or an invalid inventory, or, in an epic of several bases,
 a file naming no long-lived branch with an epic base,
 naming why; a hold line for each reserved row; a blocked line for a free row whose dependencies are
-not delivered or whose joined task is unavailable; an output line for each producer output a row
-naming another epic's row was read for, naming the output, the consumer commit and whether it is
+not delivered, whose joined task is unavailable, whose epic a prerequisite holds or whose base lacks a base
+it carries; an output line for each producer output a row naming another epic's row was read for, naming the output, the consumer commit and whether it is
 available there; a merge line for an open pull request, never a draft, that targets the epic base
 when its test plan has passed, or for an open pull request titled with the tag of an open issue of a
 delivery-unit kind that delivers that issue, as the kind's delivering_pulls reads it, when its test
@@ -81,8 +82,8 @@ check: it is printed as an unresolved line, offered once a run whose --project i
 repository finds its target declared, and does not fail the run.
 
 --progress and --review name the issues a dispatch settles: the In Progress a held row and its epic
-take, and the In Review a completed epic with current published agent review evidence takes. An epic
-whose initiative is unread, as initiative_branch.declared_for reads it from the board items, --others and
+take, and the In Review a completed epic with current published agent review evidence takes, with a
+draft line naming each unmerged epic that epic is built on. An epic whose initiative is unread, as initiative_branch.declared_for reads it from the board items, --others and
 --prs, blocks the handoff naming its initiative. --prs
 and --agent-reviews supply the current integration revisions and their review records. The calls are
 rendered by statuses.py within the DISPATCH jurisdiction, which refuses any other Status and a
@@ -97,7 +98,7 @@ inside the folder. Release requires the work item and valid file inventory, both
 record's README. Both write the body to --fix and refuse a row linking a pull request or commit.
 The planning URL comes from --records or an existing planning link in the epic.
 """
-from review_records import epic_check, linked_record, load_records, rendered_markdown_lines
+from review_records import carried, linked_record, load_records, rendered_markdown_lines
 
 import argparse
 import json
@@ -108,8 +109,8 @@ from datetime import date as day
 from pathlib import Path
 from stat import S_ISREG
 
-from board import Board, Outputs, epic_state, in_flight, linked_issue, units
-from title_tags import PR_REF, tags, title_name
+from board import REMOTE, Board, Outputs, epic_state, in_flight, linked_issue, units
+from title_tags import PR_REF, is_epic, tags, title_name
 from initiative_branch import declarations, declared_for, epic_base, landing, merge_target
 from work_item_files import inventory_path, read_inventories, read_inventory
 from lanes import admits, check_unit, is_index, label as lane_label, read_lanes
@@ -118,7 +119,7 @@ from priority import execution_key
 import testplan
 from statuses import DISPATCH, STATUSES, Changes, StatusField, board_items, label, status_of
 from body_text import AC, cell, cells, hrefs, id_cell, join_sections, reservation, row, row_id, split_sections, table, Unreadable
-from tooling import RECORDS_BRANCH, long_lived_names, origin_repository, undeclared
+from tooling import RECORDS_BRANCH, git, long_lived_names, origin_repository, undeclared
 from issue_records import ISSUE_URL, attach_links, issue_key, Key, records
 
 RECORD = re.compile(r'^(.*/artifacts/planning/)[^/]+/?$')
@@ -126,11 +127,6 @@ CRITERION = re.compile(r'AC\d+')
 FOLDER = re.compile(r'/(?:tree|blob)/[^/]+/(.+?)/?$')
 STARTED = ('Ready', 'In Progress')
 WORKTREES = '.worktrees'
-
-
-def is_epic(issue: dict) -> bool:
-    parsed = tags(issue.get('title') or '')
-    return bool(parsed) and bool(parsed[1]) and not parsed[2]
 
 
 def slug(text: str, words: int = 4) -> str:
@@ -393,7 +389,7 @@ def survey(args: argparse.Namespace) -> int:
         if parsed and parsed[1] and not parsed[2]:
             epics.setdefault(parsed[0], {})[f'E{parsed[1]}'] = key
     sources = declarations(issues)
-    board = Board(issues, [], home, prs, Outputs(args.project, sources))
+    board = Board(issues, [], home, prs, Outputs(args.project, sources), load_records(args.agent_reviews))
 
     when = args.date or day.today().isoformat()
     available = held = waiting = unreadable = undeclared = invalid = 0
@@ -439,7 +435,7 @@ def survey(args: argparse.Namespace) -> int:
                         held += 1
                 continue
             if states != {'free'}:
-                reason = ('prerequisite epic not completed' if 'prerequisite' in states
+                reason = (board.prerequisite_wait(key) if 'prerequisite' in states
                           else f'depends on {detail[first]["depends"]}' if state[first] == 'blocked'
                           else 'joined task ' + ', '.join(f'{t} {state[t]}' for t in unit if state[t] != 'free'))
                 print(f'  blocked I{initiative}:E{epic}:{ids}: {reason}')
@@ -466,6 +462,10 @@ def survey(args: argparse.Namespace) -> int:
                       'the board nor with --others while its pull requests use an initiative branch, so its '
                       'initiative branches are unread')
                 unreadable += 1
+                continue
+            if lacking := uncarried(board, key, bases, args.project):
+                print(f'  blocked I{initiative}:E{epic}:{ids}: {lacking}')
+                waiting += 1
                 continue
             where = branch_lines(name['branch'], bases, pushed, alone, own)
             lane_name = lane_label(lane)
@@ -497,8 +497,20 @@ def survey(args: argparse.Namespace) -> int:
     return 1 if unreadable or undeclared or invalid else 0
 
 
+def uncarried(board: Board, key: Key, bases: list[str], project: str) -> str:
+    """The first of the epic's bases a unit changes that lacks the head of an unmerged prerequisite base it
+    carries, as review_records.carried names them, read in the project checkout, or '' when each holds them."""
+    prerequisites = board.carried_reviews(key)
+    for base in bases:
+        for ref, sha in sorted(carried(key[0], base, prerequisites).items()):
+            if git(project, 'merge-base', '--is-ancestor', sha or '', f'{REMOTE}/{base}').returncode:
+                return f'{base} lacks its prerequisite base {ref} at {(sha or "no commit")[:12]}'
+    return ''
+
+
 def place(args: argparse.Namespace) -> int:
-    """Render the Status calls a dispatch settles, within the DISPATCH jurisdiction."""
+    """Render the Status calls a dispatch settles, within the DISPATCH jurisdiction, and a draft line for
+    each epic review whose prerequisites have not merged."""
     field = StatusField(args.fields, args.out, STATUSES)
     wanted: dict[int, str] = {}
     for given, status in ((args.progress, 'In Progress'), (args.review, 'In Review')):
@@ -513,6 +525,8 @@ def place(args: argparse.Namespace) -> int:
     prs = records(args.prs) if args.prs else []
     issues = given_issues(args)[0]
     declared = declarations(issues)
+    board = Board(issues, [], '', prs, Outputs(branches=declared), reviews)
+    drafts = []
     for number, status in wanted.items():
         if status == 'In Review':
             epic = on_board[number][3]
@@ -522,15 +536,19 @@ def place(args: argparse.Namespace) -> int:
                 sys.exit(f'#{number}: its initiative I{initiative} is given neither on the board nor with --others '
                          'while its pull requests use an initiative branch, so its merge target is unread; '
                          'handoff blocked')
-            if problem := epic_check(epic, prs, reviews, own):
+            if problem := board.review_problem(on_board[number][0]):
                 sys.exit(f'#{number}: {problem}; handoff blocked')
+            if waits := board.early_prerequisites(on_board[number][0]):
+                drafts.append((number, waits))
     home = Counter(key[0] for key, _, _, _ in on_board.values()).most_common(1)[0][0]
     changes = Changes(DISPATCH, args.board, field, args.assignee, ' (the board matches the dispatch)')
     for number in sorted(wanted):
         key, item_id, held, issue = on_board[number]
         changes.place(key, f"{label(key, home)} {issue['title']}", issue,
                       held, field.settle(wanted[number]), item_id, home)
-    return changes.report()
+    return changes.report(notes=[
+        f"  draft #{number}: its review stays draft until {', '.join(label(k, home) for k in sorted(waits))} merged"
+        for number, waits in drafts])
 
 
 def base_url(header: list[str], body: list[list[str]], given: str | None) -> str:

@@ -102,8 +102,9 @@ class DocumentedCommandBehavior(unittest.TestCase):
             'issue-link-snapshot-file': self.snapshot('links.json', []),
             'checkout': str(self.root / 'checkout'),
             'epic-base-names': '', 'engineering-worktree': str(self.root),
+            'review-records-file': self.snapshot('reviews.json', []),
             'lane-index': '1', 'dispatch-export-file': str(output),
-        }, omit=('--prs', '--links', '--project', '--bases', '--engineering', '--lane'))
+        }, omit=('--prs', '--links', '--project', '--bases', '--engineering', '--agent-reviews', '--lane'))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(output.read_text()), [])
 
