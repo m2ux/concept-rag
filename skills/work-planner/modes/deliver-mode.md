@@ -57,14 +57,18 @@ The continuing coordinator for one authorized delivery scope.
 
 - [Read Board State](../artifacts/board.md#read-board-state) for current board items and Status.
 
-- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items.
+- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items, and the issue of each epic its initiatives' rows name that is no item.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with those records.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration) and [Find User](../artifacts/board.md#find-user).
+- Fetch the published agent review records linked from each open epic review pull request into one [Published Reviews](../artifacts/delivery-plan.md#published-reviews) file, retaining absent or unreadable evidence as a prerequisite not handed off.
 - Provide a scope-wide fetch failure with its missing evidence before selecting a batch.
 
 #### 3. Survey
 
-- [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite and base-merge records.
+- For each authorized epic [handed off](../artifacts/board-queue.md#epic-handoff) whose initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), an epic after every one it is built on, [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) for its open review with the fetched records. For a stale review, or a draft with no [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews):
+  - Follow [Epic Integration](../protocols/epic-integration.md) with the epic identity and body, its [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, the fetched [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), criterion verification evidence and the board identity.
+  - Repeat [Fetch](#2-fetch) before the next epic, and retain a blocker it returns as a prerequisite not handed off. A prerequisite outside the authorization is left as it stands and reported as the blocker.
+- [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite, base-merge and published review records.
 
 - For each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) a confirmed epic's initiative declares, Follow [Initiative Branch Adoption](../protocols/initiative-branch-adoption.md) with its [initiative record](../artifacts/delivery-branches.md#initiative-record), the project checkout of each repository on the board and the fetched board issues, retaining its provided branch result.
 - [Prepare Delivery Bases](../artifacts/delivery-branches.md#prepare-delivery-bases) with each confirmed result and any adopted branch result, the project checkout and the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).

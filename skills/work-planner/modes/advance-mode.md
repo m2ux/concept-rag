@@ -23,9 +23,9 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 ### 3. Fetch
 
 - [Read Board State](../artifacts/board.md#read-board-state) for the current board items and Status field.
-- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for the [repositories](../artifacts/board.md#repositories) and items Read Board State provided.
+- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for the [repositories](../artifacts/board.md#repositories) and items Read Board State provided, and the issue of each epic its initiatives' rows name that is no item.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) for those pull requests, which is where the issue each one delivers is read.
-- Fetch the published agent review records linked from each open hot-fix delivering pull request into one [Published Reviews](../artifacts/board-queue.md#published-reviews) file; absent or unreadable evidence holds that hot-fix out of In Review.
+- Fetch the published agent review records linked from each open hot-fix delivering pull request and epic review pull request into one [Published Reviews](../artifacts/board-queue.md#published-reviews) file; absent or unreadable evidence holds that hot-fix out of In Review and leaves that epic's dependents waiting for its merge.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration) for the board fields.
 - [Find User](../artifacts/board.md#find-user) for the assignee login.
 

@@ -26,17 +26,19 @@ BATCH = 50
 PAGE = 100
 
 class End(NamedTuple):
-    """One end of the relation: the subject field, the connection it holds and the fields of each
-    linked node."""
+    """One end of the relation: the subject field, the connection it holds, the fields of each linked
+    node, and any further field read of the subject itself."""
     alias: str
     field: str
     connection: str
     arguments: str
     node: str
+    extra: str = ''
 
 
 PULL_REQUEST = End('p', 'pullRequest', 'closingIssuesReferences', '',
-                   'number repository { nameWithOwner }')
+                   'number repository { nameWithOwner }',
+                   'commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }')
 ISSUE = End('i', 'issue', 'closedByPullRequestsReferences', 'includeClosedPrs: true',
             'number state repository { nameWithOwner }')
 
@@ -50,7 +52,7 @@ def query(end: End, subjects: dict[Key, str | None]) -> str:
         repos.setdefault(repo, []).append(
             f'    {end.alias}{number}: {end.field}(number: {number}) {{ number '
             f'{end.connection}({", ".join(arguments)}) {{ nodes {{ {end.node} }} '
-            f'pageInfo {{ hasNextPage endCursor }} }} }}')
+            f'pageInfo {{ hasNextPage endCursor }} }}{" " + end.extra if end.extra else ""} }}')
     blocks = []
     for n, (repo, lines) in enumerate(repos.items()):
         owner, name = repo.split('/', 1)
@@ -97,8 +99,10 @@ def fault(end: End, node: dict | None, errors: list[tuple[tuple, str]], at: tupl
     return None
 
 
-def read(end: End, keys: list[Key], send: Callable[[Path], dict] = gh) -> tuple[dict[Key, list[dict]], dict[Key, str]]:
-    """Each subject's complete relation, and each unreadable subject with what the tracker said."""
+def read(end: End, keys: list[Key], send: Callable[[Path], dict] = gh,
+         subjects: dict[Key, dict] | None = None) -> tuple[dict[Key, list[dict]], dict[Key, str]]:
+    """Each subject's complete relation, and each unreadable subject with what the tracker said. The node of
+    each subject read whole is kept in subjects, where given, for the further fields it holds."""
     pending: dict[Key, str | None] = dict.fromkeys(keys)
     held: dict[Key, list[dict]] = {key: [] for key in pending}
     unreadable: dict[Key, str] = {}
@@ -120,6 +124,8 @@ def read(end: End, keys: list[Key], send: Callable[[Path], dict] = gh) -> tuple[
                     unreadable[key] = reason
                     del pending[key]
                     continue
+                if subjects is not None:
+                    subjects[key] = node
                 relation = node[end.connection]
                 held[key] += relation['nodes']
                 if relation['pageInfo']['hasNextPage']:

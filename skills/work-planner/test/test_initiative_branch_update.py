@@ -99,6 +99,86 @@ class ReusedCheckouts(unittest.TestCase):
                 self.assertNotIn('existing one', step)
 
 
+class CarriedBases(unittest.TestCase):
+    """An epic base takes its merge target and then each unmerged prerequisite base, before its one push."""
+
+    def test_the_update_merges_each_carried_base_before_it_publishes(self):
+        self.assertEqual(STEP.findall(section(BRANCHES, 'Update Epic Base'))[-3:],
+                         ['Merge Current Target', 'Merge Carried Bases', 'Publish Updated Epic Base'])
+        step = section(BRANCHES, '6. Merge Carried Bases')
+        self.assertIn('A conflict stops the update before the push, leaves the pull request open and is reported.',
+                      step)
+        self.assertLess(step.index('[Merge Remote Branch]'), step.index('[Abort Merge]'))
+
+    def test_a_prepared_base_is_updated_with_the_bases_it_carries(self):
+        prepare = section(BRANCHES, '5. Create Missing Epic Bases')
+        self.assertLess(prepare.index('(#publish-missing-branch)'), prepare.index(
+            '- For each base, created here or kept, that has [Carried Bases](#carried-bases) or lacks one of its '
+            '[Prerequisite Heads](#prerequisite-heads), '
+            '[Update Epic Base](#update-epic-base)'))
+        self.assertIn('no task starts on it', prepare)
+
+    def test_the_documented_commands_leave_the_base_holding_every_prerequisite_head(self):
+        """E02 needs E00 and E01, both unmerged: the published base, updated by the documented commands, holds
+        each of their heads and the merge target's, and a later change to one reaches it by the same route."""
+        def git(*args, cwd):
+            done = subprocess.run(GIT + args, cwd=cwd, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return done.stdout.strip()
+
+        def documented(title, cwd, *values):
+            """Run one shared specification, its argument links filled in order."""
+            line = command(title)
+            for value in values:
+                line = re.sub(r'\[<[^>]+>\]\(#[^)]+\)', value, line, count=1)
+            self.assertNotIn('](#', line)
+            done = subprocess.run(line, cwd=cwd, shell=True, capture_output=True, text=True, env={
+                **os.environ, 'GIT_AUTHOR_NAME': 'T', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 'T',
+                'GIT_COMMITTER_EMAIL': 't@t'})
+            self.assertEqual(done.returncode, 0, done.stderr)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            origin, work, base = Path(tmp, 'origin'), Path(tmp, 'work'), Path(tmp, 'base')
+            origin.mkdir()
+            git('init', '--bare', cwd=origin)
+            git('clone', str(origin), str(work), cwd=tmp)
+            git('commit', '--allow-empty', '-m', 'start', cwd=work)
+            git('push', 'origin', 'HEAD:refs/heads/main', cwd=work)
+
+            def change(branch, name):
+                """One commit adding name, pushed to branch."""
+                (work / name).write_text(name)
+                git('add', name, cwd=work)
+                git('commit', '-m', name, cwd=work)
+                git('push', 'origin', f'HEAD:refs/heads/{branch}', cwd=work)
+                return git('rev-parse', 'HEAD', cwd=work)
+
+            def update():
+                for branch in ('main', 'i07/e00/main', 'i07/e01/main'):
+                    documented('Fetch Remote Branch', base, branch)
+                    documented('Merge Remote Branch', base, branch)
+                documented('Push Checked-Out Branch', base)
+
+            def holds(commit):
+                git('fetch', 'origin', cwd=work)
+                git('merge-base', '--is-ancestor', commit, 'origin/i07/e02/main', cwd=work)
+
+            git('checkout', '--detach', cwd=work)
+            heads = [change('i07/e00/main', 'one')]
+            git('checkout', '--detach', 'origin/main', cwd=work)
+            heads.append(change('i07/e01/main', 'two'))
+            documented('Fetch Remote Branch', work, 'main')
+            git('push', 'origin', 'origin/main:refs/heads/i07/e02/main', cwd=work)
+            git('clone', '--branch', 'i07/e02/main', str(origin), str(base), cwd=tmp)
+            update()
+            for head in heads:
+                holds(head)
+            git('checkout', '--detach', heads[0], cwd=work)
+            requested = change('i07/e00/main', 'three')
+            update()
+            holds(requested)
+
+
 class SharedBranchCommands(unittest.TestCase):
     """The worktree and the push the two updates share are one specification each."""
 

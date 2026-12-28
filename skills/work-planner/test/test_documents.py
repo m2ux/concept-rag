@@ -749,6 +749,43 @@ INITIATIVE_BODY = ROOT / 'artifacts' / 'initiative-issue-body.md'
 INITIATIVE_BRANCH = re.compile(r'(?i)initiative branch')
 
 
+class EpicStartHome(unittest.TestCase):
+    """Epic states when an epic can start, the initiative body its declaration, and Delivery Branches the bases
+    an early start carries; each other file naming one links it."""
+
+    EPIC = ROOT / 'artifacts' / 'epic.md'
+
+    def test_the_epic_states_the_rule(self):
+        rule = field(self.EPIC, 'Epic Start')
+        for part in ('[delivered](#delivered-epic)', '[handed-off](board-queue.md#epic-handoff)',
+                     'initiative-issue-body.md#epic-start-declaration', 'agent-review.md#review-record',
+                     'Open Questions section is empty', 'delivery-branches.md#merge-target'):
+            self.assertIn(part, rule)
+
+    def test_the_queue_delivery_and_branch_pages_name_it(self):
+        artifacts = ROOT / 'artifacts'
+        for path, title in ((artifacts / 'delivery-plan.md', 'Report Lines'), (DELIVERY_BRANCHES, 'Epic Bases'),
+                            (DELIVERY_BRANCHES, 'Prerequisite Evidence'), (DELIVERY_BRANCHES, 'Prerequisite Heads'),
+                            (artifacts / 'pull-request.md', 'Awaited Reviews')):
+            with self.subTest(file=path.name, field=title):
+                self.assertIn('(epic.md#epic-start)', field(path, title))
+        self.assertIn('when an inactive epic can start is [Epic Start](epic.md#epic-start).',
+                      (artifacts / 'board-queue.md').read_text())
+
+    def test_no_other_file_states_the_declared_line_or_the_rule(self):
+        for path in sorted(ROOT.rglob('*.md')):
+            if 'test' in path.relative_to(ROOT).parts or path == INITIATIVE_BODY:
+                continue
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                text = path.read_text()
+                self.assertNotIn('Epic start: `reviewed`', text)
+                self.assertNotIn("prerequisite epic that row names is [delivered]", text)
+
+    def test_the_template_carries_the_line(self):
+        overview = field(INITIATIVE_BODY, 'Template').split('## Overview', 1)[1].split('## Problem', 1)[0]
+        self.assertRegex(overview, r'(?m)^Epic start: `reviewed`$')
+
+
 class InitiativeBranchHome(unittest.TestCase):
     """Delivery Branches defines where the initiative branch lives and the merge target an epic base takes from
     it; the initiative body alone defines its declaration's form and validity; each links the other; and every

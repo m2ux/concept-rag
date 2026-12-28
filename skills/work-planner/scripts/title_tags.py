@@ -26,6 +26,12 @@ def is_initiative(issue: dict) -> bool:
     return bool(parsed) and not any(parsed[1:])
 
 
+def is_epic(issue: dict) -> bool:
+    """Whether the title's tag names an epic and no task: [I00:E00]."""
+    parsed = tags(issue.get('title') or '')
+    return bool(parsed) and bool(parsed[1]) and not parsed[2]
+
+
 def untagged(title: str) -> str:
     """The title after the tag of the delivery-unit kind it opens with, or the whole title when it opens
     with none."""

@@ -40,6 +40,10 @@ for alias, owner, name, body in re.findall(r'(r\d+): repository\(owner: "([^"]+)
         block[sub] = {'number': int(number), connection: {
             'nodes': held[start:start + 2],
             'pageInfo': {'hasNextPage': start + 2 < len(held), 'endCursor': str(start + 2)}}}
+        if 'statusCheckRollup' in line:
+            head, state = relation['checks'].get(number, ['f' * 40, None])
+            block[sub]['commits'] = {'nodes': [{'commit': {
+                'oid': head, 'statusCheckRollup': state and {'state': state}}}]}
     data[alias] = block
 print(json.dumps({'data': data, **({'errors': errors} if errors else {})}))
 '''
@@ -47,11 +51,12 @@ print(json.dumps({'data': data, **({'errors': errors} if errors else {})}))
 
 def tracker(root: Path, links: dict[tuple[str, int], list[tuple[str, int]]], states: dict[int, str] = {},
             missing: tuple[int, ...] = (), unread: tuple[int, ...] = (),
-            records: tuple[dict, ...] = ()) -> dict[str, str]:
+            records: tuple[dict, ...] = (), checks: dict[int, tuple[str, str | None]] = {}) -> dict[str, str]:
     """The environment a capture runs in: a stand-in gh holding each pull request's linked issues,
     and the same relation read from each issue, short of each pull request named missing and each
     issue named unread, which the tracker answers with a null node and an error naming it. A REST
-    read of one pull request answers with its record among records, or Not Found."""
+    read of one pull request answers with its record among records, or Not Found. checks holds a pull
+    request's last commit and the state its checks roll up to."""
     rest = {'repos/' + p['html_url'].split('github.com/', 1)[1].replace('/pull/', '/pulls/'): p for p in records}
     pulls, issues = {}, {}
     for (repo, number), linked in links.items():
@@ -66,7 +71,7 @@ def tracker(root: Path, links: dict[tuple[str, int], list[tuple[str, int]]], sta
     gh.parent.mkdir()
     gh.write_text(f'#!{sys.executable}\n' + TRACKER)
     gh.chmod(0o755)
-    Path(str(gh) + '.json').write_text(json.dumps({'pullRequest': pulls, 'issue': issues, 'rest': rest}))
+    Path(str(gh) + '.json').write_text(json.dumps({'pullRequest': pulls, 'issue': issues, 'rest': rest, 'checks': checks}))
     return {**os.environ, 'PATH': f'{gh.parent}{os.pathsep}{os.environ["PATH"]}', 'PYTHONDONTWRITEBYTECODE': '1'}
 
 
@@ -103,6 +108,15 @@ class PullRequestEnd(unittest.TestCase):
         held = {(e['repo'], e['number']): [(r['repo'], r['number']) for r in e['closingIssuesReferences']]
                 for e in snapshot}
         self.assertEqual(held, RELATION)
+
+    def test_each_entry_holds_its_last_commit_and_the_state_of_its_checks(self):
+        checks = {950: ('a' * 40, 'SUCCESS'), 951: ('b' * 40, 'FAILURE'), 952: ('c' * 40, None)}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            done, out = pull_end(root, tracker(root, RELATION, checks=checks), PULLS)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual({e['number']: (e['checks']['head'], e['checks']['state'])
+                              for e in json.loads(out.read_text())}, checks)
 
     def test_a_pull_request_collected_twice_appears_once(self):
         with tempfile.TemporaryDirectory() as tmp:

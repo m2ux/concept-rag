@@ -30,7 +30,7 @@ Command values follow [workspace](#workspace), [board items file](#board-items),
 - Each hot-fix stands where its [Board Status](hotfix.md#board-status) places it, as [Membership](board.md#membership) states.
 
 - On an initiative Ready or In Progress, an [active](#epic-activity) epic is In Progress even with open questions. A delivered task row alone is not activity.
-- On that initiative, an inactive epic can start when every entry of its initiative row's Depends on cell is delivered, every prerequisite epic that row names is [delivered](epic.md#delivered-epic), and the epic's Open Questions section is empty.
+- On that initiative, when an inactive epic can start is [Epic Start](epic.md#epic-start).
 - Of the epics that can start, those carrying the highest [Epic Priority](work-priority.md#epic-priority) number are next and Ready, all together. The highest counts the epics already In Progress, so an epic of a lower number waits while a higher one runs.
 - An epic with no priority label is never Ready, whatever its siblings' state, so one that can start stays in Backlog.
 - Any other Ready or In Progress epic of that initiative moves to Backlog.
@@ -91,7 +91,7 @@ The complete supplied pull-request issue-link snapshot at its local JSON path. e
 
 ### Published Reviews
 
-The JSON list of published agent-review records linked from each open hot-fix delivering pull request, at its local file path. eg `reviews.json`
+The JSON list of published agent-review records linked from each open hot-fix delivering pull request and epic review pull request, at its local file path. eg `reviews.json`
 
 ### Board Fields
 

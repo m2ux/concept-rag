@@ -327,5 +327,31 @@ class ResolutionRoutes(unittest.TestCase):
                       found['prepare epic delivery'])
 
 
+class EpicStartQuestion(unittest.TestCase):
+    """Drafting an initiative asks once whether its epics start before their prerequisites merge."""
+
+    def test_it_is_asked_once_beside_the_branch_question_with_a_recommendation(self):
+        lines = steps()['draft each initiative body'].splitlines()
+        asked = [n for n, line in enumerate(lines) if '#epic-start-choice)' in line]
+        self.assertEqual(len(asked), 1)
+        question = lines[asked[0]]
+        self.assertIn('initiative-branch-choice)', lines[asked[0] - 1])
+        self.assertTrue(question.startswith('- Ask once per initiative whether its epics start from a reviewed '
+                                            'prerequisite or wait for it to merge as an '
+                                            '[Interview](../guidelines.md#modes), recommending the choice '))
+        self.assertIn("Reuse the decision an existing initiative's [Epic Start Declaration]"
+                      '(../artifacts/initiative-issue-body.md#epic-start-declaration), or its absence, records.',
+                      question)
+        self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
+
+    def test_hoisting_into_a_new_initiative_asks_it_too(self):
+        text = (ROOT / 'modes' / 'hoist-mode.md').read_text()
+        lines = section(text, '###### New Initiative Destination').splitlines()
+        asked = [n for n, line in enumerate(lines) if '#epic-start-choice)' in line]
+        self.assertEqual(len(asked), 1)
+        self.assertIn('initiative-branch-choice)', lines[asked[0] - 1])
+        self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
+
+
 if __name__ == '__main__':
     unittest.main()

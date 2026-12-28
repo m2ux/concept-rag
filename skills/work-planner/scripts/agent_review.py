@@ -5,15 +5,21 @@ import argparse
 import json
 from pathlib import Path
 
-from review_records import check, load_records
+from issue_records import pr_repo
+from review_records import carried, check, load_records
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pr', required=True, help='fresh REST pull request JSON')
     parser.add_argument('--agent-reviews', required=True, help='published review records as a JSON list')
+    parser.add_argument('--prerequisites', nargs='*', default=[],
+                        help="fresh REST pull request JSON of each open review this one waits for")
     args = parser.parse_args()
-    problem = check(json.loads(Path(args.pr).read_text()), load_records(args.agent_reviews))
+    pull = json.loads(Path(args.pr).read_text())
+    prerequisites = [json.loads(Path(path).read_text()) for path in args.prerequisites]
+    problem = check(pull, load_records(args.agent_reviews),
+                    carried(pr_repo(pull), (pull.get('head') or {}).get('ref') or '', prerequisites))
     print(problem or 'current agent review: no unresolved findings')
     return bool(problem)
 

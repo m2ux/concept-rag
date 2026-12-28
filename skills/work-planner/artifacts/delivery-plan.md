@@ -8,9 +8,9 @@ The available units, held units, blocked work and merge candidates for one board
 
 Compute available work from supplied board and delivery snapshots and provide [Plan Report](#plan-report) and [Dispatch Export](#dispatch-export) to the requester, or [Failure](#failure) if the operation fails.
 
-Command values follow [workspace](#workspace), [pull request records file](#pull-request-records), [issue link snapshot file](#issue-link-snapshot), [checkout](#project-checkout), [epic base names](#epic-base-names), [engineering worktree](#engineering-worktree), [lane index](#requested-lane), [dispatch export file](#dispatch-export-path).
+Command values follow [workspace](#workspace), [pull request records file](#pull-request-records), [issue link snapshot file](#issue-link-snapshot), [checkout](#project-checkout), [epic base names](#epic-base-names), [engineering worktree](#engineering-worktree), [review records file](#published-reviews), [lane index](#requested-lane), [dispatch export file](#dispatch-export-path).
 
-`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/deliver.py --items '[<board-items-file>](#board-items)' --prs '[<pull-request-records-file>](#pull-request-records)' --links '[<issue-link-snapshot-file>](#issue-link-snapshot)' --project '[<checkout>](#project-checkout)' --bases '[<epic-base-names>](#epic-base-names)' --engineering '[<engineering-worktree>](#engineering-worktree)' --lane [<lane-index>](#requested-lane) --dispatch-plan '[<dispatch-export-file>](#dispatch-export-path)'`
+`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/deliver.py --items '[<board-items-file>](#board-items)' --prs '[<pull-request-records-file>](#pull-request-records)' --links '[<issue-link-snapshot-file>](#issue-link-snapshot)' --project '[<checkout>](#project-checkout)' --bases '[<epic-base-names>](#epic-base-names)' --engineering '[<engineering-worktree>](#engineering-worktree)' --agent-reviews '[<review-records-file>](#published-reviews)' --lane [<lane-index>](#requested-lane) --dispatch-plan '[<dispatch-export-file>](#dispatch-export-path)'`
 
 - Include each supplied [Off-Board Issues](#off-board-issues) file with `--others`.
 
@@ -41,7 +41,7 @@ A hot-fix is a unit as its [Delivery Unit](hotfix.md#delivery-unit) states, with
 - An `invalid` line names a malformed task-table Lane cell or a joined unit with different Lane values. The unit is not offered and the run exits nonzero; the summary counts invalid units.
 - An `undeclared` line names a row whose linked work item or [File Inventory](work-item.md#file-inventory) is missing or unreadable, whose inventory is invalid, or whose inventory names a branch with no epic base in an epic with several bases. It also names an open hot-fix whose [target](hotfix-body.md#target) is absent or outside the project's [Branches](delivery-branches.md#branches). The unit is withheld and the run exits nonzero.
 - A `hold` line names a row a session holds and the record it links, or a hot-fix its [Delivery Unit](hotfix.md#delivery-unit) holds.
-- A `blocked` line names a free row whose dependencies are undelivered or whose joined task is unavailable.
+- A `blocked` line names a free row whose dependencies are undelivered, whose joined task is unavailable, whose epic a prerequisite holds under [Epic Start](epic.md#epic-start), or whose base lacks one of its [Prerequisite Heads](delivery-branches.md#prerequisite-heads).
 - An `output` line records each output read for a row naming another epic's row, as [Producer Outputs](delivery-branches.md#producer-outputs) states: the producer row, the delivery, the output commit, the consumer revision and commit, and whether it is available there, or why it is unverified.
 - An `unresolvable` line names a free row carrying a `Depends on` entry nothing can resolve, and the entry as written. The row waits on no delivery, so it is told apart from a blocked one, and a run meeting one exits nonzero.
 - An `unresolvable` line also names a unit whose epic's initiative branches are unread, as the initiative-branch rule above states: the unit is offered as no unit, and the run exits nonzero.
@@ -69,6 +69,10 @@ The current pull request records snapshot file. eg `prs.json`
 ### Issue-Link Snapshot
 
 The complete Development relation snapshot file. eg `links.json`
+
+### Published Reviews
+
+The JSON list of published agent review records linked from the open epic review pull requests, which decide whether a [handed-off](epic.md#epic-start) prerequisite lets an epic start. eg `reviews.json`
 
 ### Epic-Base Names
 

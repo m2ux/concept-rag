@@ -44,6 +44,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_deps](test_deps.py) | [deps](../scripts/deps.py) checks the task graph and proposes the rows that can share a pull request |
 | [test_development_link](test_development_link.py) | Development links added and removed by [development-link](../scripts/development-link.py), and read back from both ends |
 | [test_dispatch](test_dispatch.py) | Continuous dispatch from real delivery surveys and observed worker events |
+| [test_epic_start](test_epic_start.py) | [epic_start](../scripts/epic_start.py): an initiative declaring it starts each epic from its reviewed prerequisites, on a base carrying theirs, and any other initiative waits for the merge, as every script reads the one rule |
 | [test_format](test_format.py) | [format](../scripts/format.py) on standalone issues |
 | [test_hotfix](test_hotfix.py) | [hotfix](../scripts/hotfix.py): a hot-fix's identity, labels, target, board status, delivering pull requests, delivery unit state and agent review rule, each reached through the Kind interface the module supplies, which is all it exports |
 | [test_initiative_branch](test_initiative_branch.py) | [initiative_branch](../scripts/initiative_branch.py): one merge target for an epic base, which every script reading it agrees on, declared or not |
@@ -95,21 +96,22 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 
 | Script | Exercised by |
 | --- | --- |
-| [agent_review](../scripts/agent_review.py) | [test_agent_review](test_agent_review.py) |
+| [agent_review](../scripts/agent_review.py) | [test_agent_review](test_agent_review.py), [test_epic_start](test_epic_start.py) |
 | [align](../scripts/align.py) | [test_align](test_align.py) |
-| [board](../scripts/board.py) | [test_board](test_board.py), [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_initiative_branch](test_initiative_branch.py), [test_progress](test_progress.py), [test_shared](test_shared.py) |
-| [board-queue](../scripts/board-queue.py) | [test_advance_decisions](test_advance_decisions.py), [test_board_queue](test_board_queue.py), [test_shared](test_shared.py) |
+| [board](../scripts/board.py) | [test_board](test_board.py), [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_progress](test_progress.py), [test_shared](test_shared.py) |
+| [board-queue](../scripts/board-queue.py) | [test_advance_decisions](test_advance_decisions.py), [test_board_queue](test_board_queue.py), [test_epic_start](test_epic_start.py), [test_shared](test_shared.py) |
 | [body_text](../scripts/body_text.py) | [test_shared](test_shared.py) |
 | [closure](../scripts/closure.py) | [test_closure](test_closure.py), [test_command_contracts](test_command_contracts.py) |
 | [closure-sweep](../scripts/closure-sweep.py) | [test_closure_sweep](test_closure_sweep.py) |
-| [deliver](../scripts/deliver.py) | [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_initiative_branch](test_initiative_branch.py), [test_shared](test_shared.py) |
+| [deliver](../scripts/deliver.py) | [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_shared](test_shared.py) |
 | [delivery-branches](../scripts/delivery-branches.py) | [test_task_worktree](test_task_worktree.py) |
 | [deps](../scripts/deps.py) | [test_deps](test_deps.py) |
 | [development](../scripts/development.py) | [test_link_capture](test_link_capture.py) |
 | [development-link](../scripts/development-link.py) | [test_development_link](test_development_link.py) |
 | [dispatch](../scripts/dispatch.py) | [test_dispatch](test_dispatch.py) |
 | [epic](../scripts/epic.py) | [test_kinds](test_kinds.py) |
-| [format](../scripts/format.py) | [test_format](test_format.py), [test_sync](test_sync.py) |
+| [epic_start](../scripts/epic_start.py) | [test_epic_start](test_epic_start.py) |
+| [format](../scripts/format.py) | [test_epic_start](test_epic_start.py), [test_format](test_format.py), [test_sync](test_sync.py) |
 | [hotfix](../scripts/hotfix.py) | [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py) |
 | [initiative](../scripts/initiative.py) | [test_kinds](test_kinds.py) |
 | [initiative_branch](../scripts/initiative_branch.py) | [test_format](test_format.py), [test_initiative_branch](test_initiative_branch.py) |
@@ -124,7 +126,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [priority](../scripts/priority.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_hotfix](test_hotfix.py), [test_priority](test_priority.py), [test_progress](test_progress.py) |
 | [progress](../scripts/progress.py) | [test_progress](test_progress.py), [test_shared](test_shared.py) |
 | [pull_request_body](../scripts/pull_request_body.py) | [test_pull_request_body](test_pull_request_body.py) |
-| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_initiative_branch](test_initiative_branch.py), [test_review_scope](test_review_scope.py) |
+| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_review_scope](test_review_scope.py) |
 | [renumber](../scripts/renumber.py) | [test_renumber](test_renumber.py), [test_shared](test_shared.py) |
 | [revision-check](../scripts/revision-check.py) | [test_revision_check](test_revision_check.py) |
 | [statuses](../scripts/statuses.py) | [test_board](test_board.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
@@ -162,8 +164,9 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [plan-mode](../modes/plan-mode.md) | [test_plan_mode](test_plan_mode.py), [test_plan_publication](test_plan_publication.py) |
 | [propose-mode](../modes/propose-mode.md) | [test_plan_mode](test_plan_mode.py) |
 | [align-mode](../modes/align-mode.md) | [test_modes](test_modes.py) |
-| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_modes](test_modes.py) |
-| [deliver-mode](../modes/deliver-mode.md) | [test_modes](test_modes.py) |
+| [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py), [test_modes](test_modes.py) |
+| [hoist-mode](../modes/hoist-mode.md) | [test_plan_mode](test_plan_mode.py) |
+| [deliver-mode](../modes/deliver-mode.md) | [test_merge_outcomes](test_merge_outcomes.py), [test_modes](test_modes.py) |
 | [issue](../artifacts/issue.md) | [test_modes](test_modes.py) |
 | [issue-delivery](../protocols/issue-delivery.md) | [test_modes](test_modes.py) |
 | [task-merge](../protocols/task-merge.md) | [test_modes](test_modes.py) |

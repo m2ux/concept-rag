@@ -147,7 +147,7 @@ Provide verified [Development Relation](#development-relation) and refreshed [Is
 
 ### Fetch All Delivery Pull Requests
 
-The pull request collection covering every supplied board repository and every pull request the board's issues link.
+The pull request collection covering every supplied board repository and every pull request the supplied issues link.
 
 #### 1. Create Fresh Pull Collection
 
@@ -179,7 +179,7 @@ Command values follow [owner](#repository).
 
 #### 4. Fetch Plan-Linked Pull Requests
 
-[Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that destination and the board issue entries in [Issue Records](#issue-records).
+[Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that destination and every issue the caller supplied, as [Issue Records](#issue-records).
 
 #### 5. Report Incomplete Fetch
 
@@ -443,7 +443,11 @@ Command values follow [pull request number](#identity), [owner](#repository).
 
 ### State
 
-A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, and current [agent review evidence](agent-review.md#review-record) on it passes. An [initiative review](#initiative-review) is draft from its opening until current agent review evidence on it passes. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after.
+A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, current [agent review evidence](agent-review.md#review-record) on it passes, none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its current [merge target](delivery-branches.md#merge-target). An [initiative review](#initiative-review) is draft from its opening until current agent review evidence on it passes. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after. An epic In Review whose review has [Awaited Reviews](#awaited-reviews) keeps it draft.
+
+### Awaited Reviews
+
+The open epic review pull requests an epic review merges after: those of each unmerged epic this one is built on, directly or through another, as [Epic Start](epic.md#epic-start) admitted it. They count in any repository and for any long-lived branch, whether or not this epic's base [carries](delivery-branches.md#carried-bases) theirs. `board.Board.awaited_reviews` implements it.
 
 ### Scope
 
@@ -519,7 +523,7 @@ Complete pull request REST responses stored as JSON lines, from one or more repo
 
 ### Issue-Link Snapshot
 
-The complete saved Development snapshot, with one entry per pull request and every linked issue’s repository and number, or an empty array. eg `[{"repo": "owner/repo", "number": 950, "closingIssuesReferences": [{"repo": "owner/repo", "number": 637}]}]`
+The complete saved Development snapshot, with one entry per pull request: every linked issue’s repository and number, or an empty array, and the pull request's last commit with the state its checks roll up to, null where it has none. eg `[{"repo": "owner/repo", "number": 950, "closingIssuesReferences": [{"repo": "owner/repo", "number": 637}], "checks": {"head": "<sha>", "state": "SUCCESS"}}]`
 
 ### Link-Snapshot Path
 
