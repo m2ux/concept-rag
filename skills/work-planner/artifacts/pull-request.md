@@ -147,7 +147,7 @@ Provide verified [Development Relation](#development-relation) and refreshed [Is
 
 ### Fetch All Delivery Pull Requests
 
-The pull request collection covering every supplied board repository and every pull request the board's issues link.
+The pull request collection covering every supplied board repository and every pull request the supplied issues link.
 
 #### 1. Create Fresh Pull Collection
 
@@ -179,7 +179,7 @@ Command values follow [owner](#repository).
 
 #### 4. Fetch Plan-Linked Pull Requests
 
-[Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that destination and the board issue entries in [Issue Records](#issue-records).
+[Fetch Linked Pull Requests](#fetch-linked-pull-requests) with that destination and every issue the caller supplied, as [Issue Records](#issue-records).
 
 #### 5. Report Incomplete Fetch
 

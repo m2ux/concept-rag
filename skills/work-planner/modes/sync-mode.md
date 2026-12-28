@@ -224,7 +224,7 @@ Retain the [Copied Board](../artifacts/board.md#copied-board) after the selected
 - Read the issues, the board and its delivery records.
 - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for the [Saved Identities](../artifacts/board-delivery.md#saved-identities).
 - [Read Board State](../artifacts/board.md#read-board-state) for the selected board.
-- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its repositories and those holding an epic its initiatives' rows name, and its items.
+- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its repositories and items, and the issue of each epic its initiatives' rows name that is no item.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) for those records.
 - Fetch the published agent review records linked from each open epic integration pull request, retaining absent or unreadable evidence as a handoff blocker.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration).
