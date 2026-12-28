@@ -23,7 +23,7 @@ A task row's id says where its work stands: a link to a pull request or a commit
 or delivered, a link to a planning folder is work a session holds, and anything else is free. A row
 is available when its epic admits units, as Work Units in artifacts/delivery-plan.md states, the
 prerequisite epics its initiative row names let it start, as Epic Start in artifacts/epic.md states
-and board.Board.prerequisite_met reads it, each base it changes holds the bases it carries, its Done
+and board.Board.prerequisite_met reads it, each base it changes holds its Prerequisite Heads, its Done
 cell carries no tick, its id is free, and every entry in its own Depends on cell is delivered. A row waits for what it names and for
 nothing a sibling row names, so the rows of one epic start in the order that epic's own graph sets,
 whatever its siblings wait on. An entry naming another epic's row is delivered when that row is and
@@ -51,8 +51,8 @@ initiative_branch.declared_for reads it, which is offered as no unit; an undecla
 with a missing or unreadable work item or an invalid inventory, or, in an epic of several bases,
 a file naming no long-lived branch with an epic base,
 naming why; a hold line for each reserved row; a blocked line for a free row whose dependencies are
-not delivered, whose joined task is unavailable, whose epic a prerequisite holds or whose base lacks a base
-it carries; an output line for each producer output a row naming another epic's row was read for, naming the output, the consumer commit and whether it is
+not delivered, whose joined task is unavailable, whose epic a prerequisite holds or whose base lacks one
+of its Prerequisite Heads; an output line for each producer output a row naming another epic's row was read for, naming the output, the consumer commit and whether it is
 available there; a merge line for an open pull request, never a draft, that targets the epic base
 when its test plan has passed, or for an open pull request titled with the tag of an open issue of a
 delivery-unit kind that delivers that issue, as the kind's delivering_pulls reads it, when its test
@@ -83,8 +83,9 @@ repository finds its target declared, and does not fail the run.
 
 --progress and --review name the issues a dispatch settles: the In Progress a held row and its epic
 take, and the In Review a completed epic with current published agent review evidence takes, with a
-draft line naming each unmerged epic that epic is built on. An epic whose initiative is unread, as initiative_branch.declared_for reads it from the board items, --others and
---prs, blocks the handoff naming its initiative. --prs
+draft line naming the Awaited Reviews of its own. An epic whose initiative is unread, as
+initiative_branch.declared_for reads it from the board items, --others and --prs, or one built on an epic
+the run was not given, blocks the handoff naming its initiative. --prs
 and --agent-reviews supply the current integration revisions and their review records. The calls are
 rendered by statuses.py within the DISPATCH jurisdiction, which refuses any other Status and a
 removal; every jurisdiction refuses a task set In Review.
@@ -504,7 +505,9 @@ def uncarried(board: Board, key: Key, bases: list[str], project: str) -> str:
     for base in bases:
         for review in reviews:
             for ref, sha in carried(key[0], base, [review]).items():
-                if git(project, 'merge-base', '--is-ancestor', sha or '', f'{REMOTE}/{base}').returncode:
+                merge = review.get('merge_commit_sha') if review.get('merged_at') else None
+                if all(git(project, 'merge-base', '--is-ancestor', commit or '', f'{REMOTE}/{base}').returncode
+                       for commit in (sha, merge)):
                     return f'{base} lacks its prerequisite base {ref} at {(sha or "no commit")[:12]}'
     return ''
 

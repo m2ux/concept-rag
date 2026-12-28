@@ -179,7 +179,7 @@ The optional `Branch:` lines of the Overview, one for each [initiative branch](d
 
 The optional ``Epic start: `reviewed` `` line of the Overview, by which the initiative's epics start from a reviewed prerequisite, as [Epic Start](epic.md#epic-start) states.
 
-- The initiative of the epic that starts carries it. Its prerequisites' initiatives decide nothing for that epic.
+- The initiative of the epic that starts carries it. The declaration of a prerequisite's initiative decides nothing for that epic.
 - An initiative whose epics wait for each prerequisite to merge carries no such line: the template's line is deleted.
 - The label is read capitalised as declared, plain, indented, bulleted or bold: a line opening with `Epic start:` in another form or naming another value is a fault, as is a second line.
 - `epic_start.starts_reviewed` reads the line, and `epic_start.faults` its faults, which `format.py` reports for an initiative.

@@ -459,7 +459,7 @@ The unmerged prerequisite bases an epic base holds: those of its epic's [Awaited
 
 ### Prerequisite Heads
 
-The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets a handed-off prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases), and the head each merged prerequisite's base for the same long-lived branch in the same repository was merged at. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them.
+The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets a handed-off prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases), and, for each merged prerequisite's base for the same long-lived branch in the same repository, the head it was merged at or the commit its merge made, which a squash leaves alone. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them.
 
 ### Initiative Branches
 

@@ -277,6 +277,23 @@ class CarriedBases(Chain):
         self.point('i07/e01/main', changed)
         self.assertIn('  unit I07:E01:W01', self.survey())
 
+    def test_a_squash_merged_prerequisite_is_held_by_the_commit_its_merge_made(self):
+        """A squash leaves the prerequisite's head out of every later base."""
+        squashed = self.commit(self.main, 'squashed')
+        self.deliver_e00()
+        self.pulls['e00']['merge_commit_sha'] = squashed
+        self.point('main', squashed)
+        self.point('i07/e01/main', self.main)
+        self.assertIn('lacks its prerequisite base', self.survey())
+        self.point('i07/e01/main', squashed)
+        self.assertIn('  unit I07:E01:W01', self.survey())
+
+    def test_an_open_review_is_not_held_by_its_trial_merge(self):
+        """GitHub gives an open pull request a merge_commit_sha too, the trial merge of its head."""
+        self.pulls['e00']['merge_commit_sha'] = self.main
+        self.point('i07/e01/main', self.main)
+        self.assertIn('lacks its prerequisite base', self.survey())
+
     def test_without_the_declaration_no_merged_head_is_asked_for(self):
         self.declaration = ''
         self.deliver_e00()
@@ -348,9 +365,25 @@ class OtherInitiative(Chain):
         self.declaration = f'{EARLY}\n\nBranch: `i07/main`'
         self.assert_start(False)
 
+    def test_a_prerequisite_merged_into_its_own_initiative_branch_asks_nothing_of_the_base(self):
+        """Its work reaches main with its initiative's review, so E01's base cannot hold its head."""
+        self.other('Branch: `i08/main`')
+        self.pulls['e00']['base']['ref'] = 'i08/main'
+        self.deliver_e00()
+        self.point('i07/e01/main', self.main)
+        self.assertIn('  unit I07:E01:W01', self.survey())
+
+    def test_the_survey_names_a_record_missing_further_down_the_chain(self):
+        """E00 is built on an epic the run was not given, as one closed and off the board."""
+        rows = initiative_body((f"[E00]({url('issues', 2)})", f"[#9]({url('issues', 9)})"))
+        self.others[0]['body'] = f'## Overview\n\n{EARLY}\n\n{rows}'
+        survey = self.survey()
+        self.assertIn('#2: prerequisite epic #9 is not given', survey)
+        self.assertNotIn('neither completed nor handed off', survey)
+
     def test_the_survey_names_an_initiative_it_was_not_given(self):
         self.others = []
-        self.assertIn('#2: its initiative is not given', self.survey())
+        self.assertIn('#2: the initiative of prerequisite epic #2 is not given', self.survey())
 
     def sync(self, *others: int):
         """The sync board run over I07, given each named issue with --others."""
@@ -363,8 +396,8 @@ class OtherInitiative(Chain):
 
     def test_the_sync_board_names_each_missing_record_and_keeps_the_status(self):
         self.hand_off_e01()
-        for others, missing in (((), 'its prerequisite epic #2 is not given'),
-                                ((2,), 'the initiative of its prerequisite epic #2 is not given')):
+        for others, missing in (((), 'prerequisite epic #2 is not given'),
+                                ((2,), 'the initiative of prerequisite epic #2 is not given')):
             with self.subTest(others=others):
                 done = self.sync(*others)
                 self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
@@ -374,7 +407,7 @@ class OtherInitiative(Chain):
         self.assertNotIn('not given', done.stdout + done.stderr)
         self.assertNotIn('handoff blocked', done.stdout + done.stderr)
         self.pulls.pop('e00')
-        self.assertIn('#3: no review pull request of its prerequisite epic #2 is given', self.sync(2, 5).stdout)
+        self.assertIn('#3: no review pull request of prerequisite epic #2 is given', self.sync(2, 5).stdout)
 
 
 class ReviewCurrency(Chain):
@@ -454,7 +487,7 @@ class DraftHold(Chain):
     def test_a_handoff_names_the_prerequisite_review_it_was_not_given(self):
         self.hand_off_e01()
         self.pulls.pop('e00')
-        self.assertIn('no review pull request of its prerequisite epic o/r#2 is given; handoff blocked',
+        self.assertIn('no review pull request of prerequisite epic o/r#2 is given; handoff blocked',
                       self.place('--review', '3').stderr)
 
     def test_an_epic_with_every_prerequisite_merged_waits_for_none(self):

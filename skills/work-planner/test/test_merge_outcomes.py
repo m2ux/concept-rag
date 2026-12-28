@@ -245,6 +245,7 @@ class MergeOutcomes(unittest.TestCase):
         order = 'an epic after every one it is built on'
         survey = section((ROOT / 'modes' / 'deliver-mode.md').read_text(), '3. Survey')
         self.assertIn(order, survey)
+        self.assertIn('- For each authorized epic [handed off](../artifacts/board-queue.md#epic-handoff) ', survey)
         self.assertLess(survey.index('[Epic Integration]'), survey.index('[Check Epic Prerequisites]'))
         self.assertIn(order, section((ROOT / 'modes' / 'sync-mode.md').read_text(), '10. Close'))
 

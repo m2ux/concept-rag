@@ -458,18 +458,26 @@ class Board:
         """The open reviews this epic's own waits for, as Awaited Reviews in artifacts/pull-request.md states."""
         return [p for p in self.prerequisite_reviews(key) if p['state'] == 'open']
 
-    def evidence_gap(self, key: Key) -> str | None:
-        """The first record of an unmerged epic this one is built on that the run was not given, or None."""
-        for epic in sorted(self.early_prerequisites(key)):
+    def record_gap(self, epics: set[Key]) -> str | None:
+        """The first of epics whose issue or initiative the run was not given, or None."""
+        for epic in sorted(epics):
             issue, named = self.issues.get(epic), label(epic, self.home)
             if issue is None:
-                return f'its prerequisite epic {named} is not given'
-            if not is_epic(issue):
-                continue
-            if tags(issue['title'])[0] not in self.outputs.branches:
-                return f'the initiative of its prerequisite epic {named} is not given'
-            if not integrations(issue, list(self.pulls.values()), self.declared(issue) or {}):
-                return f'no review pull request of its prerequisite epic {named} is given'
+                return f'prerequisite epic {named} is not given'
+            if is_epic(issue) and tags(issue['title'])[0] not in self.outputs.branches:
+                return f'the initiative of prerequisite epic {named} is not given'
+        return None
+
+    def evidence_gap(self, key: Key) -> str | None:
+        """The first record of an unmerged epic this one is built on that the run was not given, its review
+        pull request included, or None."""
+        early = self.early_prerequisites(key)
+        if gap := self.record_gap(early):
+            return gap
+        for epic in sorted(early):
+            issue = self.issues[epic]
+            if is_epic(issue) and not integrations(issue, list(self.pulls.values()), self.declared(issue) or {}):
+                return f'no review pull request of prerequisite epic {label(epic, self.home)} is given'
         return None
 
     def declared(self, epic: dict) -> dict[str, str] | None:
@@ -506,13 +514,13 @@ class Board:
         table = self.issues.get(home)
         if answer is not Resolution.UNMET or not table or not is_initiative(table) or not starts_reviewed(table):
             return answer
-        shared = self.shares_target(key, home) if is_epic(self.issues[key]) else False
-        if shared is None:
-            self.unresolved.append(f'{why}: {UNRESOLVABLE} {label(key, self.home)}: its initiative is not given')
-            return Resolution.UNRESOLVABLE
-        if not shared:
+        if not is_epic(self.issues[key]) or self.shares_target(key, home) is False:
             return answer
-        return Resolution.MET if all(map(self.handed_off, {key, *self.early_prerequisites(key)})) else answer
+        built_on = {key, *self.early_prerequisites(key)}
+        if gap := self.record_gap(built_on):
+            self.unresolved.append(f'{why}: {UNRESOLVABLE} {label(key, self.home)}: {gap}')
+            return Resolution.UNRESOLVABLE
+        return Resolution.MET if all(map(self.handed_off, built_on)) else answer
 
     def prerequisite_wait(self, key: Key) -> str:
         """What an epic held by its prerequisites waits for: each it would be built on that is not handed
