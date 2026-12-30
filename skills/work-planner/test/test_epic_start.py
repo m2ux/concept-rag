@@ -741,6 +741,10 @@ class FindingHold(TaskStart):
         self.records = {'current': self.finding('e00', 'fixed'), 'other': {**self.finding('e00'), 'head': 'c' * 40}}
         self.assert_offered('E01:W01', 'E01:W02')
 
+    def test_a_record_with_no_list_of_findings_holds_it(self):
+        self.records = {'e00': {**self.record('e00'), 'findings': None}}
+        self.assert_offered('E01:W02')
+
     def test_a_last_record_that_cannot_be_read_holds_it(self):
         unread = {'pull_request': self.pulls['e00']['html_url']}
         for records, offered in (({'unread': unread}, ('E01:W02',)),
@@ -749,6 +753,8 @@ class FindingHold(TaskStart):
             with self.subTest(records=list(records)):
                 self.records = records
                 self.assert_offered(*offered)
+        self.pulls['e00'] = self.review('e00', self.commit(self.e00, 'fix'))
+        self.assert_offered('E01:W01', 'E01:W02')
 
     def test_it_holds_nothing_under_the_other_starts(self):
         self.records = {'e00': self.finding('e00')}

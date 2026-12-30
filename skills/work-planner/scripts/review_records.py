@@ -120,13 +120,15 @@ def check(pr, records, prerequisites=None):
 
 def open_finding(pr, records):
     """Whether the last record naming the pull request's head, or, while none does, its last record, holds a
-    finding not fixed, so a push leaves one open until a later record fixes it. A record that could not be read
-    names no head and may name this one, and a record with no list of findings counts as holding an open one. A
-    pull request with no record holds none."""
+    finding not fixed, so a push leaves one open until a later record fixes it. A last record that could not be
+    read, which names no head, counts as holding one, as does a record with no list of findings. A pull request
+    with no record holds none."""
     matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
     if not matching:
         return False
-    current = [r for r in matching if not r.get('head') or r['head'] == (pr.get('head') or {}).get('sha')]
+    if not matching[-1].get('head'):
+        return True
+    current = [r for r in matching if r.get('head') == (pr.get('head') or {}).get('sha')]
     findings = (current or matching)[-1].get('findings')
     return not isinstance(findings, list) or any(
         not isinstance(finding, dict) or finding.get('disposition') != 'fixed' for finding in findings)

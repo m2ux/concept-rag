@@ -71,7 +71,7 @@ One freshly fetched complete REST pull request JSON record, at its supplied loca
 
 ### Published Reviews
 
-The JSON list of published review records fetched from the linked planning record, at its supplied local path. Each pull request's records keep their published order, oldest first. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
+The JSON list of published review records fetched from the linked planning record, at its supplied local path. Each pull request's records keep their published order, oldest first, whatever order its body links them in. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
 
 ### Review Eligibility
 
