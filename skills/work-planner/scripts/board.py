@@ -577,7 +577,8 @@ class Board:
         admit, else their completion."""
         if any(is_initiative(issue) and start(issue) == MERGED and self.lists(parent, key)
                for parent, issue in self.issues.items()):
-            unmet = 'with a task not merged into its base, no review pull request, or an agent review that holds an open finding or cannot be read'
+            unmet = ('closed as not planned, or with a task not merged into its base, no review pull request, or an '
+                     'agent review that holds an open finding or cannot be read')
             waits = [epic for epic in self.prerequisites(key, whole=True) if not issue_done(self.issues[epic])
                      and self.whole_epic_merged(epic, label(key, self.home)) is not Resolution.MET]
         else:
@@ -681,7 +682,8 @@ class Board:
                         answer = self.outputs_available(key, task[1], home, text, why)
                     if (answer is Resolution.MET and (review := self.finding_holds(key))
                             and key in self.prerequisites(home)):
-                        self.outputs.lines.append(f'{why}: {text} held: the agent review of {review} has an open finding or cannot be read')
+                        self.outputs.lines.append(f'{why}: {text} held: the agent review of {review} has an open '
+                                                  'finding or cannot be read')
                         answer = Resolution.UNMET
                 else:
                     answer = self.prerequisite_met(key, home, why)

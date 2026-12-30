@@ -5,7 +5,8 @@ finding passes only once fixed, with its evidence linked. On a pull request whos
 of a delivery-unit kind kinds.py registers, the kind's review rule decides which record fields hold a
 record current. A record on an epic review whose base carries unmerged prerequisite bases, as carried reads
 them, also names each of those bases with its head. Either rule reads the head and base SHAs and the base
-branch only once validated, so a pull request lacking any of them has no current record.
+branch only once validated, so a pull request lacking any of them has no current record. open_finding reads
+whether a pull request's records leave a finding open, whichever head they name.
 """
 import json
 import re
@@ -71,7 +72,8 @@ def review(pr, tips):
 
 def check(pr, records, prerequisites=None):
     """Return a finding unless one complete, published review matches both current tips and names, in its
-    prerequisites field, exactly the unmerged prerequisite bases given with their current heads."""
+    prerequisites field, exactly the unmerged prerequisite bases given with their current heads, and the pull
+    request's last record could be read."""
     identity = pr.get('html_url')
     if not web_url(identity) or not all(isinstance(pr.get(k), dict) for k in ('head', 'base')):
         return 'full REST pull request metadata required'

@@ -632,8 +632,9 @@ class MergedWholeEpic(TaskStart):
 
     def test_it_holds_the_epic_until_every_task_is_merged(self):
         self.assert_start(False)
-        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with a task not merged into its base, no review '
-                      'pull request, or an agent review that holds an open finding or cannot be read', self.survey())
+        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 closed as not planned, or with a task not merged '
+                      'into its base, no review pull request, or an agent review that holds an open '
+                      'finding or cannot be read', self.survey())
         self.deliver_tasks()
         self.assert_start(True)
 
@@ -669,7 +670,7 @@ class MergedWholeEpic(TaskStart):
     def test_the_wait_leaves_out_an_epic_a_task_alone_names(self):
         self.epics['e02'] = self.tasked(4, 'E02', ('W01', None, ''))
         self.epics['e01'] = self.tasked(3, 'E01', ('W01', None, ''), ('W02', None, self.named('E02', 4)))
-        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with', self.survey())
+        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 closed as not planned, or with', self.survey())
 
     def test_an_open_finding_holds_it(self):
         self.deliver_tasks()
