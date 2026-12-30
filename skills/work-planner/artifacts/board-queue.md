@@ -91,7 +91,7 @@ The complete supplied pull-request issue-link snapshot at its local JSON path. e
 
 ### Published Reviews
 
-The JSON list of published agent-review records linked from each open hot-fix delivering pull request and epic review pull request, at its local file path. eg `reviews.json`
+The JSON list of published agent-review records linked from each open hot-fix delivering pull request and epic review pull request, listed as [Published Reviews](agent-review.md#published-reviews) states, at its local file path. eg `reviews.json`
 
 ### Board Fields
 
@@ -132,7 +132,7 @@ An open epic whose acceptance criteria are all ticked is handed off. [Item Statu
 
 ### Task Eligibility
 
-A task is Ready only when it can start, as [Task Start](epic.md#task-start) states. The queue reads no checkout, so an output in the consumer's own repository stays unverified here, and the delivery survey, which reads one, is where such a row is found available. The queue contains no task issue changes; task status comes from the supplied delivery state.
+A task is Ready only when it can start, as [Task Start](epic.md#task-start) states. The queue reads no checkout, so an output in the consumer's own repository and the base's [Prerequisite Heads](delivery-branches.md#prerequisite-heads) stay unverified here, and the delivery survey, which reads one, is where such a row is found available. The queue contains no task issue changes; task status comes from the supplied delivery state.
 
 ### Unresolvable Dependencies
 

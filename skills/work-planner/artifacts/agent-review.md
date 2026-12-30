@@ -31,7 +31,7 @@ A review record for the exact integration revision.
 
 #### 3. Write Revision Review Record
 
-Write a JSON list containing the [Review Record](#review-record), with the full reviewed head and target SHAs, the `base_ref` a hot-fix's record carries under its [Review Rule](hotfix.md#review-rule), the `prerequisites` an epic review with [Carried Bases](delivery-branches.md#carried-bases) names, the scope actually inspected, findings and validation results. An empty findings list states that the review found no in-scope defect.
+Write a JSON list containing the [Review Record](#review-record), after each earlier one of the same pull request, with the full reviewed head and target SHAs, the `base_ref` a hot-fix's record carries under its [Review Rule](hotfix.md#review-rule), the `prerequisites` an epic review with [Carried Bases](delivery-branches.md#carried-bases) names, the scope actually inspected, findings and validation results. An empty findings list states that the review found no in-scope defect.
 
 #### 4. Provide Review Evidence
 
@@ -53,13 +53,13 @@ Command values follow [workspace](#workspace), [pull request json file](#pull-re
 
 ### Review Record
 
-Each record contains `pull_request` (the full GitHub URL), `head` and `base` (full commit SHAs), `url` (the published HTTPS record URL), `reviewer`, `reviewed_at`, `scope`, `criteria`, `validation` and `findings`. `reviewed_at` is the UTC time the review finished, to the second, eg `2026-12-28T10:00:00Z`. The scope describes the full integration diff, or after a round of fixes the change since the previously reviewed head and the findings it fixed, with the inspected callers and each excluded observation with its scope evidence and arising issue link; criteria and validation describe the evidence inspected and its results. The pull request body links the published record.
+Each record contains `pull_request` (the full GitHub URL), `head` and `base` (full commit SHAs), `url` (the published HTTPS record URL), `reviewer`, `reviewed_at`, `scope`, `criteria`, `validation` and `findings`. The scope describes the full integration diff, or after a round of fixes the change since the previously reviewed head and the findings it fixed, with the inspected callers and each excluded observation with its scope evidence and arising issue link; criteria and validation describe the evidence inspected and its results. The pull request body links the published record.
 
 Each finding contains `description`, `severity` (`blocking` or `nonblocking`) and `disposition` (`open` or `fixed`). A fixed finding has an HTTPS `evidence` link, and an open one blocks handoff. A record is current while it names the pull request's head and base SHAs. An epic review's record also holds `prerequisites`, each of its [Carried Bases](delivery-branches.md#carried-bases) mapped to the full head SHA its base holds, eg `{"i07/e00/main": "<sha>"}`, and is current while those are exactly its carried bases and their heads. A record on a hot-fix's delivering pull request is current as the hot-fix [Review Rule](hotfix.md#review-rule) states. The last record for the same revision is authoritative.
 
 ### Open Finding
 
-A finding that is not `fixed` in the latest record, by `reviewed_at`, published for a pull request. It stays open whatever head the pull request moves to, until a later record holds it fixed. A pull request with no record has none. A record whose `reviewed_at` has another form leaves the latest unknown, and counts as one until its time is corrected. `review_records.open_finding` implements it.
+A finding that is not `fixed` in the last record published for a pull request. It stays open whatever head the pull request moves to, until a later record holds it fixed. A pull request with no record has none. A record that cannot be read counts as one. `review_records.open_finding` implements it.
 
 ### Review Inputs
 
@@ -71,7 +71,7 @@ One freshly fetched complete REST pull request JSON record, at its supplied loca
 
 ### Published Reviews
 
-The JSON list of published review records fetched from the linked planning record, at its supplied local path.
+The JSON list of published review records fetched from the linked planning record, at its supplied local path. Each pull request's records keep their published order, oldest first. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
 
 ### Review Eligibility
 

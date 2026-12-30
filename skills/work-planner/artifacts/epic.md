@@ -88,7 +88,7 @@ A free task can start once its epic is Ready or In Progress, no prerequisite hol
 - A row of another epic is met once it is delivered, as by its merge into that epic's base, and each output it delivered is available as [Producer Outputs](delivery-branches.md#producer-outputs) states.
   - Under a `merged` [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration), the task's own epic base takes the other epic's as one of its [Carried Bases](delivery-branches.md#carried-bases), whether or not that epic has been reviewed. The task starts once its base holds the output.
   - Otherwise that base takes the output from its [merge target](delivery-branches.md#merge-target) once the other epic has merged there, or from a prerequisite [Epic Start](#epic-start) admitted.
-  - While an agent review of a carried epic holds an [open finding](agent-review.md#open-finding), or its linked record cannot be read, no further task naming a row of that epic starts. One already under way finishes, and takes the fix when its base does.
+  - While an agent review of a carried epic holds an [open finding](agent-review.md#open-finding), no further task naming a row of that epic starts. One already under way finishes, and takes the fix when its base does.
 - An issue is met once it is closed as completed.
 
 A row waits for nothing its siblings wait on. `board.Board.met` implements the rule.

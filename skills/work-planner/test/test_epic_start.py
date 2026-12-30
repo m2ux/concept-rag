@@ -633,7 +633,7 @@ class MergedWholeEpic(TaskStart):
     def test_it_holds_the_epic_until_every_task_is_merged(self):
         self.assert_start(False)
         self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with a task not merged into its base, no review '
-                      'pull request or an open agent review finding', self.survey())
+                      'pull request, or an agent review that holds an open finding or cannot be read', self.survey())
         self.deliver_tasks()
         self.assert_start(True)
 
@@ -659,6 +659,12 @@ class MergedWholeEpic(TaskStart):
         self.deliver_tasks()
         del self.pulls['e00']
         self.assert_start(False)
+
+    def test_a_merged_review_starts_it_while_its_issue_is_open(self):
+        self.deliver_tasks()
+        self.deliver_e00()
+        self.epics['e00']['state'] = 'open'
+        self.assert_start(True)
 
     def test_the_wait_leaves_out_an_epic_a_task_alone_names(self):
         self.epics['e02'] = self.tasked(4, 'E02', ('W01', None, ''))
@@ -712,7 +718,7 @@ class FindingHold(TaskStart):
     def test_it_holds_the_task_and_names_the_review(self):
         self.records = {'e00': self.finding('e00')}
         survey = self.assert_offered('E01:W02')
-        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding', survey)
+        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding or cannot be read', survey)
 
     def test_a_push_alone_does_not_lift_it(self):
         self.records = {'e00': self.finding('e00')}
@@ -723,16 +729,17 @@ class FindingHold(TaskStart):
         self.records = {'first': self.finding('e00'), 'e00': self.finding('e00', 'fixed')}
         self.assert_offered('E01:W01', 'E01:W02')
 
-    def test_the_latest_record_decides_whatever_order_the_records_stand_in(self):
-        fixed = {**self.finding('e00', 'fixed'), 'reviewed_at': '2026-12-28T11:00:00Z'}
-        self.records = {'later': fixed, 'earlier': {**self.finding('e00'), 'head': 'c' * 40}}
-        self.assert_offered('E01:W01', 'E01:W02')
+    def test_the_last_record_decides_whatever_times_the_records_carry(self):
+        early, late = {'reviewed_at': '2026-12-28'}, {'reviewed_at': '2026-12-28T11:00:00Z'}
+        for first, last, offered in (('open', 'fixed', ('E01:W01', 'E01:W02')), ('fixed', 'open', ('E01:W02',))):
+            with self.subTest(last=last):
+                self.records = {'first': {**self.finding('e00', first), **late},
+                                'last': {**self.finding('e00', last), **early}}
+                self.assert_offered(*offered)
 
-    def test_a_record_in_another_time_form_holds_it_until_corrected(self):
-        for when in ('2026-12-28', '2026-12-28T10:00:00+00:00', ''):
-            with self.subTest(when=when):
-                self.records = {'e00': {**self.record('e00'), 'reviewed_at': when}}
-                self.assert_offered('E01:W02')
+    def test_a_record_that_cannot_be_read_holds_it(self):
+        self.records = {'e00': {'pull_request': self.pulls['e00']['html_url']}}
+        self.assert_offered('E01:W02')
 
     def test_it_holds_nothing_under_the_other_starts(self):
         self.records = {'e00': self.finding('e00')}

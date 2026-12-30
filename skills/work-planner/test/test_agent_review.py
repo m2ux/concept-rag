@@ -169,10 +169,6 @@ class AgentReview(unittest.TestCase):
         self.pr['body'] = ''
         self.assertIn('not linked', check(self.pr, [self.record]))
 
-    def test_a_review_time_in_another_form_blocks(self):
-        for when in ('2026-12-28', '2026-12-28T10:00:00+00:00', '2026-12-28 10:00:00 UTC'):
-            self.assertIn('reviewed_at', check(self.pr, [{**self.record, 'reviewed_at': when}]), when)
-
     def test_latest_same_revision_record_is_authoritative(self):
         blocked = {**self.record, 'findings': [{'description': 'Regression', 'severity': 'blocking', 'disposition': 'open'}]}
         self.assertIn('unresolved', check(self.pr, [self.record, blocked]))

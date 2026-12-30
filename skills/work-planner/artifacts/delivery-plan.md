@@ -72,7 +72,7 @@ The complete Development relation snapshot file. eg `links.json`
 
 ### Published Reviews
 
-The JSON list of published agent review records linked from the open epic review pull requests, which [Epic Start](epic.md#epic-start) and [Task Start](epic.md#task-start) read. eg `reviews.json`
+The JSON list of published agent review records linked from the open epic review pull requests, which [Epic Start](epic.md#epic-start) and [Task Start](epic.md#task-start) read, listed as [Published Reviews](agent-review.md#published-reviews) states. eg `reviews.json`
 
 ### Epic-Base Names
 
