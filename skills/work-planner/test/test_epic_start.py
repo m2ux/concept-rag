@@ -1,5 +1,6 @@
-"""epic_start: an initiative declaring it starts each epic from its reviewed prerequisites, on a base carrying
-theirs, and any other initiative waits for the merge, as every script reads the one rule.
+"""epic_start: an initiative declaring it starts each epic from its reviewed prerequisites, or each task from the
+merged tasks it names, on a base carrying theirs, and any other initiative waits for the merge, as every script
+reads the one rule.
 
 The plan is a chain, E02 on E01 on E00, in a checkout whose remote heads hold E00's reviewed base,
 one commit past main. Each reading runs the script a mode runs.
@@ -15,10 +16,14 @@ from fixtures import SCRIPTS, declared, epic_body, git, initiative_body, issue, 
 sys.path.insert(0, str(SCRIPTS))
 import epic_start  # noqa: E402
 import review_records  # noqa: E402
+from board import Board  # noqa: E402
+from issue_records import issue_key  # noqa: E402
+from review_records import carried as carried_bases  # noqa: E402
 
 FIELDS = [{'id': 7, 'name': 'Status', 'options': [
     {'name': name, 'id': n} for n, name in enumerate(('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'), 1)]}]
 EARLY = 'Epic start: `reviewed`'
+MERGED = 'Epic start: `merged`'
 NUMBERS = {'e00': 10, 'e01': 11, 'e02': 12}
 
 
@@ -167,13 +172,15 @@ class Declaration(unittest.TestCase):
         return issue(1, '[I07] Queue Plan: Initiative', body='## Overview\n\nGoal.\n\n' + '\n\n'.join(lines))
 
     def test_the_line_declares_it_and_its_absence_does_not(self):
-        self.assertTrue(epic_start.starts_reviewed(self.body(EARLY)))
-        self.assertFalse(epic_start.starts_reviewed(self.body()))
-        self.assertEqual(epic_start.faults(self.body(EARLY)) + epic_start.faults(self.body()), [])
+        for lines, start in (((EARLY,), 'reviewed'), ((MERGED,), 'merged'), ((), '')):
+            with self.subTest(lines=lines):
+                self.assertEqual(epic_start.start(self.body(*lines)), start)
+                self.assertEqual(epic_start.faults(self.body(*lines)), [])
 
     def test_a_line_of_another_form_is_a_fault_format_reports(self):
-        for line in ('Epic start: reviewed', '- Epic start: `reviewed`', '**Epic start:** `reviewed`',
-                     'Epic start: `merged`', f'{EARLY}\n\n{EARLY}'):
+        for line in ('Epic start: reviewed', '- Epic start: `merged`', '**Epic start:** `reviewed`',
+                     'Epic start: `delivered`', 'Epic start: `Merged`', f'{EARLY}\n\n{EARLY}',
+                     f'{MERGED}\n\n{EARLY}'):
             with self.subTest(line=line), tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp, 'issue.json')
                 path.write_text(json.dumps(self.body(line)))
@@ -182,9 +189,12 @@ class Declaration(unittest.TestCase):
                 self.assertIn(found[0], run('format.py', str(path)).stdout)
 
     def test_only_a_line_of_the_declared_form_starts_epics_early(self):
-        for line in ('Epic start: reviewed', '- Epic start: `reviewed`', 'Epic start: `merged`'):
+        for line in ('Epic start: reviewed', '- Epic start: `merged`', 'Epic start: `delivered`'):
             with self.subTest(line=line):
-                self.assertFalse(epic_start.starts_reviewed(self.body(line)))
+                self.assertEqual(epic_start.start(self.body(line)), '')
+
+    def test_of_two_values_the_later_start_holds(self):
+        self.assertEqual(epic_start.start(self.body(MERGED, EARLY)), 'reviewed')
 
 
 class Gate(Chain):
@@ -503,6 +513,243 @@ class DraftHold(Chain):
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn('  draft ', done.stdout)
+
+
+class TaskStart(Chain):
+    """Epics linked by single tasks alone: E01's W01 names E00's, and E02's W01 names E01's. E00 has merged its
+    W01 into its own base, its W02 is unstarted, and its draft review has no agent review."""
+
+    def setUp(self):
+        super().setUp()
+        self.declaration = MERGED
+        self.epics = {'e00': self.tasked(2, 'E00', ('W01', 9, ''), ('W02', None, '')),
+                      'e01': self.tasked(3, 'E01', ('W01', None, self.named('E00', 2)), ('W02', None, '')),
+                      'e02': self.tasked(4, 'E02', ('W01', None, self.named('E01', 3)))}
+        self.status = {'e00': 'In Progress', 'e01': 'Ready', 'e02': 'Ready'}
+        self.records, self.checks = {}, {}
+        self.pulls['work0'] = self.work('work0', 9, 'E00', self.e00)
+
+    def named(self, epic: str, number: int) -> str:
+        return f"[{epic}:W01]({url('issues', number)})"
+
+    def tasked(self, number: int, which: str, *rows: tuple[str, int | None, str], ticked: bool = False) -> dict:
+        """An epic of (task, the merged pull request delivering it, depends on) rows."""
+        found = self.epic(number, which, ticked)
+        body = epic_body(*((f"[{task}]({url('pull', pull)})" if pull else task, 'Work', depends)
+                           for task, pull, depends in rows))
+        found['body'] = body.replace('- [ ] **AC', '- [x] **AC') if ticked else body
+        return found
+
+    def work(self, name: str, number: int, epic: str, commit: str) -> dict:
+        """A task pull request merged into its epic's base as commit."""
+        NUMBERS[name] = number
+        self.addCleanup(NUMBERS.pop, name)
+        pull = pr(number, f'[I07:{epic}] Work', merged='2026-12-27T00:00:00Z', base=f'i07/{epic.lower()}/main',
+                  head=f'i07/{epic.lower()}/w01-work')
+        pull['merge_commit_sha'] = pull['head']['sha'] = commit
+        return pull
+
+    def initiative(self) -> dict:
+        return self.planned(initiative_body(*((f"[E{n:02d}]({url('issues', n + 2)})", '') for n in range(3))))
+
+    def deliver_e01_task(self) -> None:
+        """E01's W01 merged into its base, which holds E00's."""
+        self.e01 = self.commit(self.e00, 'second')
+        self.point('i07/e01/main', self.e01)
+        self.pulls['work1'] = self.work('work1', 19, 'E01', self.e01)
+        self.epics['e01'] = self.tasked(3, 'E01', ('W01', 19, self.named('E00', 2)))
+        self.pulls['e01'] = self.review('e01', self.e01)
+
+    def finding(self, which: str, disposition: str = 'open') -> dict:
+        found = {'description': 'Gap', 'severity': 'nonblocking', 'disposition': disposition}
+        if disposition == 'fixed':
+            found['evidence'] = 'https://github.com/o/r/commit/1'
+        return {**self.record(which), 'findings': [found]}
+
+    def assert_offered(self, *offered: str) -> str:
+        """Exactly these units of E01 and E02 are offered."""
+        survey = self.survey()
+        found = [line.split(':', 2)[1] + ':' + line.split(':', 3)[2] for line in survey.splitlines()
+                 if line.startswith('  unit I07:') and ':E00:' not in line]
+        self.assertEqual(found, list(offered), survey)
+        return survey
+
+
+class MergedTaskStart(TaskStart):
+    """When a task naming another epic's task is offered."""
+
+    def test_a_task_starts_once_the_task_it_names_is_merged_and_its_base_holds_it(self):
+        self.assertIn(f'available at origin/i07/e01/main {self.e00[:12]}', self.assert_offered('E01:W01', 'E01:W02'))
+
+    def test_a_base_lacking_the_named_task_holds_it_alone(self):
+        self.point('i07/e01/main', self.main)
+        self.assertIn(f'absent at origin/i07/e01/main {self.main[:12]}', self.assert_offered('E01:W02'))
+
+    def test_an_unmerged_task_holds_the_task_naming_it(self):
+        self.epics['e00'] = self.tasked(2, 'E00', ('W01', None, ''), ('W02', None, ''))
+        self.assert_offered('E01:W02')
+
+    def test_a_later_commit_of_the_carried_base_holds_no_task_whose_needs_the_base_has(self):
+        later = self.commit(self.e00, 'unrelated')
+        self.point('i07/e00/main', later)
+        self.pulls['e00'] = self.review('e00', later)
+        self.assert_offered('E01:W01', 'E01:W02')
+
+    def test_the_other_starts_hold_the_task_until_its_base_takes_the_work_from_the_target(self):
+        """With no early start, nothing brings E00's base into E01's, so E01's base stands at main."""
+        self.point('i07/e01/main', self.main)
+        for self.declaration in (EARLY, ''):
+            with self.subTest(declaration=self.declaration):
+                self.assert_offered('E01:W02')
+                self.point('i07/e01/main', self.e00)
+                self.assert_offered('E01:W01', 'E01:W02')
+                self.point('i07/e01/main', self.main)
+
+    def test_a_task_merged_elsewhere_than_the_consumers_base_can_hold_waits_for_it_to_land(self):
+        """E00's task changed another repository, whose base no base of E01's carries."""
+        text = json.dumps(self.epics['e00']).replace('/o/r/pull/9', '/o/other/pull/9')
+        self.epics['e00'] = json.loads(text)
+        self.pulls['work0'] = json.loads(json.dumps(self.pulls['work0']).replace('/o/r/', '/o/other/'))
+        self.assertIn('o/other i07/e00/main has not merged into main since', self.assert_offered('E01:W02'))
+
+
+class MergedWholeEpic(TaskStart):
+    """Under a merged start, a prerequisite epic the initiative row names stands for each of its tasks."""
+
+    def initiative(self) -> dict:
+        needed = f"[#2]({url('issues', 2)})"
+        return self.planned(initiative_body((f"[E00]({url('issues', 2)})", ''), (f"[E01]({url('issues', 3)})", needed),
+                                            (f"[E02]({url('issues', 4)})", '')))
+
+    def deliver_tasks(self) -> None:
+        self.epics['e00'] = self.tasked(2, 'E00', ('W01', 9, ''))
+
+    def test_it_holds_the_epic_until_every_task_is_merged(self):
+        self.assert_start(False)
+        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with a task not merged into its base or an open '
+                      'agent review finding', self.survey())
+        self.deliver_tasks()
+        self.assert_start(True)
+
+    def test_an_epic_with_no_task_starts_nothing(self):
+        self.epics['e00'] = self.tasked(2, 'E00')
+        self.epics['e01'] = self.tasked(3, 'E01', ('W01', None, ''))
+        self.assert_start(False)
+
+    def test_another_merge_target_holds_it(self):
+        self.deliver_tasks()
+        self.epics['e00']['title'] = '[I08:E00] Other: Work'
+        self.others = [issue(5, '[I08] Other: Initiative', labels=('priority: 3',),
+                             body='## Overview\n\nBranch: `i08/main`\n\n' + initiative_body(
+                                 (f"[E00]({url('issues', 2)})", '')))]
+        self.assert_start(False)
+
+    def test_an_open_finding_holds_it(self):
+        self.deliver_tasks()
+        self.records = {'e00': self.finding('e00')}
+        self.assert_start(False)
+
+    def test_a_base_lacking_its_prerequisite_offers_no_unit(self):
+        self.deliver_tasks()
+        self.point('i07/e01/main', self.main)
+        self.assertIn('blocked I07:E01:W02: i07/e01/main lacks its prerequisite base i07/e00/main', self.survey())
+
+
+class TaskCarriedBases(TaskStart):
+    """The bases an epic carries under a merged start."""
+
+    def carried(self, which: int) -> list[str]:
+        """The bases a handoff of the epic asks its agent review to name."""
+        self.write()
+        issues = {}
+        for path in self.root.glob('issue-*.json'):
+            found = json.loads(path.read_text())
+            issues[issue_key(found)] = found
+        held = Board(issues, [], 'o/r', list(self.pulls.values()))
+        return sorted(carried_bases('o/r', f'i07/e{which:02d}/main', held.awaited_reviews(('o/r', which + 2))))
+
+    def test_they_are_those_of_the_epics_its_tasks_name_directly_or_through_another(self):
+        self.deliver_e01_task()
+        self.assertEqual(self.carried(1), ['i07/e00/main'])
+        self.assertEqual(self.carried(2), ['i07/e00/main', 'i07/e01/main'])
+
+    def test_a_merged_epic_is_carried_no_more(self):
+        self.deliver_e01_task()
+        self.deliver_e00()
+        self.assertEqual(self.carried(2), ['i07/e01/main'])
+
+    def test_the_other_starts_carry_no_epic_a_task_alone_names(self):
+        self.deliver_e01_task()
+        for self.declaration in (EARLY, ''):
+            with self.subTest(declaration=self.declaration):
+                self.assertEqual(self.carried(2), [])
+
+
+class FindingHold(TaskStart):
+    """An open finding in the agent review of a carried epic holds each task naming one of its."""
+
+    def test_it_holds_the_task_and_names_the_review(self):
+        self.records = {'e00': self.finding('e00')}
+        survey = self.assert_offered('E01:W02')
+        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding', survey)
+
+    def test_a_push_alone_does_not_lift_it(self):
+        self.records = {'e00': self.finding('e00')}
+        self.pulls['e00'] = self.review('e00', self.commit(self.e00, 'fix'))
+        self.assert_offered('E01:W02')
+
+    def test_a_record_fixing_it_lifts_it(self):
+        self.records = {'first': self.finding('e00'), 'e00': self.finding('e00', 'fixed')}
+        self.assert_offered('E01:W01', 'E01:W02')
+
+    def test_a_missing_or_stale_review_holds_nothing(self):
+        for records in ({}, {'e00': {**self.record('e00'), 'head': 'c' * 40}}):
+            with self.subTest(records=len(records)):
+                self.records = records
+                self.assert_offered('E01:W01', 'E01:W02')
+
+    def test_a_merged_epics_finding_holds_nothing(self):
+        self.records = {'e00': self.finding('e00')}
+        self.deliver_e00()
+        self.assert_offered('E01:W01', 'E01:W02')
+
+
+class MergedHandoff(TaskStart):
+    """An epic built on others by its tasks is handed off after their agent reviews pass, and stays draft."""
+
+    def setUp(self):
+        super().setUp()
+        self.deliver_e01_task()
+        self.epics['e01'] = self.tasked(3, 'E01', ('W01', 19, self.named('E00', 2)), ticked=True)
+        self.records['e01'] = self.record('e01', e00=self.e00)
+
+    def test_it_is_refused_while_a_carried_epic_lacks_a_passing_review(self):
+        for case, records in {'missing': {}, 'open finding': {'e00': self.finding('e00')},
+                              'stale': {'e00': {**self.record('e00'), 'head': 'c' * 40}}}.items():
+            with self.subTest(case=case):
+                self.records = {'e01': self.records['e01'], **records}
+                done = self.place('--review', '3')
+                self.assertEqual(done.returncode, 1)
+                self.assertIn('#3: o/r#2, which it is built on: #10: ', done.stderr)
+                self.assertIn('handoff blocked', done.stderr)
+
+    def test_it_is_made_with_a_draft_that_waits_for_each_carried_epic(self):
+        self.records['e00'] = self.record('e00')
+        done = self.place('--review', '3')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('  draft #3: its review waits for #10\n', done.stdout)
+
+    def test_the_draft_waits_for_none_once_the_carried_epic_has_merged(self):
+        self.deliver_e00()
+        self.records['e01'] = self.record('e01')
+        done = self.place('--review', '3')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn('  draft ', done.stdout)
+
+    def test_its_own_review_names_the_carried_base(self):
+        self.records = {'e00': self.record('e00'), 'e01': self.record('e01')}
+        self.assertIn(f'its unmerged prerequisite bases are i07/e00/main {self.e00}',
+                      self.place('--review', '3').stderr)
 
 
 if __name__ == '__main__':

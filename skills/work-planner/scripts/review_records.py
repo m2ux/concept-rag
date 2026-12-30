@@ -116,6 +116,15 @@ def check(pr, records, prerequisites=None):
     return None
 
 
+def open_finding(pr, records):
+    """Whether the pull request's last record holds a finding not fixed. It decides whatever head it names: a
+    push leaves a finding open until a later record fixes it. A pull request with no record holds none."""
+    matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
+    findings = matching[-1].get('findings') if matching else None
+    return any(not isinstance(finding, dict) or finding.get('disposition') != 'fixed'
+               for finding in (findings if isinstance(findings, list) else []))
+
+
 def integration(pr, initiative, epic, declared):
     """Whether the pull request merges an epic base of Ixx:Eyy, i{xx}/e{yy}/<branch>, into its merge target,
     as initiative_branch.merge_target gives it from the initiative's declared branches, declared."""

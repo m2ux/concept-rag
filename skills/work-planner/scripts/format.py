@@ -99,8 +99,8 @@ Left to decide, since each needs new content or a judgement:
     naming a long-lived branch none of their config/branches declares, as initiative_branch.faults checks them;
     the check unchecked, naming each such repository without a readable checkout; and a checkout of
     another repository named and set aside
-  - an initiative Overview's Epic start: label on a line that does not read Epic start: `reviewed`, or on a
-    second line, as epic_start.faults checks them
+  - an initiative Overview's Epic start: label on a line naming none of the values epic_start.STARTS holds, or
+    on a second line, as epic_start.faults checks them
   - a Work Breakdown reference to an epic that cannot be linked: one of another initiative, one the
     initiative's table does not list, or any at all when an epic is checked without --initiative
   - an epic lacking a criterion its project requires, and required criteria that are unevaluable

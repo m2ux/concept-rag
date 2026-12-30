@@ -30,7 +30,7 @@ One initiative body, scoped to one proposal, or to the confirmed goal of work pl
 - That file must be the source for every later edit.
 - All populated fields must meet [Fields](#fields).
 - Fill one `Branch:` line for each initiative branch the branch decision in [Proposal Context](#proposal-context) names, meeting [Initiative Branch](#initiative-branch), and delete the template's line when it names none.
-- Keep the template's `Epic start:` line when the epic start decision there is to start from a reviewed prerequisite, meeting [Epic Start Declaration](#epic-start-declaration), and delete it otherwise.
+- Fill the template's `Epic start:` line with the value the epic start decision there names, meeting [Epic Start Declaration](#epic-start-declaration), and delete it when each epic waits for the merge.
 
 #### 2. Derive Problem and Boundary
 
@@ -130,7 +130,7 @@ Command values follow [source file](#output-files).
 
 Branch: `i{{NN}}/{{LONG_LIVED}}`
 
-Epic start: `reviewed`
+Epic start: `{{EPIC_START}}`
 
 ## Problem
 
@@ -177,12 +177,14 @@ The optional `Branch:` lines of the Overview, one for each [initiative branch](d
 
 ### Epic Start Declaration
 
-The optional ``Epic start: `reviewed` `` line of the Overview, by which the initiative's epics start from a reviewed prerequisite, as [Epic Start](epic.md#epic-start) states.
+The optional `Epic start:` line of the Overview, by which the initiative's work starts before the epics it needs have merged.
 
+- ``Epic start: `reviewed` `` starts an epic from a reviewed prerequisite, as [Epic Start](epic.md#epic-start) states.
+- ``Epic start: `merged` `` starts a task once each task it names is merged into its own epic's base, as [Task Start](epic.md#task-start) states.
 - The initiative of the epic that starts carries it. The declaration of a prerequisite's initiative decides nothing for that epic.
 - An initiative whose epics wait for each prerequisite to merge carries no such line: the template's line is deleted.
 - The label is read capitalised as declared, plain, indented, bulleted or bold: a line opening with `Epic start:` in another form or naming another value is a fault, as is a second line.
-- `epic_start.starts_reviewed` reads the line, and `epic_start.faults` its faults, which `format.py` reports for an initiative.
+- `epic_start.start` reads the line, and `epic_start.faults` its faults, which `format.py` reports for an initiative.
 
 ### Titles
 
@@ -255,7 +257,7 @@ A marked source in References is a document the initiative's criteria answer to.
 
 ### Proposal Context
 
-The scoped proposal where there is one, the confirmed goal clauses, requirement sources, epic summaries, branch decision and epic start decision supplied for drafting. The branch decision is the confirmed set of long-lived branches the initiative integrates through an [initiative branch](delivery-branches.md#initiative-branches), empty when it integrates each epic into its long-lived branch. eg `main` The epic start decision is whether its epics start from a reviewed prerequisite or wait for the merge.
+The scoped proposal where there is one, the confirmed goal clauses, requirement sources, epic summaries, branch decision and epic start decision supplied for drafting. The branch decision is the confirmed set of long-lived branches the initiative integrates through an [initiative branch](delivery-branches.md#initiative-branches), empty when it integrates each epic into its long-lived branch. eg `main` The epic start decision is `reviewed`, `merged` or to wait for the merge.
 
 ### Initiative Record
 
