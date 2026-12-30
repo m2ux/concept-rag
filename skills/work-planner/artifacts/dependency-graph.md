@@ -110,7 +110,7 @@ The collection of producer-to-consumer task-row references. A task edge names th
 - **A task consuming from every row of an epic names the producing row for each output.**
   An edge another in the cell already implies is dropped, so a prerequisite chain is named by its last row, and the whole-epic reach is what the rows establish either way.
 - **An edge to another epic's row waits for that row's outputs.**
-  The dependent row starts once the producing row is delivered and its outputs are available at the dependent epic's base, as [Producer Outputs](delivery-branches.md#producer-outputs) states; the producing epic's other rows and its closure gate nothing.
+  When the dependent row starts is [Task Start](epic.md#task-start); the producing epic's other rows and its closure gate nothing.
 - **An entry that cannot resolve is a permanent condition, not a prerequisite to come.**
   An entry naming no row and linking no issue, naming an issue the run was not given, or naming a row the epic it points to does not carry, cannot resolve. No delivery makes it resolvable. [Unresolvable Entries](#unresolvable-entries) states what each reader of the cell does with it.
 
@@ -119,7 +119,7 @@ The collection of producer-to-consumer task-row references. A task edge names th
 The collection of initiative-table epic dependency references. An initiative Depends on cell takes the epics it derives, as [Work Breakdown](initiative-issue-body.md#work-breakdown) states. It derives one only where every row of the dependent epic requires every row of the prerequisite, through the task edges alone: a task row names rows, so no cell can assert a whole epic that the rows do not already establish.
 
 - **The edge is the coarsest gate the plan has.**
-  It holds the dependent epic until the prerequisite closes, not until the row it consumes merges, and it drops the dependent a [priority](work-priority.md#epic-priority) number, so the board keeps it out of Ready while the prerequisite runs.
+  It holds every row of the dependent epic until [Epic Start](epic.md#epic-start) admits the prerequisite, not until the row it consumes merges, and it drops the dependent a [priority](work-priority.md#epic-priority) number, so the board keeps it out of Ready while the prerequisite runs.
 - **Its cost is why it is derived and never written.**
   A narrower dependency stays in the task graph, where it gates the row that consumes the output rather than the epic around it.
 

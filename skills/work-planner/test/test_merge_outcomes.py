@@ -231,6 +231,15 @@ class MergeOutcomes(unittest.TestCase):
         self.assertIn('none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its '
                       'current [merge target](delivery-branches.md#merge-target)', state)
 
+    def test_an_awaited_review_without_a_passing_agent_review_blocks_the_handoff(self):
+        text, awaited = EPIC.read_text(), '../artifacts/pull-request.md#awaited-reviews'
+        prepare = section(text, '1. Prepare the Evidence')
+        gate = next(line for line in prepare.splitlines() if 'for each of the review' in line)
+        self.assertIn('[Validate Agent Review]', gate)
+        self.assertIn(awaited, gate)
+        self.assertIn('is not handed off', gate)
+        self.assertLess(prepare.index(gate), prepare.index('- For an open draft standing In Review'))
+
     def test_the_evidence_of_every_awaited_review_is_read_before_the_review_is_validated(self):
         prepare = section(EPIC.read_text(), '1. Prepare the Evidence')
         first = next(line for line in prepare.splitlines() if line.startswith('- '))
@@ -256,7 +265,8 @@ class MergeOutcomes(unittest.TestCase):
             with self.subTest(mode=mode):
                 fetch = next(line for line in (ROOT / 'modes' / f'{mode}-mode.md').read_text().splitlines()
                              if '#fetch-all-delivery-pull-requests)' in line)
-                self.assertIn("and the issue of each epic its initiatives' rows name that is no item", fetch)
+                self.assertIn("and the issue of each epic its initiatives' rows or its epics' task rows name that is "
+                              'no item', fetch)
         collection = section(PULL.read_text(), '4. Fetch Plan-Linked Pull Requests')
         self.assertIn('every issue the caller supplied', collection)
 

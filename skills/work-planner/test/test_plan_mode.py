@@ -336,13 +336,21 @@ class EpicStartQuestion(unittest.TestCase):
         self.assertEqual(len(asked), 1)
         question = lines[asked[0]]
         self.assertIn('initiative-branch-choice)', lines[asked[0] - 1])
-        self.assertTrue(question.startswith('- Ask once per initiative whether its epics start from a reviewed '
-                                            'prerequisite or wait for it to merge as an '
+        self.assertTrue(question.startswith('- Ask once per initiative whether its tasks start once the tasks they '
+                                            "need are merged into their epics' bases, its epics start from a reviewed "
+                                            'prerequisite, or each epic waits for its prerequisites to merge, as an '
                                             '[Interview](../guidelines.md#modes), recommending the choice '))
+        self.assertIn('and naming the cost stated there.', question)
         self.assertIn("Reuse the decision an existing initiative's [Epic Start Declaration]"
                       '(../artifacts/initiative-issue-body.md#epic-start-declaration), or its absence, records.',
                       question)
         self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
+
+    def test_the_recommendation_covers_each_choice_and_names_the_cost(self):
+        choice = section((ROOT / 'artifacts' / 'epic.md').read_text(), '### Epic Start Choice')
+        self.assertEqual([line.split(',')[0] for line in choice.splitlines() if line.startswith('- ')],
+                         ['- `merged`', '- `reviewed`', '- No declaration'])
+        self.assertIn('Its cost is that a review finding can reach work already built on it.', choice)
 
     def test_hoisting_into_a_new_initiative_asks_it_too(self):
         text = (ROOT / 'modes' / 'hoist-mode.md').read_text()

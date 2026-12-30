@@ -41,8 +41,8 @@ A hot-fix is a unit as its [Delivery Unit](hotfix.md#delivery-unit) states, with
 - An `invalid` line names a malformed task-table Lane cell or a joined unit with different Lane values. The unit is not offered and the run exits nonzero; the summary counts invalid units.
 - An `undeclared` line names a row whose linked work item or [File Inventory](work-item.md#file-inventory) is missing or unreadable, whose inventory is invalid, or whose inventory names a branch with no epic base in an epic with several bases. It also names an open hot-fix whose [target](hotfix-body.md#target) is absent or outside the project's [Branches](delivery-branches.md#branches). The unit is withheld and the run exits nonzero.
 - A `hold` line names a row a session holds and the record it links, or a hot-fix its [Delivery Unit](hotfix.md#delivery-unit) holds.
-- A `blocked` line names a free row whose dependencies are undelivered, whose joined task is unavailable, whose epic a prerequisite holds under [Epic Start](epic.md#epic-start), or whose base lacks one of its [Prerequisite Heads](delivery-branches.md#prerequisite-heads).
-- An `output` line records each output read for a row naming another epic's row, as [Producer Outputs](delivery-branches.md#producer-outputs) states: the producer row, the delivery, the output commit, the consumer revision and commit, and whether it is available there, or why it is unverified.
+- A `blocked` line names a free row that cannot start under [Task Start](epic.md#task-start), naming the entry or the prerequisite epic it waits for under [Epic Start](epic.md#epic-start), whose joined task is unavailable, or whose base lacks one of its [Prerequisite Heads](delivery-branches.md#prerequisite-heads).
+- An `output` line records each output read for a row naming another epic's row, as [Producer Outputs](delivery-branches.md#producer-outputs) states: the producer row, the delivery, the output commit, the consumer revision and commit, and whether it is available there, or why it is unverified. Another names the review whose [open finding](agent-review.md#open-finding) holds the row.
 - An `unresolvable` line names a free row carrying a `Depends on` entry nothing can resolve, and the entry as written. The row waits on no delivery, so it is told apart from a blocked one, and a run meeting one exits nonzero.
 - An `unresolvable` line also names a unit whose epic's initiative branches are unread, as the initiative-branch rule above states: the unit is offered as no unit, and the run exits nonzero.
 - A `merge` line names an open pull request, never a draft, whose [test plan has passed](test-plan.md#passed-plan) and the base it targets: a task pull request into an epic base, or an open hot-fix's [delivering pull request](hotfix.md#delivering-pull-request) into its target while that hot-fix stands In Review, when no `undeclared` or unresolved line names that hot-fix's target.
@@ -72,7 +72,7 @@ The complete Development relation snapshot file. eg `links.json`
 
 ### Published Reviews
 
-The JSON list of published agent review records linked from the open epic review pull requests, which decide whether a [handed-off](epic.md#epic-start) prerequisite lets an epic start. eg `reviews.json`
+The JSON list of published agent review records linked from the open epic review pull requests, which [Epic Start](epic.md#epic-start) and [Task Start](epic.md#task-start) read, listed as [Published Reviews](agent-review.md#published-reviews) states. eg `reviews.json`
 
 ### Epic-Base Names
 

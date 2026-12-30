@@ -21,6 +21,7 @@ A review record for the exact integration revision.
 - An observation with an unresolved classification, missing scope evidence or an unsaved arising issue remains a finding with its required disposition.
 
 - When a finding is recorded:
+  - For an epic review, publish the [Open Finding](#open-finding) before its fix, so that it holds the tasks [Task Start](epic.md#task-start) names: write the [Review Record](#review-record), [Populate Planning Record](planning-record.md#populate-planning-record) with it, [Publish Planning Record](planning-record.md#publish-planning-record), and [Publish Pull Request](pull-request.md#publish-pull-request) to link it from the review body.
   - Fix every finding on the reviewed branch, blocking or not, with the smallest edit that makes the criteria hold.
   - When findings cluster in one mechanism, question that mechanism; removing it is preferred to guarding it.
   - Run appropriate regression checks.
@@ -30,7 +31,7 @@ A review record for the exact integration revision.
 
 #### 3. Write Revision Review Record
 
-Write a JSON list containing the [Review Record](#review-record), with the full reviewed head and target SHAs, the `base_ref` a hot-fix's record carries under its [Review Rule](hotfix.md#review-rule), the `prerequisites` an epic review with [Carried Bases](delivery-branches.md#carried-bases) names, the scope actually inspected, findings and validation results. An empty findings list states that the review found no in-scope defect.
+Write a JSON list containing the [Review Record](#review-record), after each earlier one of the same pull request, with the full reviewed head and target SHAs, the `base_ref` a hot-fix's record carries under its [Review Rule](hotfix.md#review-rule), the `prerequisites` an epic review with [Carried Bases](delivery-branches.md#carried-bases) names, the scope actually inspected, findings and validation results. An empty findings list states that the review found no in-scope defect.
 
 #### 4. Provide Review Evidence
 
@@ -56,6 +57,10 @@ Each record contains `pull_request` (the full GitHub URL), `head` and `base` (fu
 
 Each finding contains `description`, `severity` (`blocking` or `nonblocking`) and `disposition` (`open` or `fixed`). A fixed finding has an HTTPS `evidence` link, and an open one blocks handoff. A record is current while it names the pull request's head and base SHAs. An epic review's record also holds `prerequisites`, each of its [Carried Bases](delivery-branches.md#carried-bases) mapped to the full head SHA its base holds, eg `{"i07/e00/main": "<sha>"}`, and is current while those are exactly its carried bases and their heads. A record on a hot-fix's delivering pull request is current as the hot-fix [Review Rule](hotfix.md#review-rule) states. The last record for the same revision is authoritative.
 
+### Open Finding
+
+A finding that is not `fixed` in the last record naming a pull request's current head, or in its last record while none names that head. A push therefore leaves it open until a later record holds it fixed. A pull request with no record has none. A last record that cannot be read counts as one, and blocks handoff. `review_records.open_finding` implements it.
+
 ### Review Inputs
 
 The fresh pull request metadata, delivered criteria and validation evidence supplied for review, with the checkout of the reviewed branch, where the review reads the change and fixes its findings, and the planning-record folder that takes the review record.
@@ -66,7 +71,7 @@ One freshly fetched complete REST pull request JSON record, at its supplied loca
 
 ### Published Reviews
 
-The JSON list of published review records fetched from the linked planning record, at its supplied local path.
+The JSON list of published review records fetched from the linked planning record, at its supplied local path. Each pull request's records keep their published order, oldest first, whatever order its body links them in. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
 
 ### Review Eligibility
 

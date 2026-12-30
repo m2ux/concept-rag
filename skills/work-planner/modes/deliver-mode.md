@@ -57,7 +57,7 @@ The continuing coordinator for one authorized delivery scope.
 
 - [Read Board State](../artifacts/board.md#read-board-state) for current board items and Status.
 
-- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items, and the issue of each epic its initiatives' rows name that is no item.
+- [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items, and the issue of each epic its initiatives' rows or its epics' task rows name that is no item.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with those records.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration) and [Find User](../artifacts/board.md#find-user).
 - Fetch the published agent review records linked from each open epic review pull request into one [Published Reviews](../artifacts/delivery-plan.md#published-reviews) file, retaining absent or unreadable evidence as a prerequisite not handed off.
@@ -65,7 +65,7 @@ The continuing coordinator for one authorized delivery scope.
 
 #### 3. Survey
 
-- For each authorized epic [handed off](../artifacts/board-queue.md#epic-handoff) whose initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), an epic after every one it is built on, [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) for its open review with the fetched records. For a stale review, or a draft with no [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews):
+- For each authorized epic [handed off](../artifacts/board-queue.md#epic-handoff) whose initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), an epic after every one it is built on, [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) for its open review with the fetched records. For a missing or stale review, or a draft with no [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews):
   - Follow [Epic Integration](../protocols/epic-integration.md) with the epic identity and body, its [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, the fetched [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), criterion verification evidence and the board identity.
   - Repeat [Fetch](#2-fetch) before the next epic, and retain a blocker it returns as a prerequisite not handed off. A prerequisite outside the authorization is left as it stands and reported as the blocker.
 - [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite, base-merge and published review records.

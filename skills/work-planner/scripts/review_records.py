@@ -5,7 +5,8 @@ finding passes only once fixed, with its evidence linked. On a pull request whos
 of a delivery-unit kind kinds.py registers, the kind's review rule decides which record fields hold a
 record current. A record on an epic review whose base carries unmerged prerequisite bases, as carried reads
 them, also names each of those bases with its head. Either rule reads the head and base SHAs and the base
-branch only once validated, so a pull request lacking any of them has no current record.
+branch only once validated, so a pull request lacking any of them has no current record. open_finding reads
+whether a pull request's records leave a finding open, whichever head they name.
 """
 import json
 import re
@@ -71,13 +72,16 @@ def review(pr, tips):
 
 def check(pr, records, prerequisites=None):
     """Return a finding unless one complete, published review matches both current tips and names, in its
-    prerequisites field, exactly the unmerged prerequisite bases given with their current heads."""
+    prerequisites field, exactly the unmerged prerequisite bases given with their current heads, and the pull
+    request's last record could be read."""
     identity = pr.get('html_url')
     if not web_url(identity) or not all(isinstance(pr.get(k), dict) for k in ('head', 'base')):
         return 'full REST pull request metadata required'
     matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == identity]
     if not matching:
         return 'missing agent review'
+    if not matching[-1].get('head'):
+        return 'agent review record cannot be read'
     head, base = (pr.get('head') or {}).get('sha'), (pr.get('base') or {}).get('sha')
     if not all(isinstance(s, str) and re.fullmatch(r'[0-9a-f]{40}', s) for s in (head, base)):
         return 'missing current integration head or target SHA'
@@ -114,6 +118,22 @@ def check(pr, records, prerequisites=None):
         if not web_url(finding.get('evidence')):
             return 'fixed finding lacks linked evidence'
     return None
+
+
+def open_finding(pr, records):
+    """Whether the last record naming the pull request's head, or, while none does, its last record, holds a
+    finding not fixed, so a push leaves one open until a later record fixes it. A last record that could not be
+    read, which names no head, counts as holding one, as does a record with no list of findings. A pull request
+    with no record holds none."""
+    matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
+    if not matching:
+        return False
+    if not matching[-1].get('head'):
+        return True
+    current = [r for r in matching if r.get('head') == (pr.get('head') or {}).get('sha')]
+    findings = (current or matching)[-1].get('findings')
+    return not isinstance(findings, list) or any(
+        not isinstance(finding, dict) or finding.get('disposition') != 'fixed' for finding in findings)
 
 
 def integration(pr, initiative, epic, declared):

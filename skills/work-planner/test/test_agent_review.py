@@ -169,6 +169,11 @@ class AgentReview(unittest.TestCase):
         self.pr['body'] = ''
         self.assertIn('not linked', check(self.pr, [self.record]))
 
+    def test_a_last_record_that_cannot_be_read_blocks(self):
+        unread = {'pull_request': self.record['pull_request']}
+        self.assertIn('cannot be read', check(self.pr, [self.record, unread]))
+        self.assertIsNone(check(self.pr, [unread, self.record]))
+
     def test_latest_same_revision_record_is_authoritative(self):
         blocked = {**self.record, 'findings': [{'description': 'Regression', 'severity': 'blocking', 'disposition': 'open'}]}
         self.assertIn('unresolved', check(self.pr, [self.record, blocked]))

@@ -33,7 +33,7 @@ Require the caller's confirmed [prerequisite evidence](#prerequisite-evidence) b
   - [Publish Missing Branch](#publish-missing-branch) in the project checkout with its [merge target](#merge-target) as [source branch](#source-branch), such as `main`, or `i07/main` for an initiative declaring that [initiative branch](#initiative-branches), and the [Epic-Base Name](#epic-base-name) as [new branch](#new-branch), such as `i07/e00/main`, meeting [Epic Bases](#epic-bases).
   - Retain the [Branch Result](#branch-result) or [Failure](#failure) it provides.
 
-- For each base, created here or kept, that has [Carried Bases](#carried-bases) or lacks one of its [Prerequisite Heads](#prerequisite-heads), [Update Epic Base](#update-epic-base) with the project checkout, that base and the [initiative record](#initiative-record). A failure it provides leaves that base unprepared, and no task starts on it.
+- For each base, created here or kept, that has [Carried Bases](#carried-bases), lacks one of its [Prerequisite Heads](#prerequisite-heads), or lacks an [output](#producer-outputs) its merge target holds and an undelivered row of its epic names, [Update Epic Base](#update-epic-base) with the project checkout, that base and the [initiative record](#initiative-record). A failure it provides leaves that base unprepared, and no task starts on it.
 
 #### 6. Provide Prepare Delivery Bases
 
@@ -130,7 +130,7 @@ Take the [merge target](#merge-target) from the [initiative record](#initiative-
 
 #### 6. Merge Carried Bases
 
-- For each of the base's [Carried Bases](#carried-bases), the epic furthest back in the chain first:
+- For each of the base's [Carried Bases](#carried-bases), which the epic's [Prerequisite Records](epic.md#prerequisite-records) give, the epic furthest back in the chain first:
   - [Fetch Remote Branch](#fetch-remote-branch) in the epic base checkout with that carried base, such as `i07/e00/main`; stop on failure.
   - [Merge Remote Branch](#merge-remote-branch) in the epic base checkout with its name.
   - On a conflict, [Abort Merge](#abort-merge) in the epic base checkout. A conflict stops the update before the push, leaves the pull request open and is reported.
@@ -447,19 +447,19 @@ The epic's base-branch collection, one branch per changed long-lived branch.
 - Each base is worked in one worktree, named by the base under the [worktree directory](#worktree-directory).
 - eg `i07/e00/main` merges `main` and is checked out at `.worktrees/i07/e00/main`.
 - Every pull request delivering the epic's tasks targets that epic base.
-- Each base merges into its merge target through its epic review pull request. When the epic counts as delivered is [Delivered Epic](epic.md#delivered-epic). Another epic still incomplete holds no base back unless it is a prerequisite.
+- Each base merges into its merge target through its epic review pull request. When the epic counts as delivered is [Delivered Epic](epic.md#delivered-epic). Another epic still incomplete holds no base back unless its review is one of this one's [Awaited Reviews](pull-request.md#awaited-reviews).
 
 ### Carried Bases
 
-The unmerged prerequisite bases an epic base holds: those of its epic's [Awaited Reviews](pull-request.md#awaited-reviews) for the same long-lived branch in the same repository. eg `i07/e01/main` carries `i07/e00/main` until E00's review merges.
+The unmerged bases of other epics an epic base holds: those of its epic's [Awaited Reviews](pull-request.md#awaited-reviews) for the same long-lived branch in the same repository. eg `i07/e01/main` carries `i07/e00/main` until E00's review merges.
 
 - A change to a carried base is merged into each base carrying it, by [Update Epic Base](#update-epic-base), which leaves their agent reviews [stale](agent-review.md#review-record).
-- An epic with every prerequisite merged carries none, and takes their work from its merge target.
+- An epic carries none once every epic it is built on has merged, and takes their work from its merge target.
 - `review_records.carried` implements it.
 
 ### Prerequisite Heads
 
-The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets a handed-off prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases), and, for each merged prerequisite's base for the same long-lived branch in the same repository, the head it was merged at or the commit its merge made, which a squash leaves alone. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them.
+The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets an unmerged prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases) reached through the prerequisites initiative rows name, and, for each merged one's base for the same long-lived branch in the same repository, the head it was merged at or the commit its merge made, which a squash leaves alone. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them. A carried base only a task row names adds none, since [Task Start](epic.md#task-start) asks for the task's own output.
 
 ### Initiative Branches
 
@@ -528,7 +528,7 @@ The long-lived branches the unit changes.
 
 ### Prerequisite Evidence
 
-The caller’s confirmed evidence that each prerequisite epic lets the epic start, as [Epic Start](epic.md#epic-start) states, with the [Carried Bases](#carried-bases) it leaves unmerged, and, for a merge target that is an [initiative branch](#initiative-branches), the [Branch Result](#branch-result) naming that branch published in the repository.
+The caller’s confirmed evidence that each prerequisite epic lets the epic start, as [Epic Start](epic.md#epic-start) states, with the epic's [Carried Bases](#carried-bases), and, for a merge target that is an [initiative branch](#initiative-branches), the [Branch Result](#branch-result) naming that branch published in the repository.
 
 ### Source Branch
 
@@ -662,7 +662,7 @@ The recommended branch decision for an initiative's body. A long-lived branch wh
 
 ### Producer Outputs
 
-A task row naming another epic's row starts once that row is delivered and each output it delivered is available on its declared branch. `board.Outputs` and `board.Board.integrated` implement it.
+When an output a task row of another epic delivered is available to the row naming it, which [Task Start](epic.md#task-start) asks for. `board.Outputs` and `board.Board.integrated` implement it.
 
 - **The output.**
   Each merged pull request the producer row links carries its merge commit, on the long-lived branch its base names. Each commit the row links is an output on the [planning-records branch](../configuration.md#planning-records), which takes direct pushes and has no epic base.

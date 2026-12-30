@@ -447,7 +447,7 @@ A pull request is open, draft, ready for review, merged or closed without merge.
 
 ### Awaited Reviews
 
-The open epic review pull requests an epic review merges after: those of each unmerged epic this one is built on, directly or through another, as [Epic Start](epic.md#epic-start) admitted it. They count in any repository and for any long-lived branch, whether or not this epic's base [carries](delivery-branches.md#carried-bases) theirs. `board.Board.awaited_reviews` implements it.
+The open epic review pull requests an epic review merges after: those of each unmerged epic this one is built on, directly or through another, as [Epic Start](epic.md#epic-start) or [Task Start](epic.md#task-start) admitted it. They count in any repository and for any long-lived branch, whether or not this epic's base [carries](delivery-branches.md#carried-bases) theirs. `board.Board.awaited_reviews` implements it.
 
 ### Scope
 

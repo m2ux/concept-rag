@@ -759,7 +759,8 @@ class EpicStartHome(unittest.TestCase):
         rule = field(self.EPIC, 'Epic Start')
         for part in ('[delivered](#delivered-epic)', '[handed-off](board-queue.md#epic-handoff)',
                      'initiative-issue-body.md#epic-start-declaration', 'agent-review.md#review-record',
-                     'Open Questions section is empty', 'delivery-branches.md#merge-target'):
+                     'Open Questions section is empty', 'delivery-branches.md#merge-target',
+                     '- `reviewed` admits', '- `merged` admits', 'agent-review.md#open-finding'):
             self.assertIn(part, rule)
 
     def test_the_queue_delivery_and_branch_pages_name_it(self):
@@ -778,12 +779,52 @@ class EpicStartHome(unittest.TestCase):
                 continue
             with self.subTest(file=str(path.relative_to(ROOT))):
                 text = path.read_text()
-                self.assertNotIn('Epic start: `reviewed`', text)
+                self.assertNotRegex(text, 'Epic start: `(?:reviewed|merged)`')
                 self.assertNotIn("prerequisite epic that row names is [delivered]", text)
 
     def test_the_template_carries_the_line(self):
         overview = field(INITIATIVE_BODY, 'Template').split('## Overview', 1)[1].split('## Problem', 1)[0]
-        self.assertRegex(overview, r'(?m)^Epic start: `reviewed`$')
+        self.assertRegex(overview, r'(?m)^Epic start: `\{\{EPIC_START\}\}`$')
+
+
+class TaskStartHome(unittest.TestCase):
+    """Epic alone states when a task can start; the queue, delivery and branch pages name it."""
+
+    LINK = '(epic.md#task-start)'
+
+    def test_the_epic_states_the_rule(self):
+        rule = field(EpicStartHome.EPIC, 'Task Start')
+        for part in ('Ready or In Progress', '[Epic Start](#epic-start)', 'Depends on cell',
+                     'delivery-branches.md#producer-outputs', 'initiative-issue-body.md#epic-start-declaration',
+                     'delivery-branches.md#carried-bases', 'agent-review.md#open-finding'):
+            self.assertIn(part, rule)
+
+    def test_the_queue_delivery_and_branch_pages_name_it(self):
+        artifacts = ROOT / 'artifacts'
+        for path, title in ((artifacts / 'board-queue.md', 'Task Eligibility'),
+                            (artifacts / 'delivery-plan.md', 'Report Lines'), (DELIVERY_BRANCHES, 'Producer Outputs'),
+                            (DELIVERY_BRANCHES, 'Prerequisite Heads'), (artifacts / 'pull-request.md', 'Awaited Reviews'),
+                            (artifacts / 'dependency-graph.md', 'Edges'), (INITIATIVE_BODY, 'Epic Start Declaration')):
+            with self.subTest(file=path.name, field=title):
+                self.assertIn(self.LINK, field(path, title))
+
+    def test_no_other_file_states_it(self):
+        for path in sorted(ROOT.rglob('*.md')):
+            if 'test' in path.relative_to(ROOT).parts or path == EpicStartHome.EPIC:
+                continue
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                self.assertNotRegex(path.read_text(), r'(?:task|row)[^.\n]*(?:is Ready only when[^.\n]*Depends on|starts '
+                                                      r'once (?:that|the producing) row is delivered)')
+
+
+class OpenFindingHome(unittest.TestCase):
+    def test_a_finding_on_a_carried_epic_is_published_before_its_fix(self):
+        step = field(ROOT / 'artifacts' / 'agent-review.md', 'Produce Agent Review')
+        published = step.index('publish the [Open Finding](#open-finding) before its fix')
+        for part in ('delivery-branches.md#carried-bases', 'epic.md#task-start', '[Publish Planning Record]',
+                     '[Publish Pull Request]'):
+            self.assertIn(part, step[published - 120:])
+        self.assertLess(published, step.index('Fix every finding on the reviewed branch'))
 
 
 class InitiativeBranchHome(unittest.TestCase):

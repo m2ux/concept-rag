@@ -85,7 +85,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 ###### New Initiative Destination
 
 - Ask which long-lived branches the new initiative integrates through an [initiative branch](../artifacts/delivery-branches.md#initiative-branches) as an [Interview](../guidelines.md#modes), recommending the choice [Initiative Branch Choice](../artifacts/delivery-branches.md#initiative-branch-choice) gives from the orphan's scoped problem.
-- Ask whether its epics start from a reviewed prerequisite or wait for it to merge as an [Interview](../guidelines.md#modes), recommending the choice [Epic Start Choice](../artifacts/epic.md#epic-start-choice) gives from the same problem.
+- Ask whether its tasks start once the tasks they need are merged into their epics' bases, its epics start from a reviewed prerequisite, or each epic waits for its prerequisites to merge, as an [Interview](../guidelines.md#modes), recommending the choice [Epic Start Choice](../artifacts/epic.md#epic-start-choice) gives from the same problem and naming the cost stated there.
 - [Populate Initiative Issue Body](../artifacts/initiative-issue-body.md#populate-initiative-issue-body) from the orphan's scoped problem, confirmed goal and the confirmed branch and epic start decisions.
 - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the populated initiative body.
 

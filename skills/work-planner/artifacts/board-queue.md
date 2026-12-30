@@ -91,7 +91,7 @@ The complete supplied pull-request issue-link snapshot at its local JSON path. e
 
 ### Published Reviews
 
-The JSON list of published agent-review records linked from each open hot-fix delivering pull request and epic review pull request, at its local file path. eg `reviews.json`
+The JSON list of published agent-review records linked from each open hot-fix delivering pull request and epic review pull request, listed as [Published Reviews](agent-review.md#published-reviews) states, at its local file path. eg `reviews.json`
 
 ### Board Fields
 
@@ -128,11 +128,11 @@ A delivered row, and the integration pull request, are not activity.
 
 ### Epic Handoff
 
-An open epic whose acceptance criteria are all ticked is handed off. [Item Status](board-status.md#item-status) places it In Review when its current agent review passes, and holds it In Progress while that review is missing or failing. The queue neither readies, parks nor releases it, and it holds its initiative In Progress as an epic In Review does.
+An open epic whose acceptance criteria are all ticked is handed off. [Item Status](board-status.md#item-status) places it In Review once its agent review evidence passes, and holds it In Progress until then. The queue neither readies, parks nor releases it, and it holds its initiative In Progress as an epic In Review does.
 
 ### Task Eligibility
 
-A task is Ready only when its epic is Ready or In Progress and every row its Depends on cell names is delivered. A row naming another epic's row waits for that row's outputs, as [Producer Outputs](delivery-branches.md#producer-outputs) states, and the rows beside it wait for nothing it waits on. The queue reads no checkout, so an output in the consumer's own repository stays unverified here, and the delivery survey, which reads one, is where such a row is found available. The queue contains no task issue changes; task status comes from the supplied delivery state.
+A task is Ready only when it can start, as [Task Start](epic.md#task-start) states. The queue reads no checkout, so an output in the consumer's own repository and the base's [Prerequisite Heads](delivery-branches.md#prerequisite-heads) stay unverified here, and the delivery survey, which reads one, is where such a row is found available. The queue contains no task issue changes; task status comes from the supplied delivery state.
 
 ### Unresolvable Dependencies
 

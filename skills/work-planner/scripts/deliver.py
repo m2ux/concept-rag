@@ -21,14 +21,12 @@ request links are read. An issue a row depends on that is not on the board is gi
 
 A task row's id says where its work stands: a link to a pull request or a commit is work in flight
 or delivered, a link to a planning folder is work a session holds, and anything else is free. A row
-is available when its epic admits units, as Work Units in artifacts/delivery-plan.md states, the
-prerequisite epics its initiative row names let it start, as Epic Start in artifacts/epic.md states
-and board.Board.prerequisite_met reads it, each base it changes holds its Prerequisite Heads, its Done
-cell carries no tick, its id is free, and every entry in its own Depends on cell is delivered. A row waits for what it names and for
+is available when its epic admits units, as Work Units in artifacts/delivery-plan.md states, its Done
+cell carries no tick, its id is free, it can start, as Task Start in artifacts/epic.md states and
+board.Board.met reads it, and each base it changes holds its Prerequisite Heads. A row waits for what it names and for
 nothing a sibling row names, so the rows of one epic start in the order that epic's own graph sets,
-whatever its siblings wait on. An entry naming another epic's row is delivered when that row is and
-each output it delivered is available on its declared branch in the repository --project locates,
-as board.Outputs reads it. Direct commits must reach the remote planning-records branch. Product
+whatever its siblings wait on. An output another epic's row delivered is read on its declared branch in the
+repository --project locates, as board.Outputs reads it. Direct commits must reach the remote planning-records branch. Product
 outputs must reach this epic's base on their long-lived branch or, while this epic has no base there,
 the initiative branch its initiative, given on the board or with --others, declares for it, else that
 branch itself. The producer epic's other rows and its closure gate nothing. Tasks that name each
@@ -53,7 +51,7 @@ a file naming no long-lived branch with an epic base,
 naming why; a hold line for each reserved row; a blocked line for a free row whose dependencies are
 not delivered, whose joined task is unavailable, whose epic a prerequisite holds or whose base lacks one
 of its Prerequisite Heads; an output line for each producer output a row naming another epic's row was read for, naming the output, the consumer commit and whether it is
-available there; a merge line for an open pull request, never a draft, that targets the epic base
+available there, or that an open finding on its epic's agent review holds it; a merge line for an open pull request, never a draft, that targets the epic base
 when its test plan has passed, or for an open pull request titled with the tag of an open issue of a
 delivery-unit kind that delivers that issue, as the kind's delivering_pulls reads it, when its test
 plan has passed and the issue's target is one a unit line could name; and an unresolved line for an
@@ -501,7 +499,7 @@ def survey(args: argparse.Namespace) -> int:
 def uncarried(board: Board, key: Key, bases: list[str], project: str) -> str:
     """The first of the epic's bases a unit changes that lacks one of its Prerequisite Heads, as
     artifacts/delivery-branches.md states them, read in the project checkout, or '' when each holds them."""
-    reviews = board.prerequisite_reviews(key)
+    reviews = board.prerequisite_reviews(key, whole=True)
     for base in bases:
         for review in reviews:
             for ref, sha in carried(key[0], base, [review]).items():

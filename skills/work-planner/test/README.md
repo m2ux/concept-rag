@@ -44,7 +44,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_deps](test_deps.py) | [deps](../scripts/deps.py) checks the task graph and proposes the rows that can share a pull request |
 | [test_development_link](test_development_link.py) | Development links added and removed by [development-link](../scripts/development-link.py), and read back from both ends |
 | [test_dispatch](test_dispatch.py) | Continuous dispatch from real delivery surveys and observed worker events |
-| [test_epic_start](test_epic_start.py) | [epic_start](../scripts/epic_start.py): an initiative declaring it starts each epic from its reviewed prerequisites, on a base carrying theirs, and any other initiative waits for the merge, as every script reads the one rule |
+| [test_epic_start](test_epic_start.py) | [epic_start](../scripts/epic_start.py): an initiative declaring it starts each epic from its reviewed prerequisites, or each task from the merged tasks it names, on a base carrying theirs, and any other initiative waits for the merge, as every script reads the one rule |
 | [test_format](test_format.py) | [format](../scripts/format.py) on standalone issues |
 | [test_hotfix](test_hotfix.py) | [hotfix](../scripts/hotfix.py): a hot-fix's identity, labels, target, board status, delivering pull requests, delivery unit state and agent review rule, each reached through the Kind interface the module supplies, which is all it exports |
 | [test_initiative_branch](test_initiative_branch.py) | [initiative_branch](../scripts/initiative_branch.py): one merge target for an epic base, which every script reading it agrees on, declared or not |
@@ -132,7 +132,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [statuses](../scripts/statuses.py) | [test_board](test_board.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
 | [sync](../scripts/sync.py) | [test_align](test_align.py), [test_initiative_branch](test_initiative_branch.py), [test_link_capture](test_link_capture.py), [test_shared](test_shared.py), [test_sync](test_sync.py) |
 | [testplan](../scripts/testplan.py) | [test_align](test_align.py), [test_testplan](test_testplan.py) |
-| [issue_records](../scripts/issue_records.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_progress](test_progress.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
+| [issue_records](../scripts/issue_records.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_epic_start](test_epic_start.py), [test_progress](test_progress.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
 | [proposal](../scripts/proposal.py) | [test_kinds](test_kinds.py) |
 | [standalone](../scripts/standalone.py) | [test_kinds](test_kinds.py) |
 | [task](../scripts/task.py) | [test_kinds](test_kinds.py) |
@@ -154,6 +154,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [task-pull-request-merge](../protocols/task-pull-request-merge.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py) |
 | [hotfix](../artifacts/hotfix.md) | [test_kind_operations](test_kind_operations.py) |
 | [work-kind](../artifacts/work-kind.md) | [test_kind_operations](test_kind_operations.py) |
+| [epic](../artifacts/epic.md) | [test_plan_mode](test_plan_mode.py) |
 | [delivery-branches](../artifacts/delivery-branches.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_worktrees](test_worktrees.py) |
 | [planning-record](../artifacts/planning-record.md) | [test_plan_mode](test_plan_mode.py) |
 | [review-finding](../artifacts/review-finding.md) | [test_plan_mode](test_plan_mode.py) |
