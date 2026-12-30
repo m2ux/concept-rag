@@ -128,7 +128,7 @@ A delivered row, and the integration pull request, are not activity.
 
 ### Epic Handoff
 
-An open epic whose acceptance criteria are all ticked is handed off. [Item Status](board-status.md#item-status) places it In Review when its current agent review passes, and holds it In Progress while that review is missing or failing. The queue neither readies, parks nor releases it, and it holds its initiative In Progress as an epic In Review does.
+An open epic whose acceptance criteria are all ticked is handed off. [Item Status](board-status.md#item-status) places it In Review once its agent review evidence passes, and holds it In Progress until then. The queue neither readies, parks nor releases it, and it holds its initiative In Progress as an epic In Review does.
 
 ### Task Eligibility
 

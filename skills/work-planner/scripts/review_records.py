@@ -117,10 +117,12 @@ def check(pr, records, prerequisites=None):
 
 
 def open_finding(pr, records):
-    """Whether the pull request's last record holds a finding not fixed. It decides whatever head it names: a
-    push leaves a finding open until a later record fixes it. A pull request with no record holds none."""
-    matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
-    findings = matching[-1].get('findings') if matching else None
+    """Whether the pull request's latest record, by reviewed_at and then by its place in records, holds a finding
+    not fixed. It decides whatever head it names: a push leaves a finding open until a later record fixes it. A
+    pull request with no record holds none."""
+    matching = [(str(r.get('reviewed_at') or ''), place, r) for place, r in enumerate(records)
+                if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
+    findings = max(matching)[2].get('findings') if matching else None
     return any(not isinstance(finding, dict) or finding.get('disposition') != 'fixed'
                for finding in (findings if isinstance(findings, list) else []))
 

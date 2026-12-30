@@ -44,8 +44,8 @@ An epic that has left the initiative's table is not read.
 Only an initiative, an epic or an issue of a delivery-unit kind stands In Review. A task issue is In
 Progress while its pull request is open, and Done once that pull request merges into the epic base
 and the issue closes as completed. An open initiative is In Review when every acceptance criterion is ticked. An epic also
-requires current published agent review evidence from --agent-reviews; a missing or failing review
-holds it In Progress.
+requires current published agent review evidence from --agent-reviews, its own and that of each unmerged
+epic it is built on; a missing or failing review holds it In Progress.
 
 The board's Status field offers Backlog, Ready, In Progress and Done, and In Review optionally;
 statuses.py holds the field, the option body files and the fallback for an option the board lacks.
@@ -69,8 +69,7 @@ Printed: the gh call for each issue to add, item to remove, Status to set and as
 remove, which statuses.py renders within the DELIVERY jurisdiction. Run the calls, fetch the issues
 and items again and re-run: the board is current when nothing is left to do.
 """
-from review_records import (checks_problem, epic_check, integrations, load_records, open_finding,
-                            open_integrations)
+from review_records import checks_problem, epic_check, integrations, load_records, open_finding
 
 import argparse
 import json
@@ -465,9 +464,7 @@ class Board:
         early = self.early_prerequisites(key, whole)
         found = []
         for epic in sorted(early.union(*(self.prerequisites(e, whole) for e in {key, *early})) - {key}):
-            issue = self.issues.get(epic)
-            if issue and is_epic(issue):
-                found += integrations(issue, list(self.pulls.values()), self.declared(issue) or {})
+            found += self.reviews_of(epic)
         return found
 
     def awaited_reviews(self, key: Key) -> list[dict]:
@@ -485,14 +482,14 @@ class Board:
         return None
 
     def evidence_gap(self, key: Key) -> str | None:
-        """The first record of an unmerged epic this one is built on that the run was not given, its review
-        pull request included, or None."""
+        """The first record of an unmerged epic this one is built on that the run was not given, or None. The
+        review pull request of one whose criteria are all ticked is among them; any other may have none yet."""
         early = self.early_prerequisites(key)
         if gap := self.record_gap(early):
             return gap
         for epic in sorted(early):
             issue = self.issues[epic]
-            if is_epic(issue) and not integrations(issue, list(self.pulls.values()), self.declared(issue) or {}):
+            if is_epic(issue) and criteria_met(issue) and not self.reviews_of(epic):
                 return f'no review pull request of prerequisite epic {label(epic, self.home)} is given'
         return None
 
@@ -503,19 +500,24 @@ class Board:
 
     def review_problem(self, key: Key) -> str | None:
         """Why the review evidence does not support the epic's handoff, or None: its own, then that of each
-        epic it is built on whose review is open."""
+        epic it is built on whose review has not merged."""
         if problem := self.own_review_problem(key):
             return problem
         for epic in sorted(self.early_prerequisites(key)):
-            if self.open_reviews(epic) and (problem := self.own_review_problem(epic)):
+            merged = self.reviews_of(epic) and not self.open_reviews(epic)
+            if is_epic(self.issues[epic]) and not merged and (problem := self.own_review_problem(epic)):
                 return f'{label(epic, self.home)}, which it is built on: {problem}'
         return None
 
-    def open_reviews(self, key: Key) -> list[dict]:
-        """The epic's open integration pull requests, none for an issue not given or that is no epic."""
+    def reviews_of(self, key: Key) -> list[dict]:
+        """The epic's open and merged integration pull requests, none for an issue not given or that is no epic."""
         issue = self.issues.get(key)
-        return (open_integrations(issue, list(self.pulls.values()), self.declared(issue) or {})
+        return (integrations(issue, list(self.pulls.values()), self.declared(issue) or {})
                 if issue and is_epic(issue) else [])
+
+    def open_reviews(self, key: Key) -> list[dict]:
+        """Those of the epic's integration pull requests still open."""
+        return [p for p in self.reviews_of(key) if p['state'] == 'open']
 
     def finding_holds(self, key: Key) -> str:
         """The first open review of the epic whose agent review holds an open finding, or empty. It holds each
@@ -537,11 +539,11 @@ class Board:
 
     def handed_off(self, key: Key) -> bool:
         """Whether an open epic is handed off with its evidence passing, as Epic Start in artifacts/epic.md
-        reads it: every criterion ticked, its agent review current, and its head checks passing."""
+        reads it: every criterion ticked, its own agent review current, and its head checks passing."""
         issue = self.issues.get(key)
         if not issue or issue['state'] != 'open' or not is_epic(issue) or not criteria_met(issue):
             return False
-        return not self.review_problem(key) and not any(map(checks_problem, self.open_reviews(key)))
+        return not self.own_review_problem(key) and not any(map(checks_problem, self.open_reviews(key)))
 
     def prerequisite_met(self, key: Key, home: Key, why: str) -> Resolution:
         """Whether an issue a Depends on cell of home's table names is delivered, or, where home is an

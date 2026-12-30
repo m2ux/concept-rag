@@ -157,6 +157,15 @@ class Chain(unittest.TestCase):
                    paths['reviews'], '--board', 'users/o/projectsV2/9', '--fields', paths['fields'], '--out',
                    str(self.root / 'out'), '--assignee', 'me', *args)
 
+    def sync_board(self):
+        """The sync board, given every epic."""
+        paths = self.write()
+        return run('board.py', str(self.root / 'issue-1.json'), '--epics',
+                   *(str(self.root / f'issue-{n}.json') for n in (2, 3, 4)), '--prs', paths['prs'], '--links',
+                   paths['links'], '--agent-reviews', paths['reviews'], '--board', 'users/o/projectsV2/9',
+                   '--fields', paths['fields'], '--items', paths['items'], '--out', str(self.root / 'out'),
+                   '--assignee', 'me')
+
     def assert_start(self, starts: bool) -> None:
         """Both the survey and the queue let E01 start, or neither does."""
         survey, queue = self.survey(), self.queue()
@@ -253,6 +262,11 @@ class Gate(Chain):
     def test_an_epic_further_down_losing_its_handoff_holds_the_whole_chain(self):
         self.hand_off_e01()
         self.epics['e00'] = self.epic(2, 'E00')
+        self.assertIn('blocked I07:E02:W01: prerequisite epic #2 neither', self.survey())
+
+    def test_the_wait_leaves_out_an_epic_whose_own_evidence_passes(self):
+        self.hand_off_e01()
+        self.records['e00']['findings'] = [{'description': 'Gap', 'severity': 'blocking', 'disposition': 'open'}]
         self.assertIn('blocked I07:E02:W01: prerequisite epic #2 neither', self.survey())
 
 
@@ -456,17 +470,9 @@ class ReviewCurrency(Chain):
         self.assertIn('its unmerged prerequisite bases are none', run('agent_review.py', *given).stdout)
 
     def test_the_sync_board_reads_the_same_currency(self):
-        def status() -> str:
-            paths = self.write()
-            done = run('board.py', str(self.root / 'issue-1.json'), '--epics',
-                       *(str(self.root / f'issue-{n}.json') for n in (2, 3, 4)), '--prs', paths['prs'], '--links',
-                       paths['links'], '--agent-reviews', paths['reviews'], '--board', 'users/o/projectsV2/9',
-                       '--fields', paths['fields'], '--items', paths['items'], '--out', str(self.root / 'out'),
-                       '--assignee', 'me')
-            return done.stdout + done.stderr
-        self.assertNotIn('handoff blocked', status())
+        self.assertNotIn('handoff blocked', self.sync_board().stdout)
         self.records['e01'] = self.record('e01', e00='c' * 40)
-        self.assertIn('#3: #11: stale agent review', status())
+        self.assertIn('#3: #11: stale agent review', self.sync_board().stdout)
 
 
 class DraftHold(Chain):
@@ -702,6 +708,11 @@ class FindingHold(TaskStart):
         self.records = {'first': self.finding('e00'), 'e00': self.finding('e00', 'fixed')}
         self.assert_offered('E01:W01', 'E01:W02')
 
+    def test_the_latest_record_decides_whatever_order_the_records_stand_in(self):
+        fixed = {**self.finding('e00', 'fixed'), 'reviewed_at': '2026-12-28T11:00:00Z'}
+        self.records = {'later': fixed, 'earlier': {**self.finding('e00'), 'head': 'c' * 40}}
+        self.assert_offered('E01:W01', 'E01:W02')
+
     def test_a_missing_or_stale_review_holds_nothing(self):
         for records in ({}, {'e00': {**self.record('e00'), 'head': 'c' * 40}}):
             with self.subTest(records=len(records)):
@@ -732,6 +743,18 @@ class MergedHandoff(TaskStart):
                 self.assertEqual(done.returncode, 1)
                 self.assertIn('#3: o/r#2, which it is built on: #10: ', done.stderr)
                 self.assertIn('handoff blocked', done.stderr)
+
+    def test_a_carried_epic_still_needing_an_unstarted_one_blocks_it_as_unfinished_work(self):
+        """E00's W02 names a task of E02, which has neither started nor opened a review."""
+        self.epics['e00'] = self.tasked(2, 'E00', ('W01', 9, ''), ('W02', None, self.named('E02', 4)))
+        self.epics['e02'] = self.tasked(4, 'E02', ('W01', None, ''))
+        for which in ('missing', 'passing'):
+            with self.subTest(e00_review=which):
+                done = self.sync_board()
+                self.assertNotIn('is given', done.stdout + done.stderr)
+                self.assertIn('which it is built on: ', done.stdout + done.stderr)
+                self.assertIn('#3: #', done.stdout + done.stderr)
+            self.records['e00'] = self.record('e00')
 
     def test_it_is_made_with_a_draft_that_waits_for_each_carried_epic(self):
         self.records['e00'] = self.record('e00')

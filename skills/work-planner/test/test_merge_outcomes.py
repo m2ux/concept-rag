@@ -265,7 +265,8 @@ class MergeOutcomes(unittest.TestCase):
             with self.subTest(mode=mode):
                 fetch = next(line for line in (ROOT / 'modes' / f'{mode}-mode.md').read_text().splitlines()
                              if '#fetch-all-delivery-pull-requests)' in line)
-                self.assertIn("and the issue of each epic its initiatives' rows name that is no item", fetch)
+                self.assertIn("and the issue of each epic its initiatives' rows or its epics' task rows name that is "
+                              'no item', fetch)
         collection = section(PULL.read_text(), '4. Fetch Plan-Linked Pull Requests')
         self.assertIn('every issue the caller supplied', collection)
 

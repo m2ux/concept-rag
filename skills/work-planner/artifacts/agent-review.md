@@ -59,7 +59,7 @@ Each finding contains `description`, `severity` (`blocking` or `nonblocking`) an
 
 ### Open Finding
 
-A finding that is not `fixed` in the last record published for a pull request. It stays open whatever head the pull request moves to, until a later record holds it fixed. A pull request with no record has none. `review_records.open_finding` implements it.
+A finding that is not `fixed` in the latest record, by `reviewed_at`, published for a pull request. It stays open whatever head the pull request moves to, until a later record holds it fixed. A pull request with no record has none. `review_records.open_finding` implements it.
 
 ### Review Inputs
 
