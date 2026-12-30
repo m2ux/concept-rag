@@ -18,7 +18,6 @@ from title_tags import is_epic, tags
 from kinds import Tips, general_review, interface, kind_of
 
 
-
 def load_records(path):
     """Read a list of review records; absent evidence is an empty list."""
     if not path:
@@ -79,6 +78,8 @@ def check(pr, records, prerequisites=None):
     matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == identity]
     if not matching:
         return 'missing agent review'
+    if not matching[-1].get('head'):
+        return 'agent review record cannot be read'
     head, base = (pr.get('head') or {}).get('sha'), (pr.get('base') or {}).get('sha')
     if not all(isinstance(s, str) and re.fullmatch(r'[0-9a-f]{40}', s) for s in (head, base)):
         return 'missing current integration head or target SHA'
@@ -118,13 +119,15 @@ def check(pr, records, prerequisites=None):
 
 
 def open_finding(pr, records):
-    """Whether the pull request's last record holds a finding not fixed. It decides whatever head it names: a
-    push leaves a finding open until a later record fixes it. A record holding no list of findings, as one that
-    could not be read, counts as holding an open one. A pull request with no record holds none."""
+    """Whether the last record naming the pull request's head, or, while none does, its last record, holds a
+    finding not fixed, so a push leaves one open until a later record fixes it. A record that could not be read
+    names no head and may name this one, and a record with no list of findings counts as holding an open one. A
+    pull request with no record holds none."""
     matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
     if not matching:
         return False
-    findings = matching[-1].get('findings')
+    current = [r for r in matching if not r.get('head') or r['head'] == (pr.get('head') or {}).get('sha')]
+    findings = (current or matching)[-1].get('findings')
     return not isinstance(findings, list) or any(
         not isinstance(finding, dict) or finding.get('disposition') != 'fixed' for finding in findings)
 

@@ -67,7 +67,7 @@ The supplied freshly fetched complete REST pull request records, one JSON object
 
 ### Published Reviews
 
-The JSON list of published agent-review records fetched from their linked planning records, at its local file path.
+The JSON list of published agent-review records fetched from their linked planning records, listed as [Published Reviews](agent-review.md#published-reviews) states, at its local file path.
 
 ### Issue Link Snapshot
 
