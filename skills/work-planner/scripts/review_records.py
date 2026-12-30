@@ -18,6 +18,9 @@ from title_tags import is_epic, tags
 from kinds import Tips, general_review, interface, kind_of
 
 
+REVIEWED_AT = re.compile(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ')
+
+
 def load_records(path):
     """Read a list of review records; absent evidence is an empty list."""
     if not path:
@@ -97,6 +100,8 @@ def check(pr, records, prerequisites=None):
     for name in ('reviewer', 'reviewed_at', 'scope', 'criteria', 'validation'):
         if not isinstance(record.get(name), str) or not record[name].strip():
             return f'incomplete agent review: {name}'
+    if not timed(record):
+        return 'incomplete agent review: reviewed_at is no UTC time such as 2026-12-28T10:00:00Z'
     url = record.get('url')
     if not web_url(url) or not linked_record(pr.get('body'), url):
         return 'agent review record is not linked from the pull request'
@@ -116,12 +121,20 @@ def check(pr, records, prerequisites=None):
     return None
 
 
+def timed(record):
+    """Whether the record's reviewed_at has the one form whose text sorts by time."""
+    return bool(REVIEWED_AT.fullmatch(str(record.get('reviewed_at') or '')))
+
+
 def open_finding(pr, records):
     """Whether the pull request's latest record, by reviewed_at and then by its place in records, holds a finding
     not fixed. It decides whatever head it names: a push leaves a finding open until a later record fixes it. A
-    pull request with no record holds none."""
+    record not timed leaves the latest unknown, which counts as an open finding. A pull request with no record
+    holds none."""
     matching = [(str(r.get('reviewed_at') or ''), place, r) for place, r in enumerate(records)
                 if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
+    if not all(timed(r) for *_, r in matching):
+        return True
     findings = max(matching)[2].get('findings') if matching else None
     return any(not isinstance(finding, dict) or finding.get('disposition') != 'fixed'
                for finding in (findings if isinstance(findings, list) else []))

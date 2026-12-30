@@ -22,7 +22,7 @@ Confirm from [Prerequisite Records](#prerequisite-records) that each prerequisit
 
 #### 4. Provide Prerequisite Evidence
 
-Provide the [Prerequisite Evidence](#prerequisite-evidence), identifying each confirmed prerequisite and missing condition. Only a confirmed result permits an unstarted epic's bases to be created or its task to be dispatched.
+Provide the [Prerequisite Evidence](#prerequisite-evidence), identifying each confirmed prerequisite, the epic's [Carried Bases](delivery-branches.md#carried-bases) and each missing condition. Only a confirmed result permits an unstarted epic's bases to be created or its task to be dispatched.
 
 ### Inspect Epic Delivery
 
@@ -58,7 +58,7 @@ Provide the integration readiness in [Delivery State](#delivery-state), with the
 
 ### Prerequisite Evidence
 
-Each prerequisite has its issue identity and completion state, expected delivery bases and their merge evidence, or its evidence under [Epic Start](#epic-start) with its [Carried Bases](delivery-branches.md#carried-bases). The result identifies confirmed and missing conditions for the candidate epic.
+Each prerequisite has its issue identity and completion state, expected delivery bases and their merge evidence, or its evidence under [Epic Start](#epic-start). With them stand the epic's [Carried Bases](delivery-branches.md#carried-bases), those of each unmerged epic it is built on under [Epic Start](#epic-start) or [Task Start](#task-start). The result identifies confirmed and missing conditions for the candidate epic.
 
 ### Delivery State
 
@@ -75,20 +75,20 @@ An epic can start once its Open Questions section is empty and each prerequisite
 - A [delivered](#delivered-epic) prerequisite does.
 - An unmerged prerequisite does where the [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration) of the dependent epic's initiative admits it and both epics have the same [merge target](delivery-branches.md#merge-target): they belong to one initiative, or neither one's initiative has an [initiative branch](delivery-branches.md#initiative-branches). The prerequisite may sit in any repository.
   - `reviewed` admits a [handed-off](board-queue.md#epic-handoff) prerequisite. Its current [agent review](agent-review.md#review-record) and every check on its review pull requests' heads pass, and so do those of each unmerged epic it is built on in turn. A head with no check passes.
-  - `merged` admits one whose every task row is delivered, while no agent review of it holds an [open finding](agent-review.md#open-finding).
+  - `merged` admits an open one that has a review pull request and whose every task row is delivered, while no agent review of it holds an [open finding](agent-review.md#open-finding).
 - Any other prerequisite holds the epic: it starts no work, and once started it takes no new task until the prerequisite lets it start again.
 
 A handed-off prerequisite stands In Review until the user merges it. `board.Board.prerequisite_met` implements the rule.
 
 ### Task Start
 
-A free task can start once its epic is Ready or In Progress, no prerequisite holds that epic under [Epic Start](#epic-start), and each entry its Depends on cell names is met:
+A free task can start once its epic is Ready or In Progress, no prerequisite holds that epic under [Epic Start](#epic-start), its base holds each of its [Prerequisite Heads](delivery-branches.md#prerequisite-heads), and each entry its Depends on cell names is met:
 
 - A row of its own epic is met once it is delivered.
 - A row of another epic is met once it is delivered, as by its merge into that epic's base, and each output it delivered is available as [Producer Outputs](delivery-branches.md#producer-outputs) states.
   - Under a `merged` [Epic Start Declaration](initiative-issue-body.md#epic-start-declaration), the task's own epic base takes the other epic's as one of its [Carried Bases](delivery-branches.md#carried-bases), whether or not that epic has been reviewed. The task starts once its base holds the output.
-  - Otherwise the output reaches that base with the other epic's merge, or with a prerequisite [Epic Start](#epic-start) admitted.
-  - While an agent review of a carried epic holds an [open finding](agent-review.md#open-finding), no further task naming a row of that epic starts. One already under way finishes, and takes the fix when its base does.
+  - Otherwise that base takes the output from its [merge target](delivery-branches.md#merge-target) once the other epic has merged there, or from a prerequisite [Epic Start](#epic-start) admitted.
+  - While an agent review of a carried epic holds an [open finding](agent-review.md#open-finding), or its linked record cannot be read, no further task naming a row of that epic starts. One already under way finishes, and takes the fix when its base does.
 - An issue is met once it is closed as completed.
 
 A row waits for nothing its siblings wait on. `board.Board.met` implements the rule.

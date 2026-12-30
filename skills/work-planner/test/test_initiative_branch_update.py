@@ -113,8 +113,9 @@ class CarriedBases(unittest.TestCase):
     def test_a_prepared_base_is_updated_with_the_bases_it_carries(self):
         prepare = section(BRANCHES, '5. Create Missing Epic Bases')
         self.assertLess(prepare.index('(#publish-missing-branch)'), prepare.index(
-            '- For each base, created here or kept, that has [Carried Bases](#carried-bases) or lacks one of its '
-            '[Prerequisite Heads](#prerequisite-heads), '
+            '- For each base, created here or kept, that has [Carried Bases](#carried-bases), lacks one of its '
+            '[Prerequisite Heads](#prerequisite-heads), or lacks an [output](#producer-outputs) its merge target '
+            'holds and an undelivered row of its epic names, '
             '[Update Epic Base](#update-epic-base)'))
         self.assertIn('no task starts on it', prepare)
 

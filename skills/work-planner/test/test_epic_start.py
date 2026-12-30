@@ -632,8 +632,8 @@ class MergedWholeEpic(TaskStart):
 
     def test_it_holds_the_epic_until_every_task_is_merged(self):
         self.assert_start(False)
-        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with a task not merged into its base or an open '
-                      'agent review finding', self.survey())
+        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with a task not merged into its base, no review '
+                      'pull request or an open agent review finding', self.survey())
         self.deliver_tasks()
         self.assert_start(True)
 
@@ -649,6 +649,21 @@ class MergedWholeEpic(TaskStart):
                              body='## Overview\n\nBranch: `i08/main`\n\n' + initiative_body(
                                  (f"[E00]({url('issues', 2)})", '')))]
         self.assert_start(False)
+
+    def test_a_prerequisite_closed_as_not_planned_holds_it(self):
+        self.deliver_tasks()
+        self.epics['e00'].update(state='closed', state_reason='not_planned')
+        self.assert_start(False)
+
+    def test_a_prerequisite_with_no_review_pull_request_holds_it(self):
+        self.deliver_tasks()
+        del self.pulls['e00']
+        self.assert_start(False)
+
+    def test_the_wait_leaves_out_an_epic_a_task_alone_names(self):
+        self.epics['e02'] = self.tasked(4, 'E02', ('W01', None, ''))
+        self.epics['e01'] = self.tasked(3, 'E01', ('W01', None, ''), ('W02', None, self.named('E02', 4)))
+        self.assertIn('blocked I07:E01:W01: prerequisite epic #2 with', self.survey())
 
     def test_an_open_finding_holds_it(self):
         self.deliver_tasks()
@@ -712,6 +727,19 @@ class FindingHold(TaskStart):
         fixed = {**self.finding('e00', 'fixed'), 'reviewed_at': '2026-12-28T11:00:00Z'}
         self.records = {'later': fixed, 'earlier': {**self.finding('e00'), 'head': 'c' * 40}}
         self.assert_offered('E01:W01', 'E01:W02')
+
+    def test_a_record_in_another_time_form_holds_it_until_corrected(self):
+        for when in ('2026-12-28', '2026-12-28T10:00:00+00:00', ''):
+            with self.subTest(when=when):
+                self.records = {'e00': {**self.record('e00'), 'reviewed_at': when}}
+                self.assert_offered('E01:W02')
+
+    def test_it_holds_nothing_under_the_other_starts(self):
+        self.records = {'e00': self.finding('e00')}
+        for declaration in (EARLY, ''):
+            with self.subTest(declaration=declaration):
+                self.declaration = declaration
+                self.assert_offered('E01:W01', 'E01:W02')
 
     def test_a_missing_or_stale_review_holds_nothing(self):
         for records in ({}, {'e00': {**self.record('e00'), 'head': 'c' * 40}}):

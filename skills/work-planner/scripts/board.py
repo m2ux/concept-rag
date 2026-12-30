@@ -565,9 +565,10 @@ class Board:
         return Resolution.MET if all(map(self.handed_off, built_on)) else answer
 
     def whole_epic_merged(self, key: Key, why: str) -> Resolution:
-        """Whether every task row of an epic is delivered, with no open finding on its review."""
+        """Whether every task row of an open epic is delivered, with a review pull request, whose head its
+        dependents' bases are asked for, and no open finding on it."""
         _, tasks = self.tasks(key)
-        if not tasks or self.finding_holds(key):
+        if not tasks or self.issues[key]['state'] != 'open' or not self.reviews_of(key) or self.finding_holds(key):
             return Resolution.UNMET
         return weakest([self.row_delivered(key, task, why) for task in tasks])
 
@@ -576,7 +577,7 @@ class Board:
         admit, else their completion."""
         if any(is_initiative(issue) and start(issue) == MERGED and self.lists(parent, key)
                for parent, issue in self.issues.items()):
-            unmet = 'with a task not merged into its base or an open agent review finding'
+            unmet = 'with a task not merged into its base, no review pull request or an open agent review finding'
             waits = [epic for epic in self.prerequisites(key, whole=True) if not issue_done(self.issues[epic])
                      and self.whole_epic_merged(epic, label(key, self.home)) is not Resolution.MET]
         else:
