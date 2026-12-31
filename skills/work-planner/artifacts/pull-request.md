@@ -74,9 +74,9 @@ The observed or updated Development relation for a pull request.
     - Require [Removal Decision](#removal-decision).
     - Remove Development Link with those identities.
 
-**Set Development Link.**  Add one pull request to an issue's Development relation, read the relation back from both ends, and provide [Development Relation](#development-relation) to the requester, or [Failure](#failure) if the operation fails.
+**Set Development Link.**  Add one pull request to an issue's Development relation, read the relation back from both ends, keep the Status of the issue's board items, and provide [Development Relation](#development-relation) to the requester, or [Failure](#failure) if the operation fails.
 
-**REST gap:** REST exposes no write to the Development relation; `addCloseIssueReferences` is a GraphQL mutation alone.
+**REST gap:** REST exposes no write to the Development relation; `addCloseIssueReferences` is a GraphQL mutation alone. REST lists no issue's board items either; each board's Status is written through REST.
 
 Command values follow [workspace](#workspace).
 
@@ -86,8 +86,10 @@ Command values follow [workspace](#workspace).
 
 - The issue and [pull request](#identity) may sit in different repositories, and the pull request may be a draft on any base branch.
 - The script reads both node ids through REST and sends `addCloseIssueReferences` from a generated query file, so the command runs outside `sbx`, where `gh` reaches the tracker.
-- Exit 0 means the issue holds the pull request exactly once, the pull request holds the issue, and every other link on the issue stands. Running it again for a linked pair holds the same relation.
-- Exit 1 prints `failed:` with the operation, the step and the tracker's error, or `discrepancy:` with the relation read back.
+- GitHub's project rule moves a linked issue's board item to In Progress shortly after the link. The script reads the item's Status on each board before a new link, watches the items for a short, bounded time after it, and prints `restored:` for each one it returned to its earlier Status.
+- Exit 0 means the issue holds the pull request exactly once, the pull request holds the issue, every other link on the issue stands, and no item is left where the rule moved it. Running it again for a linked pair holds the same relation.
+- Exit 1 prints `failed:` with the operation, the step and the tracker's error, or `discrepancy:` with the relation read back. Unreadable board items are such a failure, and nothing is linked.
+- Exit 1 with `unrestored:` leaves the link standing. It names each item not confirmed at its earlier Status, that Status and why; [Place Issue on Board](board.md#place-issue-on-board) with that Status settles it, since linking the pair again restores nothing.
 
 **Remove Development Link.**  Remove one pull request from an issue's Development relation, read the relation back from both ends, and provide [Development Relation](#development-relation) to the requester, or [Failure](#failure) if the operation fails.
 
@@ -531,7 +533,7 @@ The supplied destination for a complete Development snapshot. The snapshot is ab
 
 ### Development Relation
 
-The issue and pull request identities verified from both ends, or an explicit unreadable or failed relation. eg `issue m2ux/workflow-server#637: m2ux/workflow-server#950`, `pull request m2ux/workflow-server#950: m2ux/workflow-server#637`, `verified: add m2ux/workflow-server#950 -> m2ux/workflow-server#637`
+The issue and pull request identities verified from both ends, or an explicit unreadable or failed relation. eg `issue m2ux/workflow-server#637: m2ux/workflow-server#950`, `pull request m2ux/workflow-server#950: m2ux/workflow-server#637`, `verified: add m2ux/workflow-server#950 -> m2ux/workflow-server#637`, `restored: m2ux/workflow-server#637 on board m2ux/5 stands at In Review`
 
 ### Repository List
 

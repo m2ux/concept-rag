@@ -42,7 +42,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_command_contracts](test_command_contracts.py) | Documented commands preserve optional values, context and requested writes |
 | [test_deliver](test_deliver.py) | The work [deliver](../scripts/deliver.py) finds available on a theme board, and the rows it reserves and releases; [deliver](../scripts/deliver.py) reaches each kind of work through the script registry and each shared rule through its single home |
 | [test_deps](test_deps.py) | [deps](../scripts/deps.py) checks the task graph and proposes the rows that can share a pull request |
-| [test_development_link](test_development_link.py) | Development links added and removed by [development-link](../scripts/development-link.py), and read back from both ends |
+| [test_development_link](test_development_link.py) | Development links added and removed by [development-link](../scripts/development-link.py), and read back from both ends, with each board item a new link moved returned to its Status |
 | [test_dispatch](test_dispatch.py) | Continuous dispatch from real delivery surveys and observed worker events |
 | [test_epic_start](test_epic_start.py) | [epic_start](../scripts/epic_start.py): an initiative declaring it starts each epic from its reviewed prerequisites, or each task from the merged tasks it names, on a base carrying theirs, and any other initiative waits for the merge, as every script reads the one rule |
 | [test_format](test_format.py) | [format](../scripts/format.py) on standalone issues |
