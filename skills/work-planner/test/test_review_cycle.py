@@ -621,10 +621,18 @@ class OneOwner(unittest.TestCase):
     def test_a_recorded_pass_is_held_to_the_answer_it_gives(self):
         """A record under another pull request's address shows here, since its own pull request does not report it."""
         self.assertRegex(self.step(3), r'(?m)^- Return to \[Read the Pass Due\]\(#1-read-the-pass-due\)\. Its answer reports the '
-                                       r'pass just recorded, .*, or that record is at fault\.$')
+                                       r'pass just recorded, .*, or that record is at fault, or the head or target has moved since and is '
+                                       r'read again\.$')
 
     def test_a_fault_of_a_record_calls_for_its_correction_in_one_place(self):
         self.assertEqual(len(re.findall(r'calls for no pass', self.OWNER.read_text())), 1)
+
+    def test_a_record_that_is_no_pass_is_never_corrected_into_one(self):
+        """Editing the names of a self-review, or typing in a missing author, would pass a head nobody else read."""
+        self.assertRegex(self.step(1), r'it calls for no pass\. Two are no such fault: .*, and one that \[Review Record\]\([^)]*\) '
+                                       r'gives as no pass is replaced by a new pass alone\.')
+        self.assertIn('A record whose reviewer is one of its authors, or that names no author, is no pass.',
+                      (ROOT / 'artifacts' / 'agent-review.md').read_text())
 
     def test_an_initiative_is_handed_over_only_where_its_review_is_all_it_lacks(self):
         """An epic still open, or a criterion unticked, leaves its initiative branch out of the Unmerged finding."""

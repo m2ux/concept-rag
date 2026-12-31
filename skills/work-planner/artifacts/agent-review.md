@@ -35,7 +35,7 @@ Command values follow [workspace](#workspace), [pull request json file](#pull-re
 
 One review pass. Each contains `pull_request` (the full GitHub URL), `head` and `base` (the full commit SHAs read), `base_ref` (the base branch's name), `url` (the published HTTPS record URL), `reviewer`, `authors`, `reviewed_at`, `scope`, `criteria`, `validation` and `findings`. The pull request body links the published record, which lives on the engineering branch, so publishing it leaves the head as it was read.
 
-- `reviewer` names the agent that read, and `authors` lists each session or agent that wrote what it read. A record whose reviewer is one of its authors is refused, and one naming no author is no pass.
+- `reviewer` names the agent that read, and `authors` lists each session or agent that wrote what it read. A record whose reviewer is one of its authors, or that names no author, is no pass.
 - `scope` describes what was read, with the inspected callers, what the reviewer returned on each finding of the pass before, and each excluded observation with its scope evidence and arising issue link. `criteria` and `validation` describe the evidence inspected and its results.
 - `reviewed_at` is when the pass was made, in ISO 8601, eg `2026-12-31T09:00:00Z`.
 - `findings` lists what the pass found, each with a `description` and `severity` (`blocking` or `nonblocking`), and is empty where it found nothing. The next record, and no edit of this one, shows a finding fixed.
