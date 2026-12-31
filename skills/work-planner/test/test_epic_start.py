@@ -623,8 +623,8 @@ class MergedWholeEpic(TaskStart):
     def test_it_holds_the_epic_until_every_task_is_merged(self):
         self.assert_start(False)
         self.assertIn('blocked I07:E01:W01: prerequisite epic #2 closed as not planned, or with a task not merged '
-                      'into its base, no review pull request, or an agent review that holds an open '
-                      'finding or cannot be read', self.survey())
+                      'into its base, no review pull request, or an open finding on its '
+                      'agent review', self.survey())
         self.deliver_tasks()
         self.assert_start(True)
 

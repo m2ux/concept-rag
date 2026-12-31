@@ -286,7 +286,7 @@ class MergeOutcomes(unittest.TestCase):
             Instructions(epic=source).integration()
 
     def test_removed_handoff_return_is_rejected_by_route_fixture(self):
-        source = EPIC.read_text().replace('review record, and return.', 'review record.')
+        source = EPIC.read_text().replace('#review-eligibility), and return.', '#review-eligibility).')
         with self.assertRaisesRegex(ValueError, 'not terminal'):
             Instructions(epic=source).integration()
 

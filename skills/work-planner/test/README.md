@@ -59,6 +59,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_renumber](test_renumber.py) | [renumber](../scripts/renumber.py) rewrites an initiative's epic numbers, or one epic's task numbers, across issue bodies |
 | [test_revision_check](test_revision_check.py) | An instrument runs at the commit a branch or tag resolves to, and the run leaves no checkout |
 | [test_review_cycle](test_review_cycle.py) | One review cycle holds every pull request: [review_cycle](../scripts/review_cycle.py) counts the passes its records hold, refuses one past the limit and any reviewer that wrote what it read, and passes only a head whose last pass found nothing; deliver.py offers no other pull request for merging, the cycle reads whether a head has only taken its base in, and [Review Cycle](../protocols/review-cycle.md) alone states the rule each runner links |
+| [test_review_home](test_review_home.py) | Agent review has one home: which scripts may read it, that no kind of work reaches it, that dependencies point one way, and that outside its two documents a file names a pull request and uses the answer alone |
 | [test_review_scope](test_review_scope.py) | An agent review record's scope notes waive no finding: each in-scope one leaves the head unpassed |
 | [test_shared](test_shared.py) | The body helpers [body_text](../scripts/body_text.py) owns, the title tags [title_tags](../scripts/title_tags.py) owns, the completion and issue identity [issue_records](../scripts/issue_records.py) owns, and the title-tag, pull-request home and epic pull-request title patterns every script reaches through their one definition: each shared predicate and the epic-base parser has one implementation, and [sync](../scripts/sync.py) holds only sync reporting |
 | [test_statuses](test_statuses.py) | The jurisdiction each mode's Status changes are held to, and the calls they render |
@@ -118,7 +119,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [hotfix](../scripts/hotfix.py) | [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py) |
 | [initiative](../scripts/initiative.py) | [test_kinds](test_kinds.py) |
 | [initiative_branch](../scripts/initiative_branch.py) | [test_epic_start](test_epic_start.py), [test_format](test_format.py), [test_initiative_branch](test_initiative_branch.py) |
-| [kinds](../scripts/kinds.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_format](test_format.py), [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py), [test_orphans](test_orphans.py), [test_progress](test_progress.py), [test_statuses](test_statuses.py), [test_sync](test_sync.py), [test_templates](test_templates.py) |
+| [kinds](../scripts/kinds.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_format](test_format.py), [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py), [test_orphans](test_orphans.py), [test_progress](test_progress.py), [test_review_home](test_review_home.py), [test_statuses](test_statuses.py), [test_sync](test_sync.py), [test_templates](test_templates.py) |
 | [lane](../scripts/lane.py) | [test_lane](test_lane.py) |
 | [lanes](../scripts/lanes.py) | [test_dispatch](test_dispatch.py), [test_lane](test_lane.py) |
 | [linked-pull-requests](../scripts/linked-pull-requests.py) | [test_link_capture](test_link_capture.py) |
@@ -150,8 +151,8 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | --- | --- |
 | `*/SKILL.md` | [test_modes](test_modes.py) |
 | [README](README.md) | [test_readme](test_readme.py) |
-| `SKILL.md` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py) |
-| `artifacts/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_command_contracts](test_command_contracts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py) |
+| `SKILL.md` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
+| `artifacts/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_command_contracts](test_command_contracts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
 | [pull-request](../artifacts/pull-request.md) | [test_merge_outcomes](test_merge_outcomes.py) |
 | [epic-integration](../protocols/epic-integration.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py) |
 | [task-pull-request-merge](../protocols/task-pull-request-merge.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py) |
@@ -161,10 +162,10 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [delivery-branches](../artifacts/delivery-branches.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_plan_mode](test_plan_mode.py), [test_worktrees](test_worktrees.py) |
 | [planning-record](../artifacts/planning-record.md) | [test_plan_mode](test_plan_mode.py) |
 | [review-finding](../artifacts/review-finding.md) | [test_plan_mode](test_plan_mode.py) |
-| [configuration](../configuration.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py) |
-| [conventions](../conventions.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_initiative_branch_update](test_initiative_branch_update.py), [test_review_cycle](test_review_cycle.py) |
-| [guidelines](../guidelines.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py) |
-| `modes/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_worktrees](test_worktrees.py) |
+| [configuration](../configuration.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
+| [conventions](../conventions.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_initiative_branch_update](test_initiative_branch_update.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
+| [guidelines](../guidelines.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
+| `modes/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py), [test_worktrees](test_worktrees.py) |
 | [plan-mode](../modes/plan-mode.md) | [test_plan_mode](test_plan_mode.py), [test_plan_publication](test_plan_publication.py) |
 | [propose-mode](../modes/propose-mode.md) | [test_plan_mode](test_plan_mode.py) |
 | [align-mode](../modes/align-mode.md) | [test_modes](test_modes.py) |
@@ -175,9 +176,9 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [issue-delivery](../protocols/issue-delivery.md) | [test_modes](test_modes.py) |
 | [task-merge](../protocols/task-merge.md) | [test_modes](test_modes.py) |
 | [proposal](../artifacts/proposal.md) | [test_plan_mode](test_plan_mode.py) |
-| `protocols/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_worktrees](test_worktrees.py) |
-| `references/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py) |
-| [rules](../rules.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py) |
+| `protocols/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py), [test_worktrees](test_worktrees.py) |
+| `references/` | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
+| [rules](../rules.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py), [test_review_cycle](test_review_cycle.py), [test_review_home](test_review_home.py) |
 
 A folder row stays as code text because a link to a directory resolves to nothing a reader can open. [README](README.md) is this folder's own file, so [test_readme](test_readme.py) is the one row whose subject is the catalogue itself.
 

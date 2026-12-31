@@ -51,7 +51,7 @@ a file naming no long-lived branch with an epic base,
 naming why; a hold line for each reserved row; a blocked line for a free row whose dependencies are
 not delivered, whose joined task is unavailable, whose epic a prerequisite holds or whose base lacks one
 of its Prerequisite Heads; an output line for each producer output a row naming another epic's row was read for, naming the output, the consumer commit and whether it is
-available there, or that an open finding on its epic's agent review holds it; a merge line for each open pull request whose test plan has passed that may merge, and a review line
+available there, or that an open finding on its epic's review holds it; a merge line for each open pull request whose test plan has passed that may merge, and a review line
 naming what each other lacks, among those that target the epic base and those titled with the tag of an
 open issue of a delivery-unit kind that deliver that issue, as the kind's delivering_pulls reads it, into
 a target a unit line could name. A pull request may merge once it has passed its review, as review_cycle.py
@@ -81,7 +81,7 @@ check: it is printed as an unresolved line, offered once a run whose --project i
 repository finds its target declared, and does not fail the run.
 
 --progress and --review name the issues a dispatch settles: the In Progress a held row and its epic
-take, and the In Review a completed epic with current published agent review evidence takes, with a
+take, and the In Review a completed epic takes once its review has passed, with a
 draft line naming the Awaited Reviews of its own. An epic whose initiative is unread, as
 initiative_branch.declared_for reads it from the board items, --others and --prs, or one built on an epic
 the run was not given, blocks the handoff naming its initiative. --prs

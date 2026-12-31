@@ -22,8 +22,8 @@ other than as completed is removed, whether or not those bodies cite it. Each is
 match wins:
   Done         closed as completed
   (removed)    closed any other way
-  In Review    an open initiative whose criteria are all ticked; an epic with ticked criteria and
-               current agent review
+  In Review    an open initiative whose criteria are all ticked; an epic with ticked criteria
+               whose review has passed
   In Progress  a task issue an open pull request, draft or ready, delivers: its title names the
                epic by the initiative's row id, and its Development field links the issue; a task
                whose row links the planning record a session holds it with; an active epic with a
@@ -44,8 +44,8 @@ An epic that has left the initiative's table is not read.
 Only an initiative, an epic or an issue of a delivery-unit kind stands In Review. A task issue is In
 Progress while its pull request is open, and Done once that pull request merges into the epic base
 and the issue closes as completed. An open initiative is In Review when every acceptance criterion is ticked. An epic also
-requires current published agent review evidence from --agent-reviews, its own and that of each unmerged
-epic it is built on; a missing or failing review holds it In Progress.
+needs its own review to have passed, as --agent-reviews shows, and that of each unmerged epic it is built
+on; until then it is In Progress.
 
 The board's Status field offers Backlog, Ready, In Progress and Done, and In Review optionally;
 statuses.py holds the field, the option body files and the fallback for an option the board lacks.
@@ -545,7 +545,7 @@ class Board:
         return declared_for(self.outputs.branches, list(self.pulls.values()), tags(epic['title'])[0])
 
     def review_problem(self, key: Key) -> str | None:
-        """Why the review evidence does not support the epic's handoff, or None: its own, then that of each
+        """Why its reviews do not support the epic's handoff, or None: its own, then that of each
         epic it is built on whose review has not merged."""
         if problem := self.own_review_problem(key):
             return problem
@@ -582,13 +582,13 @@ class Board:
             for repo, base in unreviewed_bases(prs, initiative, epic)]
 
     def finding_holds(self, key: Key) -> str:
-        """The first open review of the epic whose agent review holds an open finding, and why, or empty. It holds each
+        """The first open review pull request of the epic with an open finding, and why, or empty. It holds each
         task needing one of the epic's, as Task Start in artifacts/epic.md states."""
         return next((f"{label((pr_repo(p), p['number']), self.home)} {why}" for p in self.open_reviews(key)
                      if (why := self.reviews.open_finding(p))), '')
 
     def own_review_problem(self, key: Key) -> str | None:
-        """Why the epic's own review evidence does not support its handoff, or None, as epic_reviews.epic_check
+        """Why the epic's own review does not support its handoff, or None, as epic_reviews.epic_check
         reads it."""
         issue = self.issues[key]
         if not is_epic(issue):
@@ -601,7 +601,7 @@ class Board:
 
     def handed_off(self, key: Key) -> bool:
         """Whether an open epic is handed off with its evidence passing, as Epic Start in artifacts/epic.md
-        reads it: every criterion ticked, its own agent review current, and its head checks passing."""
+        reads it: every criterion ticked, its own review passed, and its head checks passing."""
         issue = self.issues.get(key)
         if not issue or issue['state'] != 'open' or not is_epic(issue) or not criteria_met(issue):
             return False
@@ -640,7 +640,7 @@ class Board:
         if any(is_initiative(issue) and start(issue) == MERGED and self.lists(parent, key)
                for parent, issue in self.issues.items()):
             unmet = ('closed as not planned, or with a task not merged into its base, no review pull request, or an '
-                     'agent review that holds an open finding or cannot be read')
+                     'open finding on its agent review')
             waits = [epic for epic in self.prerequisites(key, whole=True) if not issue_done(self.issues[epic])
                      and self.whole_epic_merged(epic, label(key, self.home)) is not Resolution.MET]
         else:
