@@ -148,13 +148,19 @@ class IndependentReviewer(unittest.TestCase):
 
 
 class OpenFinding(unittest.TestCase):
-    def test_the_last_pass_says_whether_one_is_open(self):
+    def test_the_last_record_says_whether_one_is_open(self):
         pull = pull_of('epic')
         clean = reviewed(pull)
         self.assertFalse(open_finding(pull, []))
         self.assertFalse(open_finding(pull, [found(clean), clean]))
         self.assertTrue(open_finding(pull, [clean, found(clean)]))
         self.assertTrue(open_finding(pull, [clean, {'pull_request': pull['html_url']}]))
+
+    def test_a_record_naming_no_author_holds_one_open_and_uses_no_pass(self):
+        pull = pull_of('epic')
+        bare = {**found(reviewed(pull)), 'authors': None}
+        self.assertTrue(open_finding(pull, [bare]))
+        self.assertEqual(cycle(pull, [bare]).used, 0)
 
 
 class Moved(unittest.TestCase):

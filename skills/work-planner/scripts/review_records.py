@@ -3,7 +3,7 @@ request's review passes and says whether its head has passed, and epic_check, wh
 integration pull requests, for every script that reads them. What keeps a record current is the kind's to
 state, as kinds.review_of gives it. A record on an epic review whose base carries unmerged prerequisite
 bases, as carried reads them, also names each of those bases with its head. open_finding reads whether a pull
-request's last pass left a finding open, whichever head it read. epic_reviews finds an epic's review pull
+request's last record holds a finding, whichever head it read. epic_reviews finds an epic's review pull
 requests by their heads, and unlinked_reviews and unreviewed_bases what they leave unlinked and uncovered.
 """
 import json
@@ -81,11 +81,15 @@ class Cycle(NamedTuple):
         return f'{self.problem}; {self.used} of {LIMIT} review passes used'
 
 
+def records_of(pr, records):
+    """The pull request's own review records, in published order."""
+    return [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
+
+
 def passes(pr, records):
     """The records of the pull request's review passes, in published order. A record naming no author of what
     it read is no pass. One that could not be read, which names no head, is."""
-    return [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')
-            and (authors(r) or not r.get('head'))]
+    return [r for r in records_of(pr, records) if authors(r) or not r.get('head')]
 
 
 def authors(record):
@@ -102,9 +106,9 @@ def found_something(record):
 
 
 def open_finding(pr, records):
-    """Whether the pull request's last review pass found something, whichever head it read, so a push leaves the
-    finding open until a later pass finds nothing. A pull request with no pass holds none."""
-    made = passes(pr, records)
+    """Whether the pull request's last review record holds a finding, whichever head and authors it names, so a push
+    leaves the finding open until a later pass finds nothing. A pull request with no record holds none."""
+    made = records_of(pr, records)
     return bool(made) and found_something(made[-1])
 
 
@@ -131,10 +135,9 @@ def check(pr, records, prerequisites=None, project=''):
 
 def _problem(pr, records, prerequisites, project):
     """Why the last record leaves the head unpassed, or None when it is a clean pass of it."""
-    identity = pr.get('html_url')
-    if not web_url(identity) or not all(isinstance(pr.get(k), dict) for k in ('head', 'base')):
+    if not web_url(pr.get('html_url')) or not all(isinstance(pr.get(k), dict) for k in ('head', 'base')):
         return 'full REST pull request metadata required'
-    matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == identity]
+    matching = records_of(pr, records)
     if not matching:
         return 'missing agent review'
     record = matching[-1]
