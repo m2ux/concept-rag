@@ -300,6 +300,8 @@ class BoardDeliveryCallers(unittest.TestCase):
             '(../artifacts/pull-request.md#link-pull-request-to-issue)', '(../protocols/review-pull-request.md)',
             '(../artifacts/board-status.md#compute-board-changes) again')]
         self.assertEqual(positions, sorted(positions))
+        self.assertRegex(plan, r"\(\.\./artifacts/pull-request\.md#link-pull-request-to-issue\) with the review pull "
+                               r"request and the epic's issue\.")
 
     def test_no_document_reaches_a_retired_target(self):
         retired = re.compile(r'board-delivery\.md#(status-changes|compute-board-changes|compute-dispatch-status'

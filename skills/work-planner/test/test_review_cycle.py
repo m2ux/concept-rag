@@ -100,6 +100,13 @@ class OneRule(unittest.TestCase):
         self.assertIn('Drops the last key', read.problem)
 
     @every_kind
+    def test_a_hold_names_the_fifth_finding_whatever_was_recorded_after(self, pull, clean):
+        later = {**found(clean), 'findings': [{**FOUND, 'description': 'Reads the wrong file'}]}
+        read = cycle(pull, [found(clean)] * 5 + [later])
+        self.assertIn('Drops the last key', read.problem)
+        self.assertNotIn('Reads the wrong file', read.problem)
+
+    @every_kind
     def test_a_sixth_pass_is_refused_whatever_it_found(self, pull, clean):
         read = cycle(pull, [found(clean)] * 5 + [clean])
         self.assertTrue(read.held)
@@ -212,6 +219,14 @@ class Moved(unittest.TestCase):
         self.advance('third.txt', 'third\n')
         self.assertIsNone(self.held(self.merge()).problem)
 
+    def test_a_merge_that_leaves_the_reviewed_commit_out_is_read_again(self):
+        """The branch is reset to the commit before the reviewed one, and takes the base in from there."""
+        git(self.at, 'checkout', '-q', 'work')
+        git(self.at, 'reset', '--hard', f'{self.reviewed}~1')
+        head = self.merge()
+        self.assertFalse(only_took_base(str(self.at), self.reviewed, head, 'main'))
+        self.assertIn('stale', self.held(head).problem)
+
     def test_a_moved_base_alone_keeps_it(self):
         self.assertIsNone(self.held(self.reviewed, base='c' * 40).problem)
 
@@ -291,6 +306,14 @@ class Moved(unittest.TestCase):
                 self.assertEqual('In Review → In Progress' in queued.stdout, not stands)
                 planned = run('deliver.py', *args[:args.index('--board')])
                 self.assertEqual('  merge #10 ' in planned.stdout, stands, planned.stdout + planned.stderr)
+
+    def test_an_epic_base_merged_into_another_is_no_task(self):
+        """It is read as an integration, so its moved target makes the record stale."""
+        pull = pr(10, '[I07:E01] Queue Plan', base='i07/e00/main', head='i07/e01/main')
+        clean = reviewed(pull)
+        self.assertIsNone(cycle(pull, [clean]).problem)
+        pull['base']['sha'] = 'd' * 40
+        self.assertIn('stale', cycle(pull, [clean], project=str(self.at)).problem)
 
     def test_a_target_taken_into_a_whole_branch_is_read(self):
         """An integration is reviewed against its target, so a moved one is read, and costs no pass unless it finds."""
@@ -444,6 +467,21 @@ class OneOwner(unittest.TestCase):
         steps = re.findall(r'\[(Validate Agent Review|Update Task Branch|Merge Delivery Pull Request)\]', text)
         self.assertEqual(steps, ['Validate Agent Review', 'Merge Delivery Pull Request', 'Update Task Branch',
                                  'Validate Agent Review', 'Merge Delivery Pull Request'])
+
+    def test_a_survey_reviews_a_pull_request_before_it_merges_it(self):
+        mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()
+        lines = re.split(r'(?m)^- For ', mode)
+        line = next(part for part in lines if part.startswith('each authorized `review` line'))
+        self.assertRegex(line, r'report a hold to the user')
+        self.assertRegex(line, r'Otherwise \[Review the Pull Request\]\(#9-review-the-pull-request\) for it .*, '
+                               r'then merge it as a `merge` line')
+
+    def test_a_delivery_stops_before_its_merge_on_a_hold(self):
+        mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()
+        step = re.split(r'(?m)^#{3,4} ', mode[mode.index('#### 9. Review the Pull Request'):])[1]
+        lines = [line for line in step.splitlines() if line.startswith('- ')]
+        self.assertIn('Follow [Review Cycle]', lines[0])
+        self.assertRegex(lines[1], r'^- On a failure, blocker or hold it provides, .* stop before \[Merge\]\(#10-merge\)')
 
     def test_a_delivery_reviews_before_it_merges_and_opens_a_draft(self):
         mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()
