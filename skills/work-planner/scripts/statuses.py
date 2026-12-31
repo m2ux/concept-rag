@@ -51,6 +51,11 @@ def status_of(item: dict) -> str | None:
     return option_name(value and value.get('name'))
 
 
+def status_body(field: int, option: str) -> str:
+    """The body of the write that sets one item's Status."""
+    return json.dumps({'fields': [{'id': field, 'value': option}]})
+
+
 def board_items(path: str):
     """Each issue on the board: its key, item id, Status and the issue itself."""
     for item in records(path):
@@ -89,7 +94,7 @@ class StatusField:
         self.bodies = {}
         for name, option in self.options.items():
             path = directory / f"status-{name.lower().replace(' ', '-')}.json"
-            path.write_text(json.dumps({'fields': [{'id': self.id, 'value': option}]}))
+            path.write_text(status_body(self.id, option))
             self.bodies[name] = path
 
     def settle(self, wanted: str | None) -> str | None:

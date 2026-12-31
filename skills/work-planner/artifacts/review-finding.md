@@ -14,9 +14,8 @@ Compose the [Review Brief](#review-brief) for the supplied [Review Round](#revie
 
 #### 2. Dispatch Independent Reviewers
 
-- Where the harness provides no sub-agent dispatch, provide that absent capability as a [Review Blocker](#review-blocker) and stop.
 - Name each [Review Lens](#review-lens) the drafts call for.
-- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review Brief, that lens and these instructions:
+- Dispatch one [Independent Reviewer](#independent-reviewer) for each lens, concurrently, with the Review Brief, that lens and these instructions:
   - Read the drafts against the source the brief names, and change nothing.
   - Return findings, most severe first, each meeting [Finding Content](#finding-content): the draft's claim and the source that contradicts it, each quoted by a file and line read.
   - For a further round, check how each settled finding was applied and report what remains.
@@ -74,6 +73,10 @@ The supplied findings with their area, severity, problem, proposed solution and 
 ### Finding Result
 
 The verified findings and their confirmed resolutions or pending decisions, retaining evidence gaps.
+
+### Independent Reviewer
+
+Who reads work for findings: one sub-agent in a fresh context that wrote none of what it reads. Where the harness provides no sub-agent dispatch, nobody else reads in its place: provide that absent capability as a [Review Blocker](#review-blocker) and stop.
 
 ### Review Brief
 

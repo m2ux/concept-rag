@@ -8,28 +8,14 @@ issue's kind with select, or a delivery unit's with kind_of, and reaches the kin
 interface; it imports no kind module and names no kind.
 """
 import re
+from collections.abc import Callable
 from importlib import import_module
-from typing import NamedTuple, Protocol
+from typing import Protocol
 
 from issue_records import Key
 
 # The status board_status gives an item that leaves its theme board.
 OFF_BOARD = 'off the board'
-
-
-class Review(NamedTuple):
-    """The agent review rule for one pull request."""
-
-    # Each review record field, and the value it holds while the record is current for the pull request.
-    current: dict[str, object]
-
-
-class Tips(NamedTuple):
-    """A pull request's validated tips: its head and base SHAs and its base branch."""
-
-    head: str
-    base: str
-    base_ref: str
 
 
 # Each kind of work, by the name a report gives it, mapped to the module in this folder that supplies it,
@@ -118,10 +104,10 @@ class Kind(Protocol):
         """The long-lived branch the issue's work lands on, or '' when its body names none."""
 
     def board_status(self, issue: dict, held: str | None, delivering: list[dict],
-                     reviews: list[dict]) -> str | None:
+                     passed: Callable[[dict], bool]) -> str | None:
         """The theme board Status the issue holds, given the Status it holds now (None off the board), its
-        delivering pull requests and the published agent review records: a Status name, OFF_BOARD when it
-        leaves the board, or None when the kind sets none."""
+        delivering pull requests and whether each has passed its review, which passed answers: a Status name,
+        OFF_BOARD when it leaves the board, or None when the kind sets none."""
 
     def linking_pulls(self, prs: list[dict], key: Key) -> list[dict]:
         """The pull requests whose Development field links the issue at key, by number."""
@@ -139,16 +125,6 @@ class Kind(Protocol):
     def issue_fields(self, body: str) -> list[str]:
         """The heading of each section of a pull request body holding a line of a field only the kind's issue
         carries, in body order, each once; empty when none does."""
-
-    def review(self, tips: Tips) -> Review:
-        """The agent review rule for a pull request of the kind, given the tips agent_review validated: the
-        record fields that hold a record current."""
-
-
-def general_review(tips: Tips) -> Review:
-    """The review rule of a pull request no delivery-unit kind's rule governs: a record is current while it
-    names the pull request's validated head and base SHAs."""
-    return Review({'head': tips.head, 'base': tips.base})
 
 
 class Defaults:
@@ -221,7 +197,7 @@ class Defaults:
         return ''
 
     def board_status(self, issue: dict, held: str | None, delivering: list[dict],
-                     reviews: list[dict]) -> str | None:
+                     passed: Callable[[dict], bool]) -> str | None:
         return None
 
     def linking_pulls(self, prs: list[dict], key: Key) -> list[dict]:
@@ -238,9 +214,6 @@ class Defaults:
 
     def issue_fields(self, body: str) -> list[str]:
         return []
-
-    def review(self, tips: Tips) -> Review:
-        return general_review(tips)
 
 
 class Interface:

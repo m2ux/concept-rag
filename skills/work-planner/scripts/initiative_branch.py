@@ -3,13 +3,15 @@
 Initiative Branch in artifacts/initiative-issue-body.md states the declaration's form and validity, and
 Initiative Branches and Merge Target in artifacts/delivery-branches.md where the branch lives and how an
 epic base uses it. This module reads the declarations (branches, declarations), checks them (faults),
-names the repositories an initiative changes (repositories), recognises an epic base (epic_base) and the
-long-lived branch a merge lands on (landing), and gives an epic base's merge target (merge_target), for
-every script that needs them.
+names the repositories an initiative changes (repositories), recognises an epic base (epic_base), a branch
+that gathers others' work (integrates) and the long-lived branch a merge lands on (landing), and gives an
+epic base's merge target (merge_target) and the prerequisite bases it carries (carried), for every script
+that needs them.
 """
 import re
 
 from body_text import cells, id_cell, label_lines, malformed_label, work_table
+from issue_records import pr_repo
 from title_tags import is_initiative, tags
 from tooling import undeclared
 
@@ -83,6 +85,11 @@ def epic_base(ref: str, initiative: str = '', epic: str = '', names: tuple[str, 
     return lived[1] if names is None or lived[1] in names else None
 
 
+def integrates(ref: str) -> bool:
+    """Whether the branch gathers other branches' work to merge it whole: an epic base or an initiative branch."""
+    return bool(EPIC_BASE.match(ref) or INITIATIVE_BRANCH.match(ref))
+
+
 def landing(base: str) -> str:
     """The long-lived branch a pull request merged into base lands on: the last segment of an epic
     base or an initiative branch, the base itself outside the initiative namespace, and empty for any
@@ -100,6 +107,14 @@ def merge_target(base: str, declared: dict[str, str]) -> str:
     it declares none. A ref that is no epic base is its own target."""
     lived = epic_base(base)
     return declared.get(lived, lived) if lived else base
+
+
+def carried(repo, base, prerequisites):
+    """The unmerged prerequisite bases the epic base of repo carries, each mapped to its head: those of
+    prerequisites, the open integration pull requests of the epics it is built on, in the same repository and
+    for the same long-lived branch, as Carried Bases in artifacts/delivery-branches.md states."""
+    return {p['head']['ref']: p['head'].get('sha') for p in prerequisites
+            if pr_repo(p).lower() == repo.lower() and epic_base(p['head']['ref']) == epic_base(base)}
 
 
 def repositories(initiative: dict) -> set[str]:

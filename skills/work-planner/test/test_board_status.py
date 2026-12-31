@@ -11,7 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fixtures import epic_body, hotfix, initiative_body, issue, item, links, pr, reviewed, run, url
+from fixtures import epic_body, hotfix, initiative_body, issue, item, links, pr, run, url
+from published_reviews import reviewed, saved
 from test_board_queue import delivering, staged, ticked
 from test_command_contracts import arguments
 from test_kind_operations import operations
@@ -83,7 +84,7 @@ class DeliveryDecisions(Documented):
             'task-json-file': self.snapshot('task.json', task),
             'pull-request-records-file': self.snapshot('prs.json', ''.join(json.dumps(p) + '\n' for p in prs)),
             'issue-link-snapshot-file': self.snapshot('links.json', list(held)),
-            'review-records-file': self.snapshot('reviews.json', list(reviews)),
+            'published-reviews-file': self.snapshot('reviews.json', saved(reviews)),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'board-items-file': self.snapshot('items.json', rows),
@@ -99,8 +100,9 @@ class DeliveryDecisions(Documented):
         dropped = issue(5, '[I01:E05] Dropped: Epic', 'closed')
         dropped['state_reason'] = 'not_planned'
         merged = pr(9, '[I01:E00] Go', merged='2026-01-01T00:00:00Z', base='i01/e00/workspace')
-        done = self.changes(self.epic(f"[W01]({url('issues', 3)})"), task, prs=(merged,), held=(links(9, 3),),
-                            others=((dropped, 'Ready'),))
+        review = pr(10, '[I01:E00] First', draft=True, base='workspace', head='i01/e00/workspace')
+        done = self.changes(self.epic(f"[W01]({url('issues', 3)})"), task, prs=(merged, review),
+                            held=(links(9, 3), links(10, 2)), others=((dropped, 'Ready'),))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('set #3 [I01:E00:W01] Go: Task: Backlog → Done', done.stdout)
         self.assertIn('remove #5 [I01:E05] Dropped: Epic (closed, not completed)', done.stdout)
@@ -152,7 +154,7 @@ class DispatchDecisions(Documented):
             'output-directory': str(self.root / 'calls'),
             'assignee-login': 'me', 'held-issue-numbers': progress, 'complete-epic-numbers': review,
             'pull-request-records-file': self.snapshot('prs.json', ''),
-            'review-records-file': self.snapshot('reviews.json', []),
+            'published-reviews-file': self.snapshot('reviews.json', saved()),
         })
 
     def complete(self):
@@ -197,7 +199,7 @@ class HotfixDecisions(Documented):
             'issue-link-snapshot-file': self.snapshot('links.json', [
                 {'repo': 'o/r', 'number': p['number'], 'closingIssuesReferences': p['closingIssuesReferences']}
                 for p in prs]),
-            'review-records-file': self.snapshot('reviews.json', list(reviews)),
+            'published-reviews-file': self.snapshot('reviews.json', saved(reviews)),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),
@@ -226,7 +228,7 @@ class HotfixDecisions(Documented):
             'board-items-file': self.snapshot('items.json', staged((hotfix(4), 'Ready'))),
             'pull-request-records-file': self.snapshot('prs.json', json.dumps(delivering(951, 4)) + '\n'),
             'issue-link-snapshot-file': self.snapshot('links.json', '{'),
-            'review-records-file': self.snapshot('reviews.json', []),
+            'published-reviews-file': self.snapshot('reviews.json', saved()),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),
@@ -259,7 +261,7 @@ class BoardStatusArtifact(unittest.TestCase):
                    for target in re.findall(r'provide \[[^\]]+\]\(([^)]+)\)', text)}
         self.assertTrue(inputs)
         self.assertEqual(outputs, {'#board-changes'})
-        self.assertLessEqual({target.lstrip('#') for target in inputs | outputs}, fields)
+        self.assertLessEqual({target.lstrip('#') for target in inputs | outputs} - {'agent-review.md#published-reviews'}, fields)
         self.assertLessEqual({'status-change', 'board-changes'}, fields)
 
     def test_its_guidance_holds_closure_item_status_and_write_jurisdiction(self):
@@ -288,6 +290,17 @@ class BoardDeliveryCallers(unittest.TestCase):
     def test_sync_runs_compute_board_changes_from_board_status(self):
         text = (ROOT / 'modes' / 'sync-mode.md').read_text()
         self.assertEqual(text.count('(../artifacts/board-status.md#compute-board-changes)'), 3)
+
+    def test_sync_settles_each_review_gap_before_it_computes_again(self):
+        text = (ROOT / 'modes' / 'sync-mode.md').read_text()
+        plan = text.split('##### 2. Plan Delivery Changes', 1)[1].split('\n##### ', 1)[0]
+        positions = [plan.index(part) for part in (
+            '(../artifacts/board-status.md#review-gap)', '(../artifacts/issue.md#confirm-repository-auto-close)',
+            '(../artifacts/pull-request.md#link-pull-request-to-issue)', '(../protocols/review-pull-request.md)',
+            '(../artifacts/board-status.md#compute-board-changes) again')]
+        self.assertEqual(positions, sorted(positions))
+        self.assertRegex(plan, r"\(\.\./artifacts/pull-request\.md#link-pull-request-to-issue\) with the review pull "
+                               r"request and the epic's issue\.")
 
     def test_no_document_reaches_a_retired_target(self):
         retired = re.compile(r'board-delivery\.md#(status-changes|compute-board-changes|compute-dispatch-status'

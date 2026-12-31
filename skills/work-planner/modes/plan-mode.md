@@ -159,6 +159,7 @@ One further independent round, at the user's decision.
   - Update the affected bodies, removing each settled question.
   - Split multi-condition criteria at the end of the list.
   - Update Coverage for the split criteria.
+  - [Declare Long-Lived Branches](../artifacts/delivery-branches.md#declare-long-lived-branches) in the project checkout of each repository the plan delivers to, with the [changed branches](../artifacts/delivery-branches.md#changed-branches) its rows name there; stop on a failure.
   - [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) with current initiative and prerequisite evidence; stop on a failed or incomplete result.
   - After prerequisites pass, for each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) the epic's initiative declares, Follow [Initiative Branch Adoption](../protocols/initiative-branch-adoption.md) with its [initiative record](../artifacts/delivery-branches.md#initiative-record), the project checkout of each repository holding one of its epics and the saved initiative, epic and task issues, retaining its provided branch result.
   - [Prepare Delivery Bases](../artifacts/delivery-branches.md#prepare-delivery-bases) with the confirmed prerequisites and any adopted branch result, the project checkout and the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).

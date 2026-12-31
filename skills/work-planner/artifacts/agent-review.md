@@ -1,81 +1,86 @@
 # Agent Review
 
-Published evidence of an agent's review of one integration diff, an epic's review pull request, an [initiative review](pull-request.md#initiative-review) or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), and its acceptance evidence.
+Published evidence of each review pass an agent made of one pull request, with its acceptance evidence.
 
 ## Operations
 
-### Produce Agent Review
+### Fetch Published Reviews
 
-A review record for the exact integration revision.
+The reviews of the supplied open pull requests, saved as the one file a script reads them from.
 
-#### 1. Review Complete Integration Diff
+#### 1. Fetch the Branches
 
-- Read the complete target-to-head diff, affected definitions and callers, and every criterion’s verification evidence using the [Review Inputs](#review-inputs). Inspect behavior and failure paths; test counts alone do not establish review completion.
-- A review following a round of fixes re-checks those fixes alone: the change from the previously reviewed head and the findings it fixed.
-- Classify each observed problem using [Review Scope](#review-scope).
+[Fetch Remote Branch](delivery-branches.md#fetch-remote-branch) in the project checkout with the head and the base branch of each supplied pull request of its repository.
 
-#### 2. Resolve Review Findings
+#### 2. Save the Records
 
-- Record findings with severity and disposition.
-- For each excluded observation, [Save Tracker Issue](issue.md#save-tracker-issue) for a new arising standalone issue with no agent-engineering prefix, placed as its [Placement](standalone-body.md#placement) states, then record the exclusion in the [Review Record](#review-record) `scope`, outside the findings collection.
-- An observation with an unresolved classification, missing scope evidence or an unsaved arising issue remains a finding with its required disposition.
-
-- When a finding is recorded:
-  - For an epic review, publish the [Open Finding](#open-finding) before its fix, so that it holds the tasks [Task Start](epic.md#task-start) names: write the [Review Record](#review-record), [Populate Planning Record](planning-record.md#populate-planning-record) with it, [Publish Planning Record](planning-record.md#publish-planning-record), and [Publish Pull Request](pull-request.md#publish-pull-request) to link it from the review body.
-  - Fix every finding on the reviewed branch, blocking or not, with the smallest edit that makes the criteria hold.
-  - When findings cluster in one mechanism, question that mechanism; removing it is preferred to guarding it.
-  - Run appropriate regression checks.
-  - [Produce Agent Review](#produce-agent-review) for the resulting head with fresh metadata, updated validation evidence and the same checkout, delivered criteria and planning-record folder, then provide its review record to the requester and stop.
-
-- Every finding must be fixed and re-checked at the recorded head before handoff.
-
-#### 3. Write Revision Review Record
-
-Write a JSON list containing the [Review Record](#review-record), after each earlier one of the same pull request, with the full reviewed head and target SHAs, the `base_ref` a hot-fix's record carries under its [Review Rule](hotfix.md#review-rule), the `prerequisites` an epic review with [Carried Bases](delivery-branches.md#carried-bases) names, the scope actually inspected, findings and validation results. An empty findings list states that the review found no in-scope defect.
-
-#### 4. Provide Review Evidence
-
-Provide the record for publication on the engineering branch. Evidence lives outside the reviewed branch, so publishing it does not change the head it identifies.
+Fetch every review record the bodies of their fresh pull request records link, and provide [Published Reviews](#published-reviews).
 
 ### Validate Agent Review
 
-Check published review evidence against a freshly fetched integration pull request and provide [Review Eligibility](#review-eligibility) to the requester.
+Read whether one pull request has passed its review and provide [Review Eligibility](#review-eligibility) to the requester.
 
-Command values follow [workspace](#workspace), [pull request json file](#pull-request-record), [review records file](#published-reviews).
+Command values follow [workspace](#workspace), [pull request json file](#pull-request-record), [published reviews file](#published-reviews).
 
-`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/agent_review.py --pr '[<pull-request-json-file>](#pull-request-record)' --agent-reviews '[<review-records-file>](#published-reviews)'`
+`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/agent_review.py --pr '[<pull-request-json-file>](#pull-request-record)' --agent-reviews '[<published-reviews-file>](#published-reviews)'`
 
+- First [Read Pull Request State](pull-request.md#read-pull-request-state) for the pull request and [Fetch Published Reviews](#fetch-published-reviews) for it in the project checkout.
 - For an epic review with [Awaited Reviews](pull-request.md#awaited-reviews), add `--prerequisites` with the freshly fetched pull request JSON of each. The [Carried Bases](delivery-branches.md#carried-bases) among them are the ones the record names.
-- Missing or stale evidence, an incomplete record or an unresolved finding blocks handoff.
-- Refresh both pull request tips immediately before ready, board and user-handoff actions. A tip change that invalidates [Review Record](#review-record) requires another review.
+- Exit 0 means the pull request has passed. Exit 1 prints why it has not.
+- The answer holds for the head and target it read, so ask it immediately before the merge, ready, board or user-handoff action it admits.
 
 ## Fields
 
 ### Review Record
 
-Each record contains `pull_request` (the full GitHub URL), `head` and `base` (full commit SHAs), `url` (the published HTTPS record URL), `reviewer`, `reviewed_at`, `scope`, `criteria`, `validation` and `findings`. The scope describes the full integration diff, or after a round of fixes the change since the previously reviewed head and the findings it fixed, with the inspected callers and each excluded observation with its scope evidence and arising issue link; criteria and validation describe the evidence inspected and its results. The pull request body links the published record.
+One review pass. Each contains `pull_request` (the full GitHub URL), `head` and `base` (the full commit SHAs read), `base_ref` (the base branch's name), `url` (the published HTTPS record URL), `reviewer`, `authors`, `reviewed_at`, `scope`, `criteria`, `validation` and `findings`. The pull request body links the published record, which lives on the engineering branch, so publishing it leaves the head as it was read.
 
-Each finding contains `description`, `severity` (`blocking` or `nonblocking`) and `disposition` (`open` or `fixed`). A fixed finding has an HTTPS `evidence` link, and an open one blocks handoff. A record is current while it names the pull request's head and base SHAs. An epic review's record also holds `prerequisites`, each of its [Carried Bases](delivery-branches.md#carried-bases) mapped to the full head SHA its base holds, eg `{"i07/e00/main": "<sha>"}`, and is current while those are exactly its carried bases and their heads. A record on a hot-fix's delivering pull request is current as the hot-fix [Review Rule](hotfix.md#review-rule) states. The last record for the same revision is authoritative.
+- `reviewer` names the agent that read, and `authors` lists each session or agent that wrote what it read. A record whose reviewer is one of its authors, or that names no author, is no pass.
+- `scope` describes what was read, with the inspected callers, what the reviewer returned on each finding of the pass before, and each excluded observation with its scope evidence and arising issue link. `criteria` and `validation` describe the evidence inspected and its results.
+- `reviewed_at` is when the pass was made, in ISO 8601, eg `2026-12-31T09:00:00Z`.
+- `findings` lists what the pass found, each with a `description` and `severity` (`blocking` or `nonblocking`), and is empty where it found nothing. The next record, and no edit of this one, shows a finding fixed.
+- `prerequisites`, on an epic review, maps each of its [Carried Bases](delivery-branches.md#carried-bases) to the full head SHA its base holds, eg `{"i07/e00/main": "<sha>"}`.
+
+The last record is authoritative. The order the records stand in is the order of the passes, and their dates are for the reader.
+
+### Currency
+
+Whether the last [Review Record](#review-record) still describes the pull request, by what its review compares:
+
+- **One whose head gathers others' work, an [epic base](delivery-branches.md#epic-bases) or an [initiative branch](delivery-branches.md#initiative-branches).**
+  It is read as an integration into its target, so its record is current while it names the head and base SHAs and, for an epic review, exactly its carried bases with their heads.
+- **Any other.**
+  It is read for its change alone, so its record is current while it names the base branch and the head, or a head the current one descends from by nothing but merges of that base, each the one git makes without a conflict. The base moving on leaves it current, and a resolved conflict or a retarget does not.
 
 ### Open Finding
 
-A finding that is not `fixed` in the last record naming a pull request's current head, or in its last record while none names that head. A push therefore leaves it open until a later record holds it fixed. A pull request with no record has none. A last record that cannot be read counts as one, and blocks handoff. `review_records.open_finding` implements it.
+A finding of the last [Review Record](#review-record), whichever head that record names. A push therefore leaves it open until a later pass finds nothing. A pull request with no record has none, and a last record that cannot be read counts as one.
 
 ### Review Inputs
 
-The fresh pull request metadata, delivered criteria and validation evidence supplied for review, with the checkout of the reviewed branch, where the review reads the change and fixes its findings, and the planning-record folder that takes the review record.
+What the caller of a review supplies: the pull request, the delivered criteria with their validation evidence, and the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed.
+
+The review record goes in the unit's record folder. For an epic or initiative review it goes in the [planning folder](planning-record.md#planning-folder) of the review pull request's own record, whose reference is its number: the one holding its architecture overview where one is published, and otherwise the folder its first record creates.
 
 ### Pull Request Record
 
 One freshly fetched complete REST pull request JSON record, at its supplied local file path.
 
+### Reviewed Checkout
+
+The absolute path of the reviewed branch's own worktree, such as a unit checkout. eg `.worktrees/i07/e00/w01-queue-plan`
+
 ### Published Reviews
 
-The JSON list of published review records fetched from the linked planning record, at its supplied local path. Each pull request's records keep their published order, oldest first, whatever order its body links them in. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
+The one JSON file the reviews of the pull requests a requester reads are saved in, at its supplied local path. eg `reviews.json`
+
+- `project` is the absolute path of the project checkout holding each pull request's fetched head and base branches.
+- `records` is the list of their published [Review Records](#review-record). Each pull request's records keep their published order, oldest first, whatever order its body links them in, and each record of a linked file that holds several is an entry of its own. One saved again counts once. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
+- Every entry names its pull request by its full GitHub URL. A file with any other entry is refused, and no pull request in it has passed.
 
 ### Review Eligibility
 
-The validation result, checked head and target SHAs, and any missing, stale or unresolved evidence.
+Whether a pull request has passed its review: the last [Review Record](#review-record) is [current](#currency), complete and linked from the body, it found nothing, and the pull request is not held. With it stand the head and target SHAs it was read at and, where it has not passed, the one line saying why, with the review passes used or the hold with its open findings. `review_cycle.py` implements it.
 
 ### Workspace
 

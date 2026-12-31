@@ -5,15 +5,15 @@ Overview names the long-lived branch it fixes in one Target: line. This module s
 kind to the script registry, kinds.py: each operation of its Kind interface, with the inputs and
 results that interface states, reads a hot-fix's tag, its title, label and body rules, body faults,
 target, the pull request body sections carrying a Target: line, board status, linking and delivering
-pull requests, the state of its delivery unit and the agent review rule for its pull request. The module defines no
-other public name, and only the registry imports it.
+pull requests, and the state of its delivery unit. The module defines no other public name, and only the
+registry imports it.
 """
 import re
+from collections.abc import Callable
 
-from review_records import check
 from body_text import criteria_met, label_field, label_lines, malformed_label, open_questions, prose, split_sections
 from issue_records import Key, issue_done, links_issue, pr_repo
-from kinds import OFF_BOARD, Review, Tips
+from kinds import OFF_BOARD
 from priority import label as _label
 
 _TAG = re.compile(r'^\[(F\d\d)\]')
@@ -130,17 +130,18 @@ def faults(issue: dict) -> list[str]:
     return found
 
 
-def board_status(issue: dict, held: str | None, delivering: list[dict], reviews: list[dict]) -> str | None:
-    """The status Board Status gives a hot-fix holding held, with its delivering pull requests and the
-    published agent review records: Done when closed as completed, OFF_BOARD when closed otherwise; when
-    open, In Review while a delivering pull request is open, every acceptance criterion is ticked and
-    each open delivering pull request has current agent review evidence, In Progress while one is open
-    and any of these fails or the hot-fix holds In Progress or In Review, else Ready. A pull request's
-    draft state decides nothing: it leaves draft once the hot-fix stands In Review."""
+def board_status(issue: dict, held: str | None, delivering: list[dict],
+                 passed: Callable[[dict], bool]) -> str | None:
+    """The status Board Status gives a hot-fix holding held, with its delivering pull requests and whether each
+    has passed its review: Done when closed as completed, OFF_BOARD when closed otherwise; when open, In
+    Review while a delivering pull request is open, every acceptance criterion is ticked and each open
+    delivering pull request has passed, In Progress while one is open and any of these fails or the hot-fix
+    holds In Progress or In Review, else Ready. A pull request's draft state decides nothing: it leaves draft
+    once the hot-fix stands In Review."""
     if issue['state'] == 'closed':
         return 'Done' if issue_done(issue) else OFF_BOARD
     pending = [p for p in delivering if (p.get('state') or 'open') == 'open' and not p.get('merged_at')]
-    if pending and criteria_met(issue) and not any(check(p, reviews) for p in pending):
+    if pending and criteria_met(issue) and all(map(passed, pending)):
         return 'In Review'
     return 'In Progress' if pending or held in ('In Progress', 'In Review') else 'Ready'
 
@@ -205,10 +206,3 @@ def unit_state(issue: dict, held: str | None, linking: list[dict], delivering: l
     if any((p.get('state') or 'open') == 'open' and not p.get('merged_at') for p in linking):
         return 'running'
     return {'In Progress': 'hold', 'Ready': 'unit'}.get(held)
-
-
-def review(tips: Tips) -> Review:
-    """The agent review rule for a hot-fix's pull request: a record is current while it names the pull
-    request's head SHA and, as base_ref, its base branch, so a target moving on leaves the review
-    current and a retarget does not."""
-    return Review({'head': tips.head, 'base_ref': tips.base_ref})

@@ -178,8 +178,10 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
         self.assertIn('- Report a blocker it provides to the user and stop; no issue is created while it stands.',
                       self.main)
         gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn('- Where the harness provides no sub-agent dispatch, provide that absent capability as a '
-                      '[Review Blocker](#review-blocker) and stop.', gather)
+        self.assertIn('one [Independent Reviewer](#independent-reviewer) for each lens', gather)
+        self.assertIn('Where the harness provides no sub-agent dispatch, nobody else reads in its place: provide that '
+                      'absent capability as a [Review Blocker](#review-blocker) and stop.',
+                      section(self.findings, '### Independent Reviewer'))
         self.assertIn('empty where the reviewers returned none, or the [Review Blocker](#review-blocker).', gather)
 
     def test_settling_reports_applies_records_and_traces_the_goal_again(self):
@@ -213,8 +215,8 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
                       'finding the planning record holds is left out of the evidence it carries.', brief)
         self.assertIn("- A further round's brief adds the settled findings and their resolutions", brief)
         gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn('- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review '
-                      'Brief, that lens and these instructions:', gather)
+        self.assertIn('- Dispatch one [Independent Reviewer](#independent-reviewer) for each lens, concurrently, with '
+                      'the Review Brief, that lens and these instructions:', gather)
         self.assertIn('  - For a further round, check how each settled finding was applied and report what '
                       'remains.', gather)
         self.assertNotIn('planner', section(self.findings, '#### 1. Prepare Review Brief'))
@@ -359,6 +361,52 @@ class EpicStartQuestion(unittest.TestCase):
         self.assertEqual(len(asked), 1)
         self.assertIn('initiative-branch-choice)', lines[asked[0] - 1])
         self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
+
+
+class DeclaredBeforeDelivery(unittest.TestCase):
+    """Each repository a plan delivers to declares its long-lived branches before a task of the plan starts."""
+
+    def setUp(self):
+        self.operations = (ROOT / 'artifacts' / 'delivery-branches.md').read_text()
+
+    def test_delivery_preparation_declares_them_for_each_repository_before_any_branch_is_prepared(self):
+        prepare = steps()['prepare epic delivery']
+        self.assertTrue(prepare.split('\n', 2)[2].startswith('- Before any task starts:'), prepare)
+        declares = prepare.index('(../artifacts/delivery-branches.md#declare-long-lived-branches)')
+        line = prepare[prepare.rindex('\n', 0, declares):prepare.index('\n', declares)]
+        self.assertIn('each repository', line)
+        self.assertIn('stop on a failure', line)
+        for later in ('#check-epic-prerequisites)', 'initiative-branch-adoption.md)', '#prepare-delivery-bases)'):
+            with self.subTest(later=later):
+                self.assertLess(declares, prepare.index(later))
+
+    def test_a_missing_list_is_proposed_confirmed_and_then_published(self):
+        operation = section(self.operations, '### Declare Long-Lived Branches')
+        positions = [operation.index(part) for part in (
+            '(#list-long-lived-branches)', 'Propose', 'the user to confirm', '(#publish-declaration)')]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn('Without that confirmation, publish nothing and provide [Failure](#failure).', operation)
+        self.assertIn('the confirmed list is committed to the tooling branch on origin', operation)
+
+    def test_declared_names_are_fetched_and_settle_it_unasked(self):
+        read = section(self.operations, '### Declare Long-Lived Branches').split('\n#### 2.')[0]
+        self.assertLess(read.index('[Fetch Remote Branch](#fetch-remote-branch)'), read.index('(#list-long-lived-branches)'))
+        self.assertIn('- Names that hold each of the [Changed Branches](#changed-branches) are provided as they stand, '
+                      'and nothing is asked.', read)
+
+    def test_a_declaration_replaces_only_the_file_it_read_and_is_fetched_once_written(self):
+        body = section(self.operations, '### Declaration Body')
+        self.assertIn('- `sha`, for a file the tooling branch already holds, the blob it holds there.', body)
+        provided = section(self.operations, '### Publish Declaration').split('#### 3.')[1]
+        self.assertIn('Fetch Remote Branch again with the tooling branch', provided)
+
+    def test_preparing_bases_settles_a_missing_list_the_same_way(self):
+        self.assertIn('(#declare-long-lived-branches)', section(self.operations, '### Prepare Delivery Bases'))
+
+    def test_creating_the_tooling_branch_waits_for_the_user(self):
+        find = section(self.operations, '### Publish Declaration').split('\n#### 2.')[0]
+        self.assertLess(find.index('ask the user to confirm'), find.index('(#publish-missing-branch)'))
+        self.assertIn('Without that confirmation, create nothing and provide [Failure](#failure).', find)
 
 
 if __name__ == '__main__':

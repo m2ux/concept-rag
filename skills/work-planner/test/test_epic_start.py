@@ -12,13 +12,14 @@ import unittest
 from pathlib import Path
 
 from fixtures import SCRIPTS, declared, epic_body, git, initiative_body, issue, item, pr, run, url
+from published_reviews import check, finding, record_of, saved, stale
 
 sys.path.insert(0, str(SCRIPTS))
 import epic_start  # noqa: E402
-import review_records  # noqa: E402
+import initiative_branch  # noqa: E402
 from board import Board  # noqa: E402
 from issue_records import issue_key  # noqa: E402
-from review_records import carried as carried_bases  # noqa: E402
+from initiative_branch import carried as carried_bases  # noqa: E402
 
 FIELDS = [{'id': 7, 'name': 'Status', 'options': [
     {'name': name, 'id': n} for n, name in enumerate(('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'), 1)]}]
@@ -76,14 +77,8 @@ class Chain(unittest.TestCase):
 
     def record(self, which: str, **prerequisites: str) -> dict:
         """The agent review record current for the epic's review, naming each prerequisite epic's base head."""
-        pull = self.pulls[which]
-        found = {'pull_request': pull['html_url'], 'head': pull['head']['sha'], 'base': pull['base']['sha'],
-                 'url': f'https://github.com/o/r/blob/engineering/{which}.json', 'reviewer': 'agent',
-                 'reviewed_at': '2026-12-28T10:00:00Z', 'scope': 'Complete diff.', 'criteria': 'AC1 verified.',
-                 'validation': 'Suite passed.', 'findings': []}
-        if prerequisites:
-            found['prerequisites'] = {f'i07/{name}/main': sha for name, sha in prerequisites.items()}
-        return found
+        return record_of(self.pulls[which], f'https://github.com/o/r/blob/engineering/{which}.json',
+                         {f'i07/{name}/main': sha for name, sha in prerequisites.items()})
 
     def deliver_e00(self) -> None:
         """E00's review merged and its issue closed as completed."""
@@ -118,7 +113,7 @@ class Chain(unittest.TestCase):
                                               + [(other, 'In Progress') for other in self.others]):
             content['id'] = 1000 + n
             items.append({**item(content, status), 'id': 100 + n})
-        held = {'items': items, 'fields': FIELDS, 'reviews': list(self.records.values()),
+        held = {'items': items, 'fields': FIELDS, 'reviews': saved(self.records.values(), str(self.checkout)),
                 'links': [{'repo': 'o/r', 'number': NUMBERS[e], 'closingIssuesReferences': [],
                            **({'checks': {'head': p['head']['sha'], 'state': self.checks[e]}}
                               if e in self.checks else {})} for e, p in self.pulls.items()]}
@@ -145,8 +140,8 @@ class Chain(unittest.TestCase):
         """The board queue."""
         paths = self.write()
         done = run('board-queue.py', '--items', paths['items'], '--prs', paths['prs'], '--links', paths['links'],
-                   '--agent-reviews', paths['reviews'], '--board', 'users/o/projectsV2/9', '--fields',
-                   paths['fields'], '--out', str(self.root / 'out'), '--assignee', 'me')
+                   '--agent-reviews', paths['reviews'], '--board', 'users/o/projectsV2/9',
+                   '--fields', paths['fields'], '--out', str(self.root / 'out'), '--assignee', 'me')
         self.assertEqual(done.stderr, '')
         return done.stdout
 
@@ -230,9 +225,7 @@ class Gate(Chain):
     def test_a_missing_stale_or_failing_review_holds_it(self):
         current = self.records['e00']
         for case, records in {
-                'missing': {}, 'stale': {'e00': {**current, 'head': 'c' * 40}},
-                'open finding': {'e00': {**current, 'findings': [
-                    {'description': 'Gap', 'severity': 'blocking', 'disposition': 'open'}]}}}.items():
+                'missing': {}, 'stale': {'e00': stale(current)}, 'open finding': {'e00': finding(current)}}.items():
             with self.subTest(case=case):
                 self.records = records
                 self.assert_start(False)
@@ -266,7 +259,7 @@ class Gate(Chain):
 
     def test_the_wait_leaves_out_an_epic_whose_own_evidence_passes(self):
         self.hand_off_e01()
-        self.records['e00']['findings'] = [{'description': 'Gap', 'severity': 'blocking', 'disposition': 'open'}]
+        self.records['e00'] = finding(self.records['e00'])
         self.assertIn('blocked I07:E02:W01: prerequisite epic #2 neither', self.survey())
 
 
@@ -326,9 +319,9 @@ class CarriedBases(Chain):
 
     def test_only_bases_of_the_same_branch_and_repository_are_carried(self):
         review, elsewhere = self.pulls['e00'], json.loads(json.dumps(self.pulls['e00']).replace('/o/r/', '/o/other/'))
-        self.assertEqual(review_records.carried('o/r', 'i07/e01/main', [review]), {'i07/e00/main': self.e00})
-        self.assertEqual(review_records.carried('o/r', 'i07/e01/workflows', [review]), {})
-        self.assertEqual(review_records.carried('o/r', 'i07/e01/main', [elsewhere]), {})
+        self.assertEqual(initiative_branch.carried('o/r', 'i07/e01/main', [review]), {'i07/e00/main': self.e00})
+        self.assertEqual(initiative_branch.carried('o/r', 'i07/e01/workflows', [review]), {})
+        self.assertEqual(initiative_branch.carried('o/r', 'i07/e01/main', [elsewhere]), {})
 
     def test_an_output_on_a_prerequisite_base_is_available_where_the_consumer_base_holds_it(self):
         """E00's row is delivered by a merge into its own base, which E01's row names."""
@@ -372,7 +365,7 @@ class OtherInitiative(Chain):
 
     def hand_off_e01(self) -> None:
         super().hand_off_e01()
-        self.records['e01']['prerequisites'] = {'i08/e00/main': self.e00}
+        self.records['e01'] = record_of(self.pulls['e01'], self.records['e01']['url'], {'i08/e00/main': self.e00})
 
     def test_the_dependents_initiative_alone_decides(self):
         self.assert_start(True)
@@ -434,45 +427,32 @@ class OtherInitiative(Chain):
         self.assertIn('#3: no review pull request of prerequisite epic #2 is given', self.sync(2, 5).stdout)
 
 
-class ReviewCurrency(Chain):
-    """An epic review's agent review holds for the prerequisite heads it names."""
+class ReviewAtHandoff(Chain):
+    """An epic is handed off once its review has passed, which is asked with the reviews it waits for."""
 
     def setUp(self):
         super().setUp()
         self.hand_off_e01()
 
-    def test_a_change_to_a_prerequisite_makes_each_carrying_review_stale(self):
+    def test_a_review_that_has_passed_hands_it_off(self):
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
-        changed = self.commit(self.e00, 'requested')
-        self.pulls['e00'] = self.review('e00', changed)
-        done = self.place('--review', '3')
-        self.assertEqual(done.returncode, 1)
-        self.assertIn(f'stale agent review: its unmerged prerequisite bases are i07/e00/main {changed}', done.stderr)
+        self.assertNotIn('handoff blocked', self.sync_board().stdout)
 
-    def test_a_change_two_epics_down_makes_the_top_review_stale(self):
+    def test_the_review_is_asked_with_those_of_the_epics_further_down(self):
         head = self.commit(self.e01, 'third')
         self.epics['e02'] = self.epic(4, 'E02', ticked=True)
         self.pulls['e02'] = self.review('e02', head)
         self.records['e02'] = self.record('e02', e00=self.e00, e01=self.e01)
         self.assertEqual(self.place('--review', '4').returncode, 0)
-        self.records['e02'] = self.record('e02', e01=self.e01)
-        self.assertIn('stale agent review', self.place('--review', '4').stderr)
 
-    def test_the_review_validation_takes_the_prerequisite_reviews(self):
-        self.write()
-        paths = {}
-        for name in ('e00', 'e01'):
-            paths[name] = self.root / f'{name}-pr.json'
-            paths[name].write_text(json.dumps(self.pulls[name]))
-        given = ('--pr', str(paths['e01']), '--agent-reviews', str(self.root / 'reviews.json'))
-        self.assertEqual(run('agent_review.py', *given, '--prerequisites', str(paths['e00'])).returncode, 0)
-        self.assertIn('its unmerged prerequisite bases are none', run('agent_review.py', *given).stdout)
-
-    def test_the_sync_board_reads_the_same_currency(self):
-        self.assertNotIn('handoff blocked', self.sync_board().stdout)
-        self.records['e01'] = self.record('e01', e00='c' * 40)
-        self.assertIn('#3: #11: stale agent review', self.sync_board().stdout)
+    def test_one_that_has_not_passed_blocks_it_with_the_reason_given(self):
+        self.records['e01'] = stale(self.records['e01'])
+        why = check(self.pulls['e01'], [self.records['e01']])
+        done = self.place('--review', '3')
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(why, done.stderr)
+        self.assertIn(f'#3: #11: {why}', self.sync_board().stdout)
 
 
 class DraftHold(Chain):
@@ -487,7 +467,7 @@ class DraftHold(Chain):
         """E00 changes workflows alone, so E01's base on main carries nothing and its record names nothing."""
         self.hand_off_e01()
         self.pulls['e00']['head']['ref'], self.pulls['e00']['base']['ref'] = 'i07/e00/workflows', 'workflows'
-        self.records['e01'] = self.record('e01')
+        self.records = {'e00': self.record('e00'), 'e01': self.record('e01')}
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('  draft #3: its review waits for #10\n', done.stdout)
@@ -509,12 +489,10 @@ class DraftHold(Chain):
     def test_an_epic_with_every_prerequisite_merged_waits_for_none(self):
         self.assertNotIn('  draft ', self.place('--review', '2').stdout)
 
-    def test_a_merged_prerequisite_leaves_the_review_stale_until_the_base_takes_the_target(self):
-        """The merge moves main, so the review's target changes and its record no longer names it."""
+    def test_a_completed_prerequisite_is_not_waited_for(self):
         self.hand_off_e01()
         self.deliver_e00()
         self.pulls['e01']['base']['sha'] = self.e00
-        self.assertIn('stale agent review: integration head or target changed', self.place('--review', '3').stderr)
         self.records['e01'] = self.record('e01')
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -566,11 +544,8 @@ class TaskStart(Chain):
         self.epics['e01'] = self.tasked(3, 'E01', ('W01', 19, self.named('E00', 2)))
         self.pulls['e01'] = self.review('e01', self.e01)
 
-    def finding(self, which: str, disposition: str = 'open') -> dict:
-        found = {'description': 'Gap', 'severity': 'nonblocking', 'disposition': disposition}
-        if disposition == 'fixed':
-            found['evidence'] = 'https://github.com/o/r/commit/1'
-        return {**self.record(which), 'findings': [found]}
+    def finding(self, which: str) -> dict:
+        return finding(self.record(which))
 
     def assert_offered(self, *offered: str) -> str:
         """Exactly these units of E01 and E02 are offered."""
@@ -633,8 +608,8 @@ class MergedWholeEpic(TaskStart):
     def test_it_holds_the_epic_until_every_task_is_merged(self):
         self.assert_start(False)
         self.assertIn('blocked I07:E01:W01: prerequisite epic #2 closed as not planned, or with a task not merged '
-                      'into its base, no review pull request, or an agent review that holds an open '
-                      'finding or cannot be read', self.survey())
+                      'into its base, no review pull request, or an open finding on its '
+                      'agent review', self.survey())
         self.deliver_tasks()
         self.assert_start(True)
 
@@ -719,55 +694,19 @@ class FindingHold(TaskStart):
     def test_it_holds_the_task_and_names_the_review(self):
         self.records = {'e00': self.finding('e00')}
         survey = self.assert_offered('E01:W02')
-        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding or cannot be read', survey)
+        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding', survey)
 
-    def test_a_push_alone_does_not_lift_it(self):
-        self.records = {'e00': self.finding('e00')}
-        self.pulls['e00'] = self.review('e00', self.commit(self.e00, 'fix'))
-        self.assert_offered('E01:W02')
-
-    def test_a_record_fixing_it_lifts_it(self):
-        self.records = {'first': self.finding('e00'), 'e00': self.finding('e00', 'fixed')}
-        self.assert_offered('E01:W01', 'E01:W02')
-
-    def test_the_last_record_decides_whatever_times_the_records_carry(self):
-        early, late = {'reviewed_at': '2026-12-28'}, {'reviewed_at': '2026-12-28T11:00:00Z'}
-        for first, last, offered in (('open', 'fixed', ('E01:W01', 'E01:W02')), ('fixed', 'open', ('E01:W02',))):
-            with self.subTest(last=last):
-                self.records = {'first': {**self.finding('e00', first), **late},
-                                'last': {**self.finding('e00', last), **early}}
-                self.assert_offered(*offered)
-
-    def test_a_record_of_the_current_head_decides_before_one_of_another(self):
-        self.records = {'current': self.finding('e00', 'fixed'), 'other': {**self.finding('e00'), 'head': 'c' * 40}}
-        self.assert_offered('E01:W01', 'E01:W02')
-
-    def test_a_record_with_no_list_of_findings_holds_it(self):
-        self.records = {'e00': {**self.record('e00'), 'findings': None}}
-        self.assert_offered('E01:W02')
-
-    def test_a_last_record_that_cannot_be_read_holds_it(self):
-        unread = {'pull_request': self.pulls['e00']['html_url']}
-        for records, offered in (({'unread': unread}, ('E01:W02',)),
-                                 ({'e00': self.record('e00'), 'unread': unread}, ('E01:W02',)),
-                                 ({'unread': unread, 'e00': self.record('e00')}, ('E01:W01', 'E01:W02'))):
+    def test_a_review_with_none_open_holds_nothing(self):
+        for records in ({}, {'e00': self.record('e00')}, {'first': self.finding('e00'), 'e00': self.record('e00')}):
             with self.subTest(records=list(records)):
                 self.records = records
-                self.assert_offered(*offered)
-        self.pulls['e00'] = self.review('e00', self.commit(self.e00, 'fix'))
-        self.assert_offered('E01:W01', 'E01:W02')
+                self.assert_offered('E01:W01', 'E01:W02')
 
     def test_it_holds_nothing_under_the_other_starts(self):
         self.records = {'e00': self.finding('e00')}
         for declaration in (EARLY, ''):
             with self.subTest(declaration=declaration):
                 self.declaration = declaration
-                self.assert_offered('E01:W01', 'E01:W02')
-
-    def test_a_missing_or_stale_review_holds_nothing(self):
-        for records in ({}, {'e00': {**self.record('e00'), 'head': 'c' * 40}}):
-            with self.subTest(records=len(records)):
-                self.records = records
                 self.assert_offered('E01:W01', 'E01:W02')
 
     def test_a_merged_epics_finding_holds_nothing(self):
@@ -787,7 +726,7 @@ class MergedHandoff(TaskStart):
 
     def test_it_is_refused_while_a_carried_epic_lacks_a_passing_review(self):
         for case, records in {'missing': {}, 'open finding': {'e00': self.finding('e00')},
-                              'stale': {'e00': {**self.record('e00'), 'head': 'c' * 40}}}.items():
+                              'stale': {'e00': stale(self.record('e00'))}}.items():
             with self.subTest(case=case):
                 self.records = {'e01': self.records['e01'], **records}
                 done = self.place('--review', '3')
@@ -819,11 +758,6 @@ class MergedHandoff(TaskStart):
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn('  draft ', done.stdout)
-
-    def test_its_own_review_names_the_carried_base(self):
-        self.records = {'e00': self.record('e00'), 'e01': self.record('e01')}
-        self.assertIn(f'its unmerged prerequisite bases are i07/e00/main {self.e00}',
-                      self.place('--review', '3').stderr)
 
 
 if __name__ == '__main__':

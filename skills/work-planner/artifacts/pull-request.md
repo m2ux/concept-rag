@@ -74,9 +74,9 @@ The observed or updated Development relation for a pull request.
     - Require [Removal Decision](#removal-decision).
     - Remove Development Link with those identities.
 
-**Set Development Link.**  Add one pull request to an issue's Development relation, read the relation back from both ends, and provide [Development Relation](#development-relation) to the requester, or [Failure](#failure) if the operation fails.
+**Set Development Link.**  Add one pull request to an issue's Development relation, read the relation back from both ends, keep the Status of the issue's board items, and provide [Development Relation](#development-relation) to the requester, or [Failure](#failure) if the operation fails.
 
-**REST gap:** REST exposes no write to the Development relation; `addCloseIssueReferences` is a GraphQL mutation alone.
+**REST gap:** REST exposes no write to the Development relation; `addCloseIssueReferences` is a GraphQL mutation alone. REST lists no issue's board items either; each board's Status is written through REST.
 
 Command values follow [workspace](#workspace).
 
@@ -86,8 +86,10 @@ Command values follow [workspace](#workspace).
 
 - The issue and [pull request](#identity) may sit in different repositories, and the pull request may be a draft on any base branch.
 - The script reads both node ids through REST and sends `addCloseIssueReferences` from a generated query file, so the command runs outside `sbx`, where `gh` reaches the tracker.
-- Exit 0 means the issue holds the pull request exactly once, the pull request holds the issue, and every other link on the issue stands. Running it again for a linked pair holds the same relation.
-- Exit 1 prints `failed:` with the operation, the step and the tracker's error, or `discrepancy:` with the relation read back.
+- GitHub's project rule moves a linked issue's board item to In Progress shortly after the link. The script reads the item's Status on each board before a new link, watches the items for a short, bounded time after it, and prints `restored:` for each one it returned to its earlier Status.
+- Exit 0 means the issue holds the pull request exactly once, the pull request holds the issue, every other link on the issue stands, and no item is left where the rule moved it. Running it again for a linked pair holds the same relation.
+- Exit 1 prints `failed:` with the operation, the step and the tracker's error, or `discrepancy:` with the relation read back. Unreadable board items are such a failure, and nothing is linked.
+- Exit 1 with `unrestored:` leaves the link standing. It names each item not confirmed at its earlier Status, that Status and why; [Place Issue on Board](board.md#place-issue-on-board) with that Status settles it, since linking the pair again restores nothing.
 
 **Remove Development Link.**  Remove one pull request from an issue's Development relation, read the relation back from both ends, and provide [Development Relation](#development-relation) to the requester, or [Failure](#failure) if the operation fails.
 
@@ -262,14 +264,13 @@ One pull request created or updated from supplied content and metadata.
 
 - For creation, Open Task Pull Request or Open Review Pull Request as the selected kind requires.
 
-**Open Task Pull Request.**  Create a pull request from a unit's branch to its base and provide [Identity](#identity) to the requester, or [Failure](#failure) if the operation fails.
+**Open Task Pull Request.**  Create a draft pull request from a unit's branch to its base and provide [Identity](#identity) to the requester, or [Failure](#failure) if the operation fails.
 
 Command values follow [owner](#repository), [task branch](#head-branch), [base](#base-branch).
 
-`gh api --method POST repos/[<owner>](#repository)/[<repo>](#repository)/pulls -f title='[<title>](#title)' -f head='[<task-branch>](#head-branch)' -f base='[<base>](#base-branch)' -F 'body=@[<body-file>](#body-file)' --jq .html_url`
+`gh api --method POST repos/[<owner>](#repository)/[<repo>](#repository)/pulls -f title='[<title>](#title)' -f head='[<task-branch>](#head-branch)' -f base='[<base>](#base-branch)' -F draft=true -F 'body=@[<body-file>](#body-file)' --jq .html_url`
 
 - Supply the [title](#title), the task branch as head, the base [Task Branches](delivery-branches.md#task-branches) names as base, and the [complete body file](#body-file).
-- A title opening with a hot-fix prefix, `[F00]`, adds `-F draft=true`. The [delivering pull request](hotfix.md#delivering-pull-request) stands ready when its [State](#state) requirements hold.
 
 **Open Review Pull Request.**  Create the draft pull request from an epic base to its [merge target](delivery-branches.md#merge-target) or from an [initiative branch](delivery-branches.md#initiative-branches) to its long-lived branch, and provide [Identity](#identity) to the requester, or [Failure](#failure) if the operation fails.
 
@@ -359,15 +360,15 @@ Command values follow [owner](#repository), [head sha](#verified-head), [check r
 - Compare its head with the retained SHA; a changed head requires fresh evidence.
 - Provide [Verified Head](#verified-head), [Target Requirements](#target-requirements) and [Readiness Evidence](#readiness-evidence), retaining unresolved conditions as [Failure](#failure).
 
-### Hold Epic Review
+### Return to Draft
 
-An open epic review held in draft while its handoff evidence is unresolved.
+An open pull request put back in draft, and confirmed there.
 
-#### 1. Mark Open Review Draft
+#### 1. Mark Draft
 
 [Read Pull Request State](#read-pull-request-state) for full metadata. For an open ready [pull request](#identity), [Mark Review Draft](#mark-review-draft).
 
-#### 2. Confirm Review Draft State
+#### 2. Confirm Draft State
 
 [Read Pull Request State](#read-pull-request-state) again with the same identity and provide [Review State](#review-state) with the confirmed draft state, or [Failure](#failure) with the discrepancy.
 
@@ -433,7 +434,7 @@ Mark a draft pull request ready for review and provide [Review State](#review-st
 
 ### Mark Review Draft
 
-Mark an open pull request with blocked readiness evidence as draft and provide [Review State](#review-state) to the requester, or [Failure](#failure) if the operation fails.
+Mark an open pull request as draft and provide [Review State](#review-state) to the requester, or [Failure](#failure) if the operation fails.
 
 Command values follow [pull request number](#identity), [owner](#repository).
 
@@ -443,7 +444,7 @@ Command values follow [pull request number](#identity), [owner](#repository).
 
 ### State
 
-A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, current [agent review evidence](agent-review.md#review-record) on it passes, none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its current [merge target](delivery-branches.md#merge-target). An [initiative review](#initiative-review) is draft from its opening until current agent review evidence on it passes. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after. An epic In Review whose review has [Awaited Reviews](#awaited-reviews) keeps it draft.
+A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A task's or a hot-fix's pull request is draft from its opening, and whenever it has not [passed its review](agent-review.md#review-eligibility). A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, it has passed its review, none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its current [merge target](delivery-branches.md#merge-target). An [initiative review](#initiative-review) is ready only while the [Unmerged](initiative.md#delivery-findings) finding names its branch and it has passed its review, and is draft otherwise. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after. An epic In Review whose review has [Awaited Reviews](#awaited-reviews) keeps it draft.
 
 ### Awaited Reviews
 
@@ -487,7 +488,7 @@ Current [passed test plan](test-plan.md#passed-plan) and head evidence, reviews 
 
 ### Repository Prerequisite
 
-The caller’s repository auto-close setting confirmed for the session, meeting [Auto-Close Setting](issue.md#auto-close-setting).
+The caller’s repository auto-close setting confirmed disabled, meeting [Auto-Close Setting](issue.md#auto-close-setting).
 
 ### Merge Authorization
 
@@ -531,7 +532,7 @@ The supplied destination for a complete Development snapshot. The snapshot is ab
 
 ### Development Relation
 
-The issue and pull request identities verified from both ends, or an explicit unreadable or failed relation. eg `issue m2ux/workflow-server#637: m2ux/workflow-server#950`, `pull request m2ux/workflow-server#950: m2ux/workflow-server#637`, `verified: add m2ux/workflow-server#950 -> m2ux/workflow-server#637`
+The issue and pull request identities verified from both ends, or an explicit unreadable or failed relation. eg `issue m2ux/workflow-server#637: m2ux/workflow-server#950`, `pull request m2ux/workflow-server#950: m2ux/workflow-server#637`, `verified: add m2ux/workflow-server#950 -> m2ux/workflow-server#637`, `restored: m2ux/workflow-server#637 on board m2ux/5 stands at In Review`
 
 ### Repository List
 
@@ -600,10 +601,6 @@ Every check-run page for the exact verified head SHA.
 ### Head Status
 
 Every status page for the exact verified head SHA.
-
-### Published Reviews
-
-The published agent review records supplied for the current revision.
 
 ### Epic Readiness
 

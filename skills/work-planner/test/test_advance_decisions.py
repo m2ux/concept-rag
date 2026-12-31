@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from fixtures import run
+from published_reviews import saved
 from test_board_queue import FIELDS
 
 CAPTURES = json.loads(Path(__file__).with_name('advance-captures.json').read_text())['captures']
@@ -21,7 +22,7 @@ def compute(snapshot, unplanned=()):
     """Run board-queue.py over captured input, retaining its actual report and status."""
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
-        for name, data in (('items', snapshot['items']), ('fields', FIELDS), ('links', []), ('reviews', [])):
+        for name, data in (('items', snapshot['items']), ('fields', FIELDS), ('links', []), ('reviews', saved())):
             (directory / f'{name}.json').write_text(json.dumps(data))
         (directory / 'prs.json').write_text(''.join(json.dumps(row) + '\n' for row in snapshot['prs']))
         extra = [arg for identity in (*snapshot['unplanned'], *unplanned) for arg in ('--unplanned', identity)]
