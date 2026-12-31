@@ -384,6 +384,7 @@ class DeclaredBeforeDelivery(unittest.TestCase):
             '(#list-long-lived-branches)', 'Propose', 'the user to confirm', '(#publish-declaration)')]
         self.assertEqual(positions, sorted(positions))
         self.assertIn('Without that confirmation, publish nothing and provide [Failure](#failure).', operation)
+        self.assertIn('the confirmed list is committed to the tooling branch on origin', operation)
 
     def test_preparing_bases_settles_a_missing_list_the_same_way(self):
         self.assertIn('(#declare-long-lived-branches)', section(self.operations, '### Prepare Delivery Bases'))

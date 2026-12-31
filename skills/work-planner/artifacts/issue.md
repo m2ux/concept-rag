@@ -191,7 +191,7 @@ Command values follow [workspace](#workspace), [project checkout](#project-check
 - For a fault, provide a blocker naming the file, commit and repository its source states, and leave the declaration as it stands.
 - Where it is unconfirmed:
   - Read the setting for [Repository](#repository) using [Authenticated Access](#authenticated-access) where the API exposes it, and take a read value as the answer.
-  - Where no API field carries it, put the setting to the user and take their explicit answer, meeting [Auto-Close Setting](#auto-close-setting).
+  - Where no API field carries it, put the setting to the user, saying that the answer disabled is committed to the tooling branch on origin, and take their explicit answer, meeting [Auto-Close Setting](#auto-close-setting).
   - Where the user answers that it is disabled, [Publish Declaration](delivery-branches.md#publish-declaration) in the project checkout with the declaration that field states. A failed publication is reported, and the answer holds for the session.
 
 #### 3. Provide Confirmed Setting

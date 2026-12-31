@@ -95,6 +95,13 @@ class ConfirmedOnce(unittest.TestCase):
         self.assertEqual(first, '- A setting this session has confirmed for the repository is provided as it stands, '
                                 'and nothing is read or asked.')
 
+    def test_only_a_disabled_answer_is_published_and_the_user_is_told_it_is(self):
+        published = next(line for line in self.operation.splitlines() if '#publish-declaration)' in line)
+        self.assertIn('Where the user answers that it is disabled, [Publish Declaration]', published)
+        self.assertEqual(self.operation.count('#publish-declaration)'), 1)
+        asked = next(line for line in self.operation.splitlines() if 'put the setting to the user' in line)
+        self.assertIn('the answer disabled is committed to the tooling branch on origin', asked)
+
 
 if __name__ == '__main__':
     unittest.main()

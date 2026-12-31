@@ -78,7 +78,7 @@ The long-lived branches of a repository a plan delivers to, declared where the r
 #### 2. Confirm Proposed Names
 
 - For names that are unevaluable or lack a changed branch, report their source and what is missing.
-- Propose the names already declared, the repository's default branch and the changed branches, meeting [Branches](#branches), and ask the user to confirm or change that list.
+- Propose the names already declared, the repository's default branch and the changed branches, meeting [Branches](#branches), and ask the user to confirm or change that list, saying that the confirmed list is committed to the tooling branch on origin.
 - Without that confirmation, publish nothing and provide [Failure](#failure).
 
 #### 3. Publish Confirmed Names
