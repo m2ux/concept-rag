@@ -10,7 +10,8 @@ from unittest import mock
 from fixtures import SCRIPTS, issue, pr, run
 sys.path.insert(0, str(SCRIPTS))
 from epic_reviews import epic_check  # noqa: E402
-from review_records import check  # noqa: E402
+from published_reviews import check, saved  # noqa: E402
+from review_cycle import Reviews  # noqa: E402
 
 
 def reviewed_pr(tag='07:E00'):
@@ -128,13 +129,13 @@ class AgentReview(unittest.TestCase):
 
     def test_every_open_epic_integration_needs_review(self):
         epic = issue(943, '[I07:E00] Epic')
-        self.assertIsNone(epic_check(epic, [self.pr], [self.record], {}))
+        self.assertIsNone(epic_check(epic, [self.pr], Reviews([self.record]), {}))
         second = copy.deepcopy(self.pr)
         second['number'] = 11
         second['html_url'] = 'https://github.com/o/r/pull/11'
         second['base']['ref'] = 'main'
         second['head']['ref'] = 'i07/e00/main'
-        self.assertIn('missing', epic_check(epic, [self.pr, second], [self.record], {}))
+        self.assertIn('missing', epic_check(epic, [self.pr, second], Reviews([self.record]), {}))
 
     def test_an_epic_review_targets_the_merge_target_its_initiative_declares(self):
         """With i07/workspace declared the integration is the review into it, and one into workspace is not;
@@ -142,35 +143,35 @@ class AgentReview(unittest.TestCase):
         epic = issue(943, '[I07:E00] Epic')
         declared = {'workspace': 'i07/workspace'}
         self.pr['base']['ref'] = 'i07/workspace'
-        self.assertIsNone(epic_check(epic, [self.pr], [self.record], declared))
-        self.assertIn('missing open', epic_check(epic, [self.pr], [self.record], {}))
+        self.assertIsNone(epic_check(epic, [self.pr], Reviews([self.record]), declared))
+        self.assertIn('missing open', epic_check(epic, [self.pr], Reviews([self.record]), {}))
         self.pr['base']['ref'] = 'workspace'
-        self.assertIn('missing open', epic_check(epic, [self.pr], [self.record], declared))
-        self.assertIsNone(epic_check(epic, [self.pr], [self.record], {}))
+        self.assertIn('missing open', epic_check(epic, [self.pr], Reviews([self.record]), declared))
+        self.assertIsNone(epic_check(epic, [self.pr], Reviews([self.record]), {}))
         self.pr['base']['ref'] = 'i08/workspace'
-        self.assertIn('missing open', epic_check(epic, [self.pr], [self.record], declared))
+        self.assertIn('missing open', epic_check(epic, [self.pr], Reviews([self.record]), declared))
 
     def test_only_an_epic_title_stands_in_review_as_title_tags_reads_it(self):
         for title in ('[I07:E00:W01] Task', '[I07] Initiative', 'Untagged', '[F04] Fix'):
             with self.subTest(title=title):
-                self.assertEqual(epic_check(issue(943, title), [self.pr], [self.record], {}),
+                self.assertEqual(epic_check(issue(943, title), [self.pr], Reviews([self.record]), {}),
                                  'a task does not stand In Review')
         with mock.patch('epic_reviews.tags', return_value=('07', '00', '')), \
                 mock.patch('title_tags.tags', return_value=('07', '00', '')):
-            self.assertIsNone(epic_check(issue(943, 'Read through the title-tag owner'), [self.pr], [self.record], {}))
+            self.assertIsNone(epic_check(issue(943, 'Read through the title-tag owner'), [self.pr], Reviews([self.record]), {}))
 
     def test_wrong_repository_or_task_pr_cannot_supply_review(self):
         epic = issue(943, '[I07:E00] Epic')
         self.pr['head']['ref'] = 'i07/e00/w01-task'
-        self.assertIn('missing open', epic_check(epic, [self.pr], [self.record], {}))
+        self.assertIn('missing open', epic_check(epic, [self.pr], Reviews([self.record]), {}))
         self.pr, self.record = reviewed_pr()
         self.pr['html_url'] = 'https://github.com/other/r/pull/10'
-        self.assertIn('missing open', epic_check(epic, [self.pr], [self.record], {}))
+        self.assertIn('missing open', epic_check(epic, [self.pr], Reviews([self.record]), {}))
 
     def test_handoff_check_cli_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
             p, records = Path(tmp, 'pr.json'), Path(tmp, 'reviews.json')
-            p.write_text(json.dumps(self.pr)); records.write_text(json.dumps([self.record]))
+            p.write_text(json.dumps(self.pr)); records.write_text(json.dumps(saved([self.record])))
             done = run('agent_review.py', '--pr', str(p), '--agent-reviews', str(records))
             self.assertEqual(done.returncode, 0, done.stderr)
             self.pr['base']['sha'] = 'c' * 40

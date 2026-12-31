@@ -73,8 +73,6 @@ Printed: the gh call for each issue to add, item to remove, Status to set and as
 remove, which statuses.py renders within the DELIVERY jurisdiction. Run the calls, fetch the issues
 and items again and re-run: the board is current when nothing is left to do.
 """
-from review_records import load_records, open_finding
-
 import argparse
 import json
 import re
@@ -89,6 +87,7 @@ from body_text import (LINK, TICK, Unreadable, cell, criteria_met, done_mark, hr
 from epic_reviews import epic_check, integrations, unlinked_reviews, unreviewed_bases
 from epic_start import MERGED, start
 from initiative_branch import branches, declarations, declared_for, epic_base, landing, merge_target, ref_initiative, repositories
+from review_cycle import Reviews
 from statuses import DELIVERY, STATUSES, Changes, Jurisdiction, StatusField, board_items, label
 from title_tags import PR_REF, is_epic, is_initiative, tags
 from tooling import RECORDS_BRANCH, git
@@ -250,14 +249,14 @@ class Outputs:
 
 class Board:
     def __init__(self, issues: dict[Key, dict], unresolved: list[str], home: str, prs: list[dict] | None = None,
-                 outputs: Outputs | None = None, reviews: list[dict] | None = None):
-        """reviews is the published agent review records an unmerged prerequisite is read against."""
+                 outputs: Outputs | None = None, reviews: Reviews | None = None):
+        """reviews is the published reviews an unmerged prerequisite is read against."""
         self.issues = issues
         self.outputs = outputs or Outputs(branches=declarations(issues))
         self.unresolved = unresolved
         self.home = home
         self.pulls = {p['html_url']: p for p in prs or []}
-        self.reviews = reviews or []
+        self.reviews = reviews or Reviews()
         self.tables: dict[Key, tuple[list[str], dict[str, list[str]]]] = {}
 
     def table(self, key: Key) -> tuple[list[str], dict[str, list[str]]]:
@@ -544,11 +543,11 @@ class Board:
         """The first open review of the epic whose agent review holds an open finding, and why, or empty. It holds each
         task needing one of the epic's, as Task Start in artifacts/epic.md states."""
         return next((f"{label((pr_repo(p), p['number']), self.home)} {why}" for p in self.open_reviews(key)
-                     if (why := open_finding(p, self.reviews))), '')
+                     if (why := self.reviews.open_finding(p))), '')
 
     def own_review_problem(self, key: Key) -> str | None:
-        """Why the epic's own review evidence does not support its handoff, or None, as
-        epic_reviews.epic_check reads it against the bases the epic's own carry."""
+        """Why the epic's own review evidence does not support its handoff, or None, as epic_reviews.epic_check
+        reads it."""
         issue = self.issues[key]
         if not is_epic(issue):
             return epic_check(issue, [], self.reviews, {})
@@ -798,7 +797,7 @@ def main() -> int:
     parser.add_argument('--tasks', nargs='*', default=[])
     parser.add_argument('--others', nargs='*', default=[], help='issues outside the initiative its rows depend on')
     parser.add_argument('--prs', help='pull requests as JSON lines')
-    parser.add_argument('--agent-reviews', help='published agent review records as a JSON list')
+    parser.add_argument('--agent-reviews', help='the saved published reviews')
     parser.add_argument('--links', help='the closing issue references those pull requests hold')
     parser.add_argument('--board', help='the board path, e.g. users/m2ux/projectsV2/9')
     parser.add_argument('--fields', help="the board's fields")
@@ -819,7 +818,7 @@ def main() -> int:
     epics, tasks = load(args.epics), load(args.tasks)
     issues = {**load(args.others), **tasks, **epics, root: initiative}
     prs = records(args.prs)
-    reviews = load_records(args.agent_reviews)
+    reviews = Reviews.load(args.agent_reviews)
     attach_links(prs, args.links)
     unresolved: list[str] = []
     unplaceable: list[str] = []

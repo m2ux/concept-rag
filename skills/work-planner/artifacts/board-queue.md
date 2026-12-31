@@ -8,11 +8,11 @@ The queue for one theme board: the statuses [Priority Sets](work-priority.md#pri
 
 Print proposed Status and assignee calls, [report lines](#report-lines) and unresolved issue references for one board queue and provide [Queue Result](#queue-result) to the requester. It exits nonzero for invalid task-table lane assignments or where an [unresolvable dependency](#unresolvable-dependencies) stopped it placing a row.
 
-Command values follow [workspace](#workspace), [board items file](#board-items), [pull request records file](#pull-request-records), [issue link snapshot file](#issue-link-snapshot), [review records file](#published-reviews), [checkout](#project-checkout), [board identity](#board-identity), [board fields file](#board-fields), [output directory](#output-directory), [assignee login](#assignee-login).
+Command values follow [workspace](#workspace), [board items file](#board-items), [pull request records file](#pull-request-records), [issue link snapshot file](#issue-link-snapshot), [review records file](agent-review.md#published-reviews), [board identity](#board-identity), [board fields file](#board-fields), [output directory](#output-directory), [assignee login](#assignee-login).
 
-`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/board-queue.py --items '[<board-items-file>](#board-items)' --prs '[<pull-request-records-file>](#pull-request-records)' --links '[<issue-link-snapshot-file>](#issue-link-snapshot)' --agent-reviews '[<review-records-file>](#published-reviews)' --project '[<checkout>](#project-checkout)' --board [<board-identity>](#board-identity) --fields '[<board-fields-file>](#board-fields)' --out '[<output-directory>](#output-directory)' --assignee '[<assignee-login>](#assignee-login)'`
+`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/board-queue.py --items '[<board-items-file>](#board-items)' --prs '[<pull-request-records-file>](#pull-request-records)' --links '[<issue-link-snapshot-file>](#issue-link-snapshot)' --agent-reviews '[<review-records-file>](agent-review.md#published-reviews)' --board [<board-identity>](#board-identity) --fields '[<board-fields-file>](#board-fields)' --out '[<output-directory>](#output-directory)' --assignee '[<assignee-login>](#assignee-login)'`
 
-- Fetch each open hot-fix delivering pull request's head and base branches in the project checkout first, so that a head that has only taken its base in is read as [Currency](agent-review.md#currency) states.
+- Supply the published reviews of each open hot-fix delivering pull request and epic review pull request.
 
 - Include each supplied [Resolved Issues](#resolved-issues) file with `--others`.
 
@@ -91,14 +91,6 @@ The supplied complete initiative and hot-fix pull request records, one JSON obje
 
 The complete supplied pull-request issue-link snapshot at its local JSON path. eg `links.json`
 
-### Published Reviews
-
-The JSON list of published agent-review records linked from each open hot-fix delivering pull request and epic review pull request, listed as [Published Reviews](agent-review.md#published-reviews) states, at its local file path. eg `reviews.json`
-
-### Project Checkout
-
-The supplied checkout of the project. eg `/projects/workflow-server`
-
 ### Board Fields
 
 The supplied board-field definitions at their local snapshot path. eg `fields.json`
@@ -134,7 +126,7 @@ A delivered row, and the integration pull request, are not activity.
 
 ### Epic Handoff
 
-An open epic whose acceptance criteria are all ticked is handed off. [Item Status](board-status.md#item-status) places it In Review once its agent review evidence passes, and holds it In Progress until then. The queue neither readies, parks nor releases it, and it holds its initiative In Progress as an epic In Review does.
+An open epic whose acceptance criteria are all ticked is handed off. [Item Status](board-status.md#item-status) places it In Review or holds it In Progress. The queue neither readies, parks nor releases it, and it holds its initiative In Progress as an epic In Review does.
 
 ### Task Eligibility
 

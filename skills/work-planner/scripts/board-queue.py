@@ -3,15 +3,15 @@ issue of a delivery-unit kind stands.
 
 Usage:
   python3 board-queue.py --items items.json --prs prs.json --links links.json --agent-reviews reviews.json
-      --project . --board users/{owner}/projectsV2/9 --fields fields.json --out board/ --assignee m2ux [--others issue-750.json ...]
+      --board users/{owner}/projectsV2/9 --fields fields.json --out board/ --assignee m2ux [--others issue-750.json ...]
       [--unplanned 12 ...]
 
 items.json is the board's items with the Status field, as board.py reads them. prs.json is as
 sync.py reads it, and links.json the closing issue references those pull requests hold, as Fetch
 Pull Request Issue Links writes them. fields.json is the board's fields. An issue the rows depend on that is not on
-the board is given with --others. reviews.json is the published agent review records a kind's board_status
-and a prerequisite epic's handoff read, as review_records.py loads them. --project is the checkout a kind's
-board_status reads a head that only took its base in from.
+the board is given with --others. reviews.json is the saved published reviews, as
+review_cycle.py reads them, which say whether a pull request has passed for a kind's board_status and a
+prerequisite epic's handoff.
 
 --unplanned names an initiative the user left with no priority.
 
@@ -32,13 +32,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from review_records import load_records
 from board import READY_UNDER, Board, Resolution, delivers, epic_state, linked_issue, rows, units
 from title_tags import is_initiative, tags
 from lanes import check_unit, label as lane_label, read_lanes
 from priority import rank
 from body_text import Unreadable, cell, criteria_met, id_cell, row_id
 from kinds import OFF_BOARD, interface, kind_of
+from review_cycle import Reviews
 from statuses import PLACED, QUEUE, Changes, Jurisdiction, StatusField, board_items, label
 from issue_records import PULL_REF, attach_links, issue_key, records
 
@@ -84,13 +84,12 @@ def active(board: Board, key: tuple[str, int], why: str) -> bool:
 
 
 class Queue:
-    def __init__(self, issues: dict, status: dict, prs: list[dict], reviews: list[dict], home: str,
-                 unplanned: set, project: str):
+    def __init__(self, issues: dict, status: dict, prs: list[dict], reviews: Reviews, home: str,
+                 unplanned: set):
         self.issues = issues
         self.status = status
         self.prs = prs
         self.reviews = reviews
-        self.project = project
         self.home = home
         self.unplanned = unplanned
         self.shelved: set = set()
@@ -332,8 +331,8 @@ class Queue:
                 continue
             operations = interface(kind)
             wanted = operations.board_status(issue, self.status.get(key),
-                                             operations.delivering_pulls(self.prs, key, issue), self.reviews,
-                                             self.project)
+                                             operations.delivering_pulls(self.prs, key, issue),
+                                             self.reviews.passed)
             if wanted == OFF_BOARD:
                 self.removed.add(key)
             else:
@@ -393,7 +392,6 @@ def main() -> int:
     parser.add_argument('--prs')
     parser.add_argument('--links')
     parser.add_argument('--agent-reviews')
-    parser.add_argument('--project')
     parser.add_argument('--board')
     parser.add_argument('--fields')
     parser.add_argument('--out')
@@ -401,7 +399,7 @@ def main() -> int:
     parser.add_argument('--others', nargs='*', default=[])
     parser.add_argument('--unplanned', action='append', default=[])
     args = parser.parse_args()
-    for name in ('items', 'prs', 'links', 'agent_reviews', 'project', 'board', 'fields', 'out', 'assignee'):
+    for name in ('items', 'prs', 'links', 'agent_reviews', 'board', 'fields', 'out', 'assignee'):
         if not getattr(args, name):
             sys.exit(f"--{name.replace('_', '-')} is required")
 
@@ -417,8 +415,8 @@ def main() -> int:
     home = Counter(key[0] for key in issues).most_common(1)[0][0] if issues else ''
     prs = records(args.prs)
     attach_links(prs, args.links)
-    queue = Queue(issues, status, prs, load_records(args.agent_reviews), home,
-                  named_keys(args.unplanned, issues, status, 'unplanned'), args.project)
+    queue = Queue(issues, status, prs, Reviews.load(args.agent_reviews), home,
+                  named_keys(args.unplanned, issues, status, 'unplanned'))
     queue.decide()
     queue.ready_units()
 

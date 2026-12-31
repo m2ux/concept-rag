@@ -54,9 +54,8 @@ of its Prerequisite Heads; an output line for each producer output a row naming 
 available there, or that an open finding on its epic's agent review holds it; a merge line for each open pull request whose test plan has passed that may merge, and a review line
 naming what each other lacks, among those that target the epic base and those titled with the tag of an
 open issue of a delivery-unit kind that deliver that issue, as the kind's delivering_pulls reads it, into
-a target a unit line could name. A pull request may merge once its head has passed its review cycle, as
-review_records.cycle reads it with --agent-reviews and --project, it is no draft and such an issue stands
-In Review; and an unresolved line for an
+a target a unit line could name. A pull request may merge once it has passed its review, as review_cycle.py
+reads --agent-reviews, it is no draft and such an issue stands In Review; and an unresolved line for an
 issue not given. A run that met an unresolvable entry, an undeclared row or kind issue, or an
 invalid lane unit exits 1.
 
@@ -86,7 +85,7 @@ take, and the In Review a completed epic with current published agent review evi
 draft line naming the Awaited Reviews of its own. An epic whose initiative is unread, as
 initiative_branch.declared_for reads it from the board items, --others and --prs, or one built on an epic
 the run was not given, blocks the handoff naming its initiative. --prs
-and --agent-reviews supply the current integration revisions and their review records. The calls are
+and --agent-reviews supply the current integration revisions and their published reviews. The calls are
 rendered by statuses.py within the DISPATCH jurisdiction, which refuses any other Status and a
 removal; every jurisdiction refuses a task set In Review.
 
@@ -99,8 +98,6 @@ inside the folder. Release requires the work item and valid file inventory, both
 record's README. Both write the body to --fix and refuse a row linking a pull request or commit.
 The planning URL comes from --records or an existing planning link in the epic.
 """
-from review_records import cycle, load_records
-
 import argparse
 import json
 import re
@@ -118,6 +115,7 @@ from lanes import admits, check_unit, is_index, label as lane_label, read_lanes
 from kinds import interface, kind_of
 from priority import execution_key
 import testplan
+from review_cycle import Reviews
 from statuses import DISPATCH, STATUSES, Changes, StatusField, board_items, label, status_of
 from body_text import AC, cell, cells, hrefs, id_cell, join_sections, links_to, rendered_markdown_lines, reservation, row, row_id, split_sections, table, Unreadable
 from tooling import RECORDS_BRANCH, git, long_lived_names, origin_repository, undeclared
@@ -322,15 +320,14 @@ def passed_pulls(issues: dict, status: dict, pulls: list[dict], names: tuple[str
     return found
 
 
-def merge_lines(passed: list[tuple[dict, str, str]], reviews: list[dict], project: str) -> tuple[list[str], list[str]]:
-    """A merge line for each pull request of passed_pulls whose head has passed its review cycle, as
-    review_records.cycle reads it, and is no draft, and a review line for each other, naming what it lacks."""
+def merge_lines(passed: list[tuple[dict, str, str]], reviews: Reviews) -> tuple[list[str], list[str]]:
+    """A merge line for each pull request of passed_pulls that has passed its review and is no draft, and a review
+    line for each other, naming what it lacks."""
     merges, waiting = [], []
     for pull, tag, status in passed:
-        read = cycle(pull, reviews, project=project)
-        lacks = (read.lacks() if read.problem
-                 else 'its review has passed and its issue stands ' + status if status
-                 else 'its review has passed and it is still a draft' if pull.get('draft') else '')
+        lacks = reviews.cycle(pull).lacks() or (
+            'its review has passed and its issue stands ' + status if status
+            else 'its review has passed and it is still a draft' if pull.get('draft') else '')
         named = f"#{pull['number']} {tag}: base {(pull.get('base') or {}).get('ref')}"
         (waiting if lacks else merges).append(f'  review {named}: {lacks}' if lacks else f'  merge {named}')
     return merges, waiting
@@ -399,7 +396,7 @@ def survey(args: argparse.Namespace) -> int:
         if parsed and parsed[1] and not parsed[2]:
             epics.setdefault(parsed[0], {})[f'E{parsed[1]}'] = key
     sources = declarations(issues)
-    board = Board(issues, [], home, prs, Outputs(args.project, sources), load_records(args.agent_reviews))
+    board = Board(issues, [], home, prs, Outputs(args.project, sources), Reviews.load(args.agent_reviews))
 
     when = args.date or day.today().isoformat()
     available = held = waiting = unreadable = undeclared = invalid = 0
@@ -494,7 +491,7 @@ def survey(args: argparse.Namespace) -> int:
     undeclared += unnamed
     for line in dict.fromkeys(board.outputs.lines):
         print(f'  output {line}')
-    merging, unpassed = merge_lines(passed_pulls(issues, status, prs, lived, repository), board.reviews, args.project)
+    merging, unpassed = merge_lines(passed_pulls(issues, status, prs, lived, repository), board.reviews)
     for line in merging + unpassed:
         print(line)
     for note in dict.fromkeys(board.unresolved):
@@ -534,7 +531,7 @@ def place(args: argparse.Namespace) -> int:
     absent = sorted(set(wanted) - set(on_board))
     if absent:
         sys.exit('not on the board: ' + ', '.join(f'#{n}' for n in absent))
-    reviews = load_records(args.agent_reviews)
+    reviews = Reviews.load(args.agent_reviews)
     prs = records(args.prs) if args.prs else []
     issues = given_issues(args)[0]
     declared = declarations(issues)
@@ -722,7 +719,7 @@ def main() -> int:
     parser.add_argument('--bases', default='', help='epic bases, comma-separated, e.g. i07/e00/main,i07/e00/workflows')
     parser.add_argument('--progress', help='issues to set In Progress, e.g. 637,943')
     parser.add_argument('--review', help='epics to set In Review, e.g. 943')
-    parser.add_argument('--agent-reviews', help='published agent review records as a JSON list')
+    parser.add_argument('--agent-reviews', help='the saved published reviews')
     parser.add_argument('--board', help='the board, e.g. users/{owner}/projectsV2/9')
     parser.add_argument('--fields', help="the board's fields")
     parser.add_argument('--out', help='directory for the Status body files')

@@ -58,7 +58,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_pull_request_body](test_pull_request_body.py) | [pull_request_body](../scripts/pull_request_body.py): a pull request body checked against the Template, or against Review Body for an epic or initiative review, each finding naming its section, as Validate Pull Request Body states it |
 | [test_renumber](test_renumber.py) | [renumber](../scripts/renumber.py) rewrites an initiative's epic numbers, or one epic's task numbers, across issue bodies |
 | [test_revision_check](test_revision_check.py) | An instrument runs at the commit a branch or tag resolves to, and the run leaves no checkout |
-| [test_review_cycle](test_review_cycle.py) | One review cycle holds every pull request: review_records.cycle counts the passes its records hold, refuses one past the limit and any reviewer that wrote what it read, and passes only a head whose last pass found nothing; deliver.py offers no other pull request for merging, taken_base.py reads whether a head has only taken its base in, and [Review Cycle](../protocols/review-cycle.md) alone states the rule each runner links |
+| [test_review_cycle](test_review_cycle.py) | One review cycle holds every pull request: [review_cycle](../scripts/review_cycle.py) counts the passes its records hold, refuses one past the limit and any reviewer that wrote what it read, and passes only a head whose last pass found nothing; deliver.py offers no other pull request for merging, the cycle reads whether a head has only taken its base in, and [Review Cycle](../protocols/review-cycle.md) alone states the rule each runner links |
 | [test_review_scope](test_review_scope.py) | An agent review record's scope notes waive no finding: each in-scope one leaves the head unpassed |
 | [test_shared](test_shared.py) | The body helpers [body_text](../scripts/body_text.py) owns, the title tags [title_tags](../scripts/title_tags.py) owns, the completion and issue identity [issue_records](../scripts/issue_records.py) owns, and the title-tag, pull-request home and epic pull-request title patterns every script reaches through their one definition: each shared predicate and the epic-base parser has one implementation, and [sync](../scripts/sync.py) holds only sync reporting |
 | [test_statuses](test_statuses.py) | The jurisdiction each mode's Status changes are held to, and the calls they render |
@@ -129,7 +129,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [priority](../scripts/priority.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_hotfix](test_hotfix.py), [test_priority](test_priority.py), [test_progress](test_progress.py) |
 | [progress](../scripts/progress.py) | [test_progress](test_progress.py), [test_shared](test_shared.py) |
 | [pull_request_body](../scripts/pull_request_body.py) | [test_pull_request_body](test_pull_request_body.py) |
-| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_review_cycle](test_review_cycle.py), [test_review_scope](test_review_scope.py) |
+| [review_cycle](../scripts/review_cycle.py) | [test_agent_review](test_agent_review.py), [test_review_cycle](test_review_cycle.py), [test_review_scope](test_review_scope.py) |
 | [renumber](../scripts/renumber.py) | [test_renumber](test_renumber.py), [test_shared](test_shared.py) |
 | [revision-check](../scripts/revision-check.py) | [test_revision_check](test_revision_check.py) |
 | [statuses](../scripts/statuses.py) | [test_board](test_board.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
@@ -138,7 +138,6 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [issue_records](../scripts/issue_records.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_epic_start](test_epic_start.py), [test_progress](test_progress.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |
 | [proposal](../scripts/proposal.py) | [test_kinds](test_kinds.py) |
 | [standalone](../scripts/standalone.py) | [test_kinds](test_kinds.py) |
-| [taken_base](../scripts/taken_base.py) | [test_review_cycle](test_review_cycle.py) |
 | [task](../scripts/task.py) | [test_kinds](test_kinds.py) |
 | [templates](../scripts/templates.py) | [test_format](test_format.py), [test_templates](test_templates.py) |
 | [title_tags](../scripts/title_tags.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_format](test_format.py), [test_progress](test_progress.py), [test_shared](test_shared.py) |

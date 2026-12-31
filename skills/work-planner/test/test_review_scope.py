@@ -4,7 +4,7 @@ import unittest
 
 from fixtures import SCRIPTS
 sys.path.insert(0, str(SCRIPTS))
-from review_records import check
+from review_cycle import Reviews
 from test_agent_review import hotfix_pr, reviewed_pr
 
 
@@ -18,13 +18,13 @@ class ReviewScope(unittest.TestCase):
                         pull, record = reviewed()
                         record['scope'] += ' Exclusion requested; source comparison is recorded separately.'
                         record['findings'] = [dict(description='In-scope defect', severity=severity, **carried)]
-                        self.assertIn('unresolved', check(pull, [record]))
+                        self.assertIn('unresolved', Reviews([record]).cycle(pull).problem)
 
     def test_exclusion_evidence_uses_the_existing_scope_and_findings_shape(self):
         pull, record = hotfix_pr()
         before_keys = set(record)
         record['scope'] += ' Observation C: source revisions and call paths at https://example.test/review/C; arising issue https://example.test/issues/80.'
-        self.assertIsNone(check(pull, [record]))
+        self.assertIsNone(Reviews([record]).cycle(pull).problem)
         self.assertEqual(set(record), before_keys)
         self.assertEqual(record['findings'], [])
 
@@ -32,4 +32,4 @@ class ReviewScope(unittest.TestCase):
         pull, record = hotfix_pr()
         record['scope'] += ' Exclusions have tickets and source evidence.'
         pull['head']['sha'] = '4' * 40
-        self.assertIn('stale', check(pull, [record]))
+        self.assertIn('stale', Reviews([record]).cycle(pull).problem)

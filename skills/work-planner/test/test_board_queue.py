@@ -12,7 +12,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from fixtures import SCRIPTS, epic_body, hotfix, initiative_body, issue, item, pr, reviewed, run, url
+from fixtures import SCRIPTS, epic_body, hotfix, initiative_body, issue, item, pr, run, url
+from published_reviews import reviewed, saved
 
 sys.path.insert(0, str(SCRIPTS))
 import board  # noqa: E402
@@ -72,7 +73,7 @@ def queue_arguments(root: Path, items: list[dict], prs: list[dict] | None = None
     """The queue's input files, written under root, and the arguments naming them."""
     items_path, prs_path, fields_path = root / 'items.json', root / 'prs.json', root / 'fields.json'
     links_path, reviews_path = root / 'links.json', root / 'reviews.json'
-    reviews_path.write_text(json.dumps(reviews or []))
+    reviews_path.write_text(json.dumps(saved(reviews or [])))
     items_path.write_text(json.dumps(items))
     prs_path.write_text(''.join(json.dumps(row) + '\n' for row in prs or []))
     links_path.write_text(json.dumps([{'repo': 'o/r', 'number': row['number'],
@@ -81,7 +82,7 @@ def queue_arguments(root: Path, items: list[dict], prs: list[dict] | None = None
     fields_path.write_text(json.dumps(fields))
     extra = [arg for spec in unplanned for arg in ('--unplanned', spec)]
     return ['--items', str(items_path), '--prs', str(prs_path), '--links', str(links_path),
-            '--agent-reviews', str(reviews_path), '--project', str(root),
+            '--agent-reviews', str(reviews_path),
             '--board', 'users/o/projectsV2/9', '--fields', str(fields_path),
             '--out', str(root / 'out'), '--assignee', 'me', *extra]
 
@@ -897,7 +898,7 @@ class KindRegistry(unittest.TestCase):
         stand_in = types.ModuleType('stand_in')
         stand_in.tag = lambda item: 'Z01' if (item.get('title') or '').startswith('[Z01]') else None
         stand_in.delivering_pulls = lambda prs, key, found: []
-        stand_in.board_status = lambda found, held, delivering, reviews, project: (
+        stand_in.board_status = lambda found, held, delivering, passed: (
             'Ready' if found['state'] == 'open' else kinds.OFF_BOARD)
         dropped = issue(7, '[Z01] Gone: Work', 'closed')
         items = staged((issue(6, '[Z01] Stand In: Work'), 'Backlog'), (dropped, 'Ready'))
@@ -907,16 +908,6 @@ class KindRegistry(unittest.TestCase):
             out = queue_here(staged((issue(6, '[Z01] Stand In: Work'), 'Backlog'), (dropped, 'Ready')))
         self.assertIn('#6 [Z01] Stand In: Work: Backlog → Ready', out)
         self.assertIn('remove #7 [Z01] Gone: Work (closed, not completed)', out)
-
-
-class RequiredInputs(unittest.TestCase):
-    def test_a_run_naming_no_checkout_is_refused(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            args = queue_arguments(Path(tmp), [])
-            at = args.index('--project')
-            done = run('board-queue.py', *args[:at], *args[at + 2:])
-        self.assertEqual(done.returncode, 1)
-        self.assertIn('--project is required', done.stderr)
 
 
 class SharedRules(unittest.TestCase):

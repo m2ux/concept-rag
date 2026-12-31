@@ -11,7 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 from fixtures import (SCRIPTS, WORK_ITEM, commit_branches, declared, git, hotfix, initiative_body, issue, item,
-                      links, pr, reviewed, run, tooling, url, write_inventory)
+                      links, pr, run, tooling, url, write_inventory)
+from published_reviews import Reviews, reviewed, saved
 from test_agent_review import reviewed_pr
 
 sys.path.insert(0, str(SCRIPTS))
@@ -69,7 +70,7 @@ def survey(items: list[dict], prs: list[dict] | None = None, *args: str,
         root = Path(tmp)
         if '--agent-reviews' not in args:
             passed = [reviewed(p) for p in prs or [] if p.get('base')]
-            (root / 'reviews.json').write_text(json.dumps(passed))
+            (root / 'reviews.json').write_text(json.dumps(saved(passed)))
             args = (*args, '--agent-reviews', str(root / 'reviews.json'))
         items_path, prs_path = root / 'items.json', root / 'prs.json'
         links_path = root / 'links.json'
@@ -843,7 +844,7 @@ class DispatchStatus(unittest.TestCase):
             pull['base']['ref'] = base
             prs_path, records_path = root / 'prs.json', root / 'reviews.json'
             prs_path.write_text(json.dumps(pull))
-            records_path.write_text(json.dumps([record] if review else []))
+            records_path.write_text(json.dumps(saved([record] if review else [])))
             others = []
             if declaring is not None:
                 parent = root / 'initiative.json'
@@ -1481,7 +1482,7 @@ class KindRegistry(unittest.TestCase):
             lines, available, *_ = deliver.kind_units({('o/r', 4): found}, {}, [], 'o/r', TODAY, (), '')
             passed = deliver.passed_pulls({('o/r', 4): found}, {('o/r', 4): 'In Review'}, pulls,
                                           ('workspace',), 'o/r')
-            merges = deliver.merge_lines(passed, [reviewed(pull) for pull in pulls], '')
+            merges = deliver.merge_lines(passed, Reviews([reviewed(pull) for pull in pulls]))
         self.assertEqual(available, 1)
         self.assertEqual([line.split(', record')[0] for line in lines],
                          ['  unit S01 #4: unlaned, coverage AC1'])

@@ -9,8 +9,8 @@ pull requests, and the state of its delivery unit. The module defines no other p
 registry imports it.
 """
 import re
+from collections.abc import Callable
 
-from review_records import check
 from body_text import criteria_met, label_field, label_lines, malformed_label, open_questions, prose, split_sections
 from issue_records import Key, issue_done, links_issue, pr_repo
 from kinds import OFF_BOARD
@@ -130,19 +130,18 @@ def faults(issue: dict) -> list[str]:
     return found
 
 
-def board_status(issue: dict, held: str | None, delivering: list[dict], reviews: list[dict],
-                 project: str = '') -> str | None:
-    """The status Board Status gives a hot-fix holding held, with its delivering pull requests and the
-    published agent review records: Done when closed as completed, OFF_BOARD when closed otherwise; when
-    open, In Review while a delivering pull request is open, every acceptance criterion is ticked and
-    each open delivering pull request has passed its review, as review_records.check reads it with the project
-    checkout, In Progress while one is open
-    and any of these fails or the hot-fix holds In Progress or In Review, else Ready. A pull request's
-    draft state decides nothing: it leaves draft once the hot-fix stands In Review."""
+def board_status(issue: dict, held: str | None, delivering: list[dict],
+                 passed: Callable[[dict], bool]) -> str | None:
+    """The status Board Status gives a hot-fix holding held, with its delivering pull requests and whether each
+    has passed its review: Done when closed as completed, OFF_BOARD when closed otherwise; when open, In
+    Review while a delivering pull request is open, every acceptance criterion is ticked and each open
+    delivering pull request has passed, In Progress while one is open and any of these fails or the hot-fix
+    holds In Progress or In Review, else Ready. A pull request's draft state decides nothing: it leaves draft
+    once the hot-fix stands In Review."""
     if issue['state'] == 'closed':
         return 'Done' if issue_done(issue) else OFF_BOARD
     pending = [p for p in delivering if (p.get('state') or 'open') == 'open' and not p.get('merged_at')]
-    if pending and criteria_met(issue) and not any(check(p, reviews, project=project) for p in pending):
+    if pending and criteria_met(issue) and all(map(passed, pending)):
         return 'In Review'
     return 'In Progress' if pending or held in ('In Progress', 'In Review') else 'Ready'
 

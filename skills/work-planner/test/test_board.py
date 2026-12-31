@@ -9,6 +9,7 @@ from pathlib import Path
 
 from test_agent_review import reviewed_pr
 from fixtures import SCRIPTS, epic_body, initiative_body, issue, item, links, pr, run, url
+from published_reviews import saved
 
 sys.path.insert(0, str(SCRIPTS))
 from board import Board, Resolution  # noqa: E402
@@ -453,7 +454,7 @@ class InitiativeStatus(unittest.TestCase):
             fields, items, pulls = Path(tmp, 'fields.json'), Path(tmp, 'items.json'), Path(tmp, 'prs.json')
             held_links = Path(tmp, 'links.json')
             reviews_path = Path(tmp, 'reviews.json')
-            reviews_path.write_text(json.dumps(list(reviews)))
+            reviews_path.write_text(json.dumps(saved(reviews)))
             root.write_text(json.dumps(initiative))
             epic_path.write_text(json.dumps(epic))
             fields.write_text(json.dumps(board_fields(*statuses)))
@@ -519,7 +520,7 @@ class InitiativeStatus(unittest.TestCase):
             fields, items, prs = Path(tmp, 'fields.json'), Path(tmp, 'items.json'), Path(tmp, 'prs.json')
             held_links = Path(tmp, 'links.json')
             reviews_path = Path(tmp, 'reviews.json')
-            reviews_path.write_text(json.dumps(list(reviews)))
+            reviews_path.write_text(json.dumps(saved(reviews)))
             root.write_text(json.dumps(initiative))
             epic_path.write_text(json.dumps(epic))
             fields.write_text(json.dumps(board_fields(*statuses)))
@@ -711,7 +712,7 @@ def placed(initiative: dict, epics: list[tuple[dict, str | None]], pulls: list[d
         files['items'].write_text(json.dumps(on_board))
         files['prs'].write_text(''.join(json.dumps(p) + '\n' for p in pulls))
         files['links'].write_text(json.dumps(list(held)))
-        files['reviews'].write_text(json.dumps(list(reviews)))
+        files['reviews'].write_text(json.dumps(saved(reviews)))
         epic_paths = []
         for n, (epic, _status) in enumerate(epics):
             path = Path(tmp, f'epic-{n}.json')

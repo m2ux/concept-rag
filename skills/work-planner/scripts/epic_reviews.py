@@ -3,9 +3,8 @@
 epic_reviews finds an epic's by their heads, integrations those into their merge target, unlinked_reviews and
 unreviewed_bases what they leave unlinked and uncovered, and epic_check whether each open one has passed.
 """
-from initiative_branch import carried, epic_base, merge_target
+from initiative_branch import epic_base, merge_target
 from issue_records import links_issue, pr_repo
-from review_records import check
 from title_tags import is_epic, tags
 
 
@@ -55,16 +54,16 @@ def unreviewed_bases(prs, initiative, epic):
     return sorted(landed - reviewed)
 
 
-def epic_check(epic, prs, records, declared, prerequisites=()):
-    """Require current evidence for every open integration pull request belonging to the epic, as
-    open_integrations finds them. prerequisites is the open integration pull requests of the unmerged epics
-    it needs, whose bases its own carry."""
+def epic_check(epic, prs, reviews, declared, awaited=()):
+    """Why an open integration pull request of the epic, as open_integrations finds them, has not passed its review
+    in the published reviews, or None when each has. awaited is the open integration pull requests of the unmerged
+    epics it needs."""
     if not is_epic(epic):
         return 'a task does not stand In Review'
-    reviews = open_integrations(epic, prs, declared)
-    if not reviews:
+    pulls = open_integrations(epic, prs, declared)
+    if not pulls:
         return 'missing open epic integration pull request'
-    for pr in reviews:
-        if problem := check(pr, records, carried(pr_repo(pr), pr['head']['ref'], prerequisites)):
-            return f"#{pr['number']}: {problem}"
+    for pull in pulls:
+        if problem := reviews.cycle(pull, awaited).problem:
+            return f"#{pull['number']}: {problem}"
     return None

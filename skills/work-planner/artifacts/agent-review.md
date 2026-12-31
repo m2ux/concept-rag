@@ -4,18 +4,30 @@ Published evidence of each review pass an agent made of one pull request, with i
 
 ## Operations
 
+### Fetch Published Reviews
+
+The reviews of the supplied open pull requests, saved as the one file a script reads them from.
+
+#### 1. Fetch the Branches
+
+[Fetch Remote Branch](delivery-branches.md#fetch-remote-branch) in the project checkout with the head and the base branch of each supplied pull request of its repository.
+
+#### 2. Save the Records
+
+Fetch every review record the bodies of their fresh pull request records link, and provide [Published Reviews](#published-reviews).
+
 ### Validate Agent Review
 
-Read whether a freshly fetched pull request's head has passed its review from its published records, and provide [Review Eligibility](#review-eligibility) to the requester.
+Read whether one pull request has passed its review and provide [Review Eligibility](#review-eligibility) to the requester.
 
-Command values follow [workspace](#workspace), [pull request json file](#pull-request-record), [review records file](#published-reviews), [checkout](#reviewed-checkout).
+Command values follow [workspace](#workspace), [pull request json file](#pull-request-record), [review records file](#published-reviews).
 
 `cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/agent_review.py --pr '[<pull-request-json-file>](#pull-request-record)' --agent-reviews '[<review-records-file>](#published-reviews)'`
 
-- Add `--project '[<checkout>](#reviewed-checkout)'` where there is one, which shows a head that has only taken its base in, as [Currency](#currency) states. Without it such a head reads as stale.
+- First [Read Pull Request State](pull-request.md#read-pull-request-state) for the pull request and [Fetch Published Reviews](#fetch-published-reviews) for it in the project checkout.
 - For an epic review with [Awaited Reviews](pull-request.md#awaited-reviews), add `--prerequisites` with the freshly fetched pull request JSON of each. The [Carried Bases](delivery-branches.md#carried-bases) among them are the ones the record names.
-- Exit 0 means the head has passed. Exit 1 prints why it has not, with the review passes used, or that the pull request is held, with its open findings.
-- Refresh both pull request tips immediately before each merge, ready, board and user-handoff action.
+- Exit 0 means the pull request has passed. Exit 1 prints why it has not.
+- The answer holds for the head and target it read, so ask it immediately before the merge, ready, board or user-handoff action it admits.
 
 ## Fields
 
@@ -34,18 +46,20 @@ The last record is authoritative.
 
 Whether the last [Review Record](#review-record) still describes the pull request, by what its review compares:
 
-- **A task's or a hot-fix's pull request.**
-  It is read for its change alone, so its record is current while it names the base branch and the head, or a head the current one descends from by nothing but merges of that base, each the one git makes without a conflict. The base moving on leaves it current, and a resolved conflict or a retarget does not.
-- **Any other.**
+- **One whose head gathers others' work, an [epic base](delivery-branches.md#epic-bases) or an [initiative branch](delivery-branches.md#initiative-branches).**
   It is read as an integration into its target, so its record is current while it names the head and base SHAs and, for an epic review, exactly its carried bases with their heads.
+- **Any other.**
+  It is read for its change alone, so its record is current while it names the base branch and the head, or a head the current one descends from by nothing but merges of that base, each the one git makes without a conflict. The base moving on leaves it current, and a resolved conflict or a retarget does not.
 
 ### Open Finding
 
-A finding of the last [Review Record](#review-record), whichever head that record names. A push therefore leaves it open until a later pass finds nothing. A pull request with no record has none, and a last record that cannot be read counts as one. `review_records.open_finding` implements it.
+A finding of the last [Review Record](#review-record), whichever head that record names. A push therefore leaves it open until a later pass finds nothing. A pull request with no record has none, and a last record that cannot be read counts as one.
 
 ### Review Inputs
 
-The fresh pull request metadata, delivered criteria and validation evidence supplied for review, with the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed, and the planning-record folder that takes the review record.
+What the caller of a review supplies: the pull request, the delivered criteria with their validation evidence, and the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed.
+
+The review record goes in the unit's record folder. For an epic or initiative review it goes in the [planning folder](planning-record.md#planning-folder) of the review pull request's own record, whose reference is its number: the one holding its architecture overview where one is published, and otherwise the folder its first record creates.
 
 ### Pull Request Record
 
@@ -53,15 +67,18 @@ One freshly fetched complete REST pull request JSON record, at its supplied loca
 
 ### Reviewed Checkout
 
-The absolute path of the reviewed branch's own worktree, such as a unit checkout, holding the pull request's head and its fetched base branch. eg `.worktrees/i07/e00/w01-queue-plan`
+The absolute path of the reviewed branch's own worktree, such as a unit checkout. eg `.worktrees/i07/e00/w01-queue-plan`
 
 ### Published Reviews
 
-The JSON list of published review records fetched from the linked planning record, at its supplied local path. Each pull request's records keep their published order, oldest first, whatever order its body links them in. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
+The one JSON file the reviews of the pull requests a requester reads are saved in, at its supplied local path. eg `reviews.json`
+
+- `project` is the absolute path of the project checkout holding each pull request's fetched head and base branches.
+- `records` is the list of their published [Review Records](#review-record). Each pull request's records keep their published order, oldest first, whatever order its body links them in. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
 
 ### Review Eligibility
 
-The validation result, checked head and target SHAs, any missing, stale or unresolved evidence, and the review passes used or the hold with its open findings.
+Whether a pull request has passed its review: the last [Review Record](#review-record) is [current](#currency), complete and linked from the body, it found nothing, and the pull request is not held. With it stand the head and target SHAs it was read at and, where it has not passed, the one line saying why, with the review passes used or the hold with its open findings. `review_cycle.py` implements it.
 
 ### Workspace
 

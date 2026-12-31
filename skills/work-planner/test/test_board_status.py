@@ -11,7 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fixtures import epic_body, hotfix, initiative_body, issue, item, links, pr, reviewed, run, url
+from fixtures import epic_body, hotfix, initiative_body, issue, item, links, pr, run, url
+from published_reviews import reviewed, saved
 from test_board_queue import delivering, staged, ticked
 from test_command_contracts import arguments
 from test_kind_operations import operations
@@ -83,7 +84,7 @@ class DeliveryDecisions(Documented):
             'task-json-file': self.snapshot('task.json', task),
             'pull-request-records-file': self.snapshot('prs.json', ''.join(json.dumps(p) + '\n' for p in prs)),
             'issue-link-snapshot-file': self.snapshot('links.json', list(held)),
-            'review-records-file': self.snapshot('reviews.json', list(reviews)),
+            'review-records-file': self.snapshot('reviews.json', saved(reviews)),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'board-items-file': self.snapshot('items.json', rows),
@@ -153,7 +154,7 @@ class DispatchDecisions(Documented):
             'output-directory': str(self.root / 'calls'),
             'assignee-login': 'me', 'held-issue-numbers': progress, 'complete-epic-numbers': review,
             'pull-request-records-file': self.snapshot('prs.json', ''),
-            'review-records-file': self.snapshot('reviews.json', []),
+            'review-records-file': self.snapshot('reviews.json', saved()),
         })
 
     def complete(self):
@@ -198,8 +199,7 @@ class HotfixDecisions(Documented):
             'issue-link-snapshot-file': self.snapshot('links.json', [
                 {'repo': 'o/r', 'number': p['number'], 'closingIssuesReferences': p['closingIssuesReferences']}
                 for p in prs]),
-            'review-records-file': self.snapshot('reviews.json', list(reviews)),
-            'checkout': str(self.root),
+            'review-records-file': self.snapshot('reviews.json', saved(reviews)),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),
@@ -228,8 +228,7 @@ class HotfixDecisions(Documented):
             'board-items-file': self.snapshot('items.json', staged((hotfix(4), 'Ready'))),
             'pull-request-records-file': self.snapshot('prs.json', json.dumps(delivering(951, 4)) + '\n'),
             'issue-link-snapshot-file': self.snapshot('links.json', '{'),
-            'review-records-file': self.snapshot('reviews.json', []),
-            'checkout': str(self.root),
+            'review-records-file': self.snapshot('reviews.json', saved()),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),
@@ -262,7 +261,7 @@ class BoardStatusArtifact(unittest.TestCase):
                    for target in re.findall(r'provide \[[^\]]+\]\(([^)]+)\)', text)}
         self.assertTrue(inputs)
         self.assertEqual(outputs, {'#board-changes'})
-        self.assertLessEqual({target.lstrip('#') for target in inputs | outputs}, fields)
+        self.assertLessEqual({target.lstrip('#') for target in inputs | outputs} - {'agent-review.md#published-reviews'}, fields)
         self.assertLessEqual({'status-change', 'board-changes'}, fields)
 
     def test_its_guidance_holds_closure_item_status_and_write_jurisdiction(self):

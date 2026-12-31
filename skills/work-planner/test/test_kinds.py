@@ -113,7 +113,7 @@ class Substitution(unittest.TestCase):
                 self.assertIsInstance(kind.linking_pulls([], KEY), list)
                 self.assertIsInstance(kind.delivering_pulls([], KEY, item), list)
                 self.assertIsInstance(kind.delivery_fault(linked(pr(951, 'Other', base='main'), 4), KEY, item), str)
-                self.assertIn(kind.board_status(item, None, [], []), ('Ready', 'In Progress', 'In Review', 'Done',
+                self.assertIn(kind.board_status(item, None, [], lambda pull: False), ('Ready', 'In Progress', 'In Review', 'Done',
                                                                   OFF_BOARD, None))
                 self.assertIn(kind.unit_state(item, 'Ready', [], []), ('unrecorded', 'running', 'hold', 'unit', None))
 
