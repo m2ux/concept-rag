@@ -21,6 +21,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - The reviewer is an [Independent Reviewer](../artifacts/review-finding.md#independent-reviewer).
 - Give it the [Review Inputs](../artifacts/agent-review.md#review-inputs), the findings of the passes before with any reason against one, [Review Scope](../artifacts/agent-review.md#review-scope) and these instructions:
   - Read the affected definitions and callers, the behavior and failure paths, and every criterion's verification evidence. Test counts alone establish nothing.
+  - Read the structure of the change as well as its behavior: each rule has one home, and dependencies point one way. For each thing the change touches, ask what else would have to change if it did. A break of that is a finding where the change makes it or adds to it.
   - For each finding of the pass before, return whether it still stands and what settles it. One that still stands is found again.
   - Change nothing, and return each finding with its severity and each excluded observation with its evidence.
 
