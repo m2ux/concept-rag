@@ -113,8 +113,8 @@ class Reviews:
 
     def _passes(self, pull: dict) -> list[dict]:
         """The records of the pull request's review passes, in published order. A record naming no author of what
-        it read is no pass. One that could not be read, which names no head, is."""
-        return [r for r in self._of(pull) if _authors(r) or not _head(r)]
+        it read, or its reviewer as one, is no pass. One that could not be read, which names no head, is."""
+        return [r for r in self._of(pull) if not _head(r) or (_authors(r) and not _by_an_author(r))]
 
     def _problem(self, pull: dict, awaited: list | tuple) -> str | None:
         """Why the last record leaves the head unpassed, or None when it is a clean pass of it."""
@@ -148,7 +148,7 @@ class Reviews:
                 return f'incomplete agent review: {name}'
         if not _authors(record):
             return 'incomplete agent review: authors'
-        if record['reviewer'].strip().lower() in _authors(record):
+        if _by_an_author(record):
             return f"invalid agent review: its reviewer {record['reviewer'].strip()} wrote what it read"
         url = record.get('url')
         if not _web_url(url) or not links_to(pull.get('body'), url):
@@ -193,6 +193,12 @@ def _authors(record: dict) -> list[str]:
     if not isinstance(named, list) or not all(isinstance(n, str) and n.strip() for n in named):
         return []
     return [name.strip().lower() for name in named]
+
+
+def _by_an_author(record: dict) -> bool:
+    """Whether the record's reviewer is one of those it says wrote what the pass read."""
+    reviewer = record.get('reviewer')
+    return isinstance(reviewer, str) and reviewer.strip().lower() in _authors(record)
 
 
 def _found_something(record: dict) -> bool:

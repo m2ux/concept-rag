@@ -181,6 +181,15 @@ class OpenFinding(unittest.TestCase):
                          'has an open finding and names no authors')
         self.assertEqual(cycle(pull, [bare]).used, 0)
 
+    def test_a_record_reviewed_by_an_author_holds_one_open_and_uses_no_pass(self):
+        pull = pull_of('epic')
+        clean = reviewed(pull)
+        own = [{**found(clean), 'authors': [clean['reviewer'].upper()], 'reviewed_at': f'2026-12-31T0{n}:00:00Z'}
+               for n in range(5)]
+        self.assertTrue(open_finding(pull, own))
+        self.assertEqual(cycle(pull, own).used, 0)
+        self.assertIsNone(cycle(pull, [*own, clean]).problem)
+
 
 class CarriedBases(unittest.TestCase):
     """The review of an epic built on unmerged ones holds for the heads of theirs its record names."""
