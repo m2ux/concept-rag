@@ -24,7 +24,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 #### Withdraw the Review
 
-- [Hold Review](../artifacts/pull-request.md#hold-review) for the supplied review identity and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress with the epic, board identity, fresh pull request records and output paths. An absent board item is reported; it does not prevent validation. The confirmed absence of a board is the sole exception to board withdrawal.
+- [Return to Draft](../artifacts/pull-request.md#return-to-draft) for the supplied review identity and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress with the epic, board identity, fresh pull request records and output paths. An absent board item is reported; it does not prevent validation. The confirmed absence of a board is the sole exception to board withdrawal.
 - A failed preparation or readiness gate at any point before the handoff, one between the ready and board writes included, comes back here before the run returns its blocker or retries.
 
 ### 2. Refresh and Validate

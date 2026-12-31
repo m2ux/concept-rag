@@ -212,7 +212,7 @@ class MergeOutcomes(unittest.TestCase):
     def test_a_current_handed_off_review_returns_before_any_hold(self):
         prepare = section(EPIC.read_text(), '1. Prepare the Evidence')
         order = calls(prepare, EPIC)
-        self.assertLess(order.index('Validate Agent Review'), order.index('Hold Review'))
+        self.assertLess(order.index('Validate Agent Review'), order.index('Return to Draft'))
         handed = next(line for line in prepare.splitlines() if 'Where this one has passed' in line)
         self.assertIn('and return, leaving it as it stands', handed)
         self.assertLess(prepare.index(handed), prepare.index('[Withdraw the Review](#withdraw-the-review) before any'))
@@ -222,7 +222,7 @@ class MergeOutcomes(unittest.TestCase):
         prepare = section(text, '1. Prepare the Evidence')
         waiting = next(line for line in prepare.splitlines() if awaited in line)
         self.assertIn('[Validate Agent Review]', waiting)
-        self.assertLess(prepare.index(waiting), prepare.index('[Hold Review]'))
+        self.assertLess(prepare.index(waiting), prepare.index('[Return to Draft]'))
         self.assertIn('is ready for review or waits for one of them, provide it', prepare)
         ready = next(line for line in text.splitlines() if '[Mark Review Ready]' in line)
         self.assertTrue(ready.startswith(f'- For a draft with no [Awaited Reviews]({awaited}) and '))

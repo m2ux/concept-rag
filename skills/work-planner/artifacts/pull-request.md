@@ -360,15 +360,15 @@ Command values follow [owner](#repository), [head sha](#verified-head), [check r
 - Compare its head with the retained SHA; a changed head requires fresh evidence.
 - Provide [Verified Head](#verified-head), [Target Requirements](#target-requirements) and [Readiness Evidence](#readiness-evidence), retaining unresolved conditions as [Failure](#failure).
 
-### Hold Review
+### Return to Draft
 
-An open pull request held in draft while its review or handoff evidence is unresolved.
+An open pull request put back in draft, and confirmed there.
 
-#### 1. Mark Open Review Draft
+#### 1. Mark Draft
 
 [Read Pull Request State](#read-pull-request-state) for full metadata. For an open ready [pull request](#identity), [Mark Review Draft](#mark-review-draft).
 
-#### 2. Confirm Review Draft State
+#### 2. Confirm Draft State
 
 [Read Pull Request State](#read-pull-request-state) again with the same identity and provide [Review State](#review-state) with the confirmed draft state, or [Failure](#failure) with the discrepancy.
 
@@ -434,7 +434,7 @@ Mark a draft pull request ready for review and provide [Review State](#review-st
 
 ### Mark Review Draft
 
-Mark an open pull request with blocked readiness evidence as draft and provide [Review State](#review-state) to the requester, or [Failure](#failure) if the operation fails.
+Mark an open pull request as draft and provide [Review State](#review-state) to the requester, or [Failure](#failure) if the operation fails.
 
 Command values follow [pull request number](#identity), [owner](#repository).
 

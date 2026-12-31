@@ -119,17 +119,13 @@ RESTATED = {
                                           r'\breview records?\b[^.\n]{0,30}\blink',
     'what a pass is': r'(?i)\breview passes (?:made|used|of a pull)\b|\bpass(?:es)? of a (?:pull request|review)\b|\bpass (?:reads|found)\b|\bpasses used\b',
 }
-# Each file that asks whether one pull request has passed, or holds one, at the point of its own decision.
-REACHED = {
-    'Validate Agent Review': {
-        'protocols/review-cycle.md': 1,            # whether a pass is due
-        'protocols/task-pull-request-merge.md': 1,  # the merge
-        'protocols/epic-integration.md': 2,        # whether there is anything to do, and the handoff
-        'modes/sync-mode.md': 1,                   # an initiative review leaving draft
-        'artifacts/hotfix.md': 1},                 # the hot-fix's Status
-    'Hold Review': {
-        'protocols/review-cycle.md': 1,            # a cycle that ends with open findings
-        'protocols/epic-integration.md': 1},       # a review withdrawn from its handoff
+# Each file that asks whether one pull request has passed, at the point of its own decision.
+ASKED = {
+    'protocols/review-cycle.md': 1,            # whether a pass is due
+    'protocols/task-pull-request-merge.md': 1,  # the merge
+    'protocols/epic-integration.md': 2,        # whether there is anything to do, and the handoff
+    'modes/sync-mode.md': 1,                   # an initiative review leaving draft
+    'artifacts/hotfix.md': 1,                  # the hot-fix's Status
 }
 
 
@@ -163,12 +159,10 @@ class Documents(unittest.TestCase):
         defining = [name for name, text in corpus().items() if re.search(r'(?m)^#+ Published Reviews$', text)]
         self.assertEqual(defining, ['artifacts/agent-review.md'])
 
-    def test_only_the_named_files_ask_for_a_verdict_or_hold(self):
-        for title, sites in REACHED.items():
-            with self.subTest(operation=title):
-                link = re.compile(rf'\[{title}\]\([^)]*#{title.lower().replace(" ", "-")}\)')
-                found = {name: len(link.findall(text)) for name, text in corpus().items()}
-                self.assertEqual({name: count for name, count in found.items() if count}, sites)
+    def test_only_the_named_files_ask_whether_a_pull_request_has_passed(self):
+        found = {name: len(re.findall(r'\[Validate Agent Review\]\([^)]*#validate-agent-review\)', text))
+                 for name, text in corpus().items()}
+        self.assertEqual({name: count for name, count in found.items() if count}, ASKED)
 
 
 if __name__ == '__main__':

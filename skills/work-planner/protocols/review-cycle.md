@@ -42,6 +42,6 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 5. Hold
 
-- [Hold Review](../artifacts/pull-request.md#hold-review) for the pull request, which merges nowhere while it is held.
+- [Return to Draft](../artifacts/pull-request.md#return-to-draft) for the pull request, which merges nowhere while it is held.
 - Provide its confirmed draft state and each open finding for the user.
 - Once its passes are used up, no further one is made, and the user has two ways on: they merge it themselves, or it is closed and a replacement opened from the same branch, which starts a cycle of its own.
