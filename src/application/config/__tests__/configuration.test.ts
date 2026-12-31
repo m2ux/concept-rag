@@ -86,7 +86,7 @@ describe('Configuration', () => {
       
       const llm = config.llm;
       expect(llm.baseUrl).toBe('https://openrouter.ai/api/v1');
-      expect(llm.summaryModel).toBe('x-ai/grok-4-fast');
+      expect(llm.summaryModel).toBe('x-ai/grok-4.6');
       expect(llm.conceptModel).toBe('anthropic/claude-sonnet-4.5');
     });
     

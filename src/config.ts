@@ -33,12 +33,6 @@ export const DATABASE_URL = "~/.concept_rag";
 /** @deprecated Use config.llm.baseUrl */
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
-/** @deprecated Use config.llm.summaryModel */
-export const OPENROUTER_SUMMARY_MODEL = "google/gemini-3-flash-preview"; // Fast summarization
-
-/** @deprecated Use config.llm.conceptModel */
-export const OPENROUTER_CONCEPT_MODEL = "google/gemini-3-flash-preview"; // Comprehensive concept extraction
-
 // Prompt configuration
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
