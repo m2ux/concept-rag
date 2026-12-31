@@ -264,11 +264,12 @@ Retain [Confirmed Statuses](../artifacts/board-delivery.md#confirmed-statuses) a
 
 #### Initiative Review Handoff
 
-- For each open initiative review whose initiative the board confirms In Review, or whose board is confirmed absent with every criterion ticked:
+- For each initiative review [Open the Initiative Review](#open-the-initiative-review) provided, whose initiative the board confirms In Review or whose board is confirmed absent:
   - Follow [Review Cycle](../protocols/review-cycle.md) for it, with the initiative branch's checkout, the delivered criteria and their validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs). Where it ends without a passed head, report what it provides to the user and continue with the next.
   - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for its fresh metadata.
   - For a draft that has passed, [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) with its node id, as [State](../artifacts/pull-request.md#state) orders the two.
   - Provide the ready review to the user, who reviews and merges it, as [Merge Permission](../artifacts/pull-request.md#merge-permission) states.
+- For every other open initiative review of the initiative, [Return to Draft](../artifacts/pull-request.md#return-to-draft): its merge is not all the initiative lacks, or its branch is not current.
 
 ### 13. Explain Each Change Entering Review
 

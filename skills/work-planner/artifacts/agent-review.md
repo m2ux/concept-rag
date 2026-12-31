@@ -41,7 +41,7 @@ One review pass. Each contains `pull_request` (the full GitHub URL), `head` and 
 - `findings` lists what the pass found, each with a `description` and `severity` (`blocking` or `nonblocking`), and is empty where it found nothing. The next record, and no edit of this one, shows a finding fixed.
 - `prerequisites`, on an epic review, maps each of its [Carried Bases](delivery-branches.md#carried-bases) to the full head SHA its base holds, eg `{"i07/e00/main": "<sha>"}`.
 
-The last record is authoritative. One made before an earlier one is out of order, so the pull request has not passed until the order is put right.
+The last record is authoritative. The order the records stand in is the order of the passes, and their dates are for the reader.
 
 ### Currency
 
@@ -54,7 +54,7 @@ Whether the last [Review Record](#review-record) still describes the pull reques
 
 ### Open Finding
 
-A finding of the last [Review Record](#review-record), whichever head that record names. A push therefore leaves it open until a later pass finds nothing. A pull request with no record has none, and a last record that cannot be read or is out of order counts as one.
+A finding of the last [Review Record](#review-record), whichever head that record names. A push therefore leaves it open until a later pass finds nothing. A pull request with no record has none, and a last record that cannot be read counts as one.
 
 ### Review Inputs
 
@@ -75,7 +75,7 @@ The absolute path of the reviewed branch's own worktree, such as a unit checkout
 The one JSON file the reviews of the pull requests a requester reads are saved in, at its supplied local path. eg `reviews.json`
 
 - `project` is the absolute path of the project checkout holding each pull request's fetched head and base branches.
-- `records` is the list of their published [Review Records](#review-record). Each pull request's records keep their published order, oldest first, whatever order its body links them in, and each record of a linked file that holds several is an entry of its own. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
+- `records` is the list of their published [Review Records](#review-record). Each pull request's records keep their published order, oldest first, whatever order its body links them in, and each record of a linked file that holds several is an entry of its own. One saved again counts once. A linked record that cannot be read stands as its pull request alone, `{"pull_request": "<url>"}`.
 - Every entry names its pull request by its full GitHub URL. A file with any other entry is refused, and no pull request in it has passed.
 
 ### Review Eligibility

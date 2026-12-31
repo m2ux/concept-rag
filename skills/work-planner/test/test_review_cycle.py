@@ -42,6 +42,11 @@ def found(record: dict, head: str = 'c' * 40) -> dict:
     return {**record, 'head': head, 'findings': [FOUND]}
 
 
+def in_turn(*records: dict) -> list[dict]:
+    """The records as those of passes made one after another, each its own."""
+    return [dated(record, f'2026-12-09T11:{minute:02d}:00Z') for minute, record in enumerate(records)]
+
+
 def every_kind(test):
     """Run the test on a pull request of each kind, with the record of a pass that found nothing at its head."""
     @functools.wraps(test)
@@ -80,9 +85,9 @@ class OneRule(unittest.TestCase):
     @every_kind
     def test_only_a_pass_that_found_something_is_used(self, pull, clean):
         self.assertEqual(cycle(pull, []).used, 0)
-        self.assertEqual(cycle(pull, [found(clean)] * 2).used, 2)
+        self.assertEqual(cycle(pull, in_turn(*[found(clean)] * 2)).used, 2)
         self.assertEqual(cycle(pull, [found(clean), {**clean, 'head': 'd' * 40}]).used, 1)
-        between = [record for _ in range(4) for record in (found(clean), clean)]
+        between = in_turn(*[record for _ in range(4) for record in (found(clean), clean)])
         self.assertEqual(cycle(pull, [*between, {**clean, 'head': 'd' * 40}]).used, 4)
         self.assertIsNone(cycle(pull, [*between, clean]).problem)
         self.assertTrue(cycle(pull, [*between, found(clean)]).held)
@@ -90,27 +95,27 @@ class OneRule(unittest.TestCase):
     @every_kind
     def test_a_fifth_pass_that_finds_something_holds_with_its_findings(self, pull, clean):
         self.assertEqual(LIMIT, 5)
-        self.assertIsNone(cycle(pull, [found(clean)] * 4 + [clean]).problem)
-        read = cycle(pull, [found(clean)] * 5)
+        self.assertIsNone(cycle(pull, in_turn(*[found(clean)] * 4, clean)).problem)
+        read = cycle(pull, in_turn(*[found(clean)] * 5))
         self.assertTrue(read.held)
         self.assertIn('Drops the last key', read.problem)
 
     @every_kind
     def test_a_hold_names_the_fifth_finding_whatever_was_recorded_after(self, pull, clean):
         later = {**found(clean), 'findings': [{**FOUND, 'description': 'Reads the wrong file'}]}
-        read = cycle(pull, [found(clean)] * 5 + [later])
+        read = cycle(pull, in_turn(*[found(clean)] * 5, later))
         self.assertIn('Drops the last key', read.problem)
         self.assertNotIn('Reads the wrong file', read.problem)
 
     @every_kind
     def test_a_sixth_pass_is_refused_whatever_it_found(self, pull, clean):
-        read = cycle(pull, [found(clean)] * 5 + [clean])
+        read = cycle(pull, in_turn(*[found(clean)] * 5, clean))
         self.assertTrue(read.held)
         self.assertIn('Drops the last key', read.problem)
 
     @every_kind
     def test_a_replacement_of_a_held_pull_request_starts_its_own_cycle(self, pull, clean):
-        held = [found(clean)] * 5
+        held = in_turn(*[found(clean)] * 5)
         replacement = {**pull, 'number': 11, 'html_url': pull['html_url'].replace('/10', '/11')}
         self.assertTrue(cycle(pull, held).held)
         self.assertFalse(cycle(replacement, held).held)
@@ -121,12 +126,12 @@ class OneRule(unittest.TestCase):
         unread = {'pull_request': pull['html_url']}
         self.assertEqual(cycle(pull, [unread, unread]).used, 2)
         self.assertTrue(cycle(pull, [unread] * 5).held)
-        self.assertTrue(cycle(pull, [{**clean, 'findings': None}] * 5).held)
+        self.assertTrue(cycle(pull, in_turn(*[{**clean, 'findings': None}] * 5)).held)
 
     @every_kind
     def test_another_pull_requests_records_count_for_nothing(self, pull, clean):
         other = {**found(clean), 'pull_request': 'https://github.com/o/r/pull/99'}
-        self.assertIsNone(cycle(pull, [other] * 6 + [clean]).problem)
+        self.assertIsNone(cycle(pull, in_turn(*[other] * 6, clean)).problem)
 
 
 class IndependentReviewer(unittest.TestCase):
@@ -147,7 +152,7 @@ class IndependentReviewer(unittest.TestCase):
             with self.subTest(authors=authors):
                 bare = {**clean, 'authors': authors}
                 self.assertIn('authors', cycle(pull, [bare]).problem)
-                self.assertEqual(cycle(pull, [{**bare, 'findings': [FOUND]}] * 6).used, 0)
+                self.assertEqual(cycle(pull, in_turn(*[{**bare, 'findings': [FOUND]}] * 6)).used, 0)
 
 
 class OpenFinding(unittest.TestCase):
@@ -173,7 +178,7 @@ class OpenFinding(unittest.TestCase):
         pull = pull_of('epic')
         bare = {**found(reviewed(pull)), 'authors': None}
         self.assertEqual(open_finding(pull, [bare]),
-                         'has an open finding and names no authors, so a new review pass is due')
+                         'has an open finding and names no authors')
         self.assertEqual(cycle(pull, [bare]).used, 0)
 
 
@@ -298,26 +303,23 @@ class EveryRecordCounts(unittest.TestCase):
                 self.assertIn('cannot be read', cycle(self.pull, [record]).problem)
                 self.assertEqual(open_finding(self.pull, [record]), 'cannot be read')
 
-    def test_a_last_record_made_before_an_earlier_one_blocks_as_out_of_order(self):
-        for first, last, ordered in (('2026-12-31T10:00:00Z', '2026-12-31T09:00:00Z', False),
-                                     ('2026-12-31T10:00:00+02:00', '2026-12-31T09:00:00Z', True),
-                                     ('2026-12-31', '2026-12-30T09:00:00Z', False),
-                                     ('2026-12-31T10:00:00Z', '2026-12-31', True),
-                                     ('2026-12-31T10:00:00Z', '2026-12-31T10:00:00Z', True)):
-            with self.subTest(first=first, last=last):
-                records = [dated(self.found, first), dated(self.clean, last)]
-                self.assertEqual(cycle(self.pull, records).problem is None, ordered)
-                self.assertEqual(open_finding(self.pull, records) == '', ordered)
-                if not ordered:
-                    self.assertIn('out of order', cycle(self.pull, records).problem)
-        self.assertIn('reviewed_at', cycle(self.pull, [dated(self.clean, 'yesterday')]).problem)
+    def test_the_order_saved_is_the_order_of_the_passes_whatever_their_dates(self):
+        for ahead in ('2027-12-31T23:00:00Z', '2026-12-08', 'yesterday'):
+            with self.subTest(ahead=ahead):
+                self.assertIsNone(cycle(self.pull, [dated(self.found, ahead), self.clean]).problem)
+                self.assertEqual(open_finding(self.pull, [dated(self.found, ahead), self.clean]), '')
+                self.assertIsNotNone(cycle(self.pull, [self.clean, dated(self.found, ahead)]).problem)
 
-    def test_a_repeated_record_never_lifts_a_finding(self):
-        early, late = '2026-12-31T09:00:00Z', '2026-12-31T10:00:00Z'
-        clean, later = dated(self.clean, early), dated(self.found, late)
-        for records in ([clean, later, later], [clean, later, clean]):
-            self.assertIsNotNone(cycle(self.pull, records).problem)
-            self.assertTrue(open_finding(self.pull, records))
+    def test_a_record_saved_again_counts_once(self):
+        passes = in_turn(*[self.found] * 3, self.clean)
+        read = cycle(self.pull, passes + passes)
+        self.assertIsNone(read.problem)
+        self.assertEqual(read.used, 3)
+
+    def test_a_record_saved_again_never_lifts_a_finding(self):
+        for records in ([self.clean, self.found, self.found], [self.clean, self.found, self.clean]):
+            self.assertIn('unresolved', cycle(self.pull, records).problem)
+            self.assertEqual(open_finding(self.pull, records), 'has an open finding')
 
     def test_a_pull_request_that_names_itself_in_no_known_form_passes_nothing(self):
         for name in (None, '', 'o/r#10', 'https://api.github.com/repos/o/r/pulls/10'):
@@ -516,7 +518,7 @@ class MergeGate(unittest.TestCase):
     def test_every_other_state_is_a_review_line(self):
         cases = {'missing agent review; 0 of 5 review passes used': lambda clean: [],
                  '; 1 of 5 review passes used': lambda clean: [found(clean)],
-                 'Drops the last key': lambda clean: [found(clean)] * 5 + [clean]}
+                 'Drops the last key': lambda clean: in_turn(*[found(clean)] * 5, clean)}
         for kind in ('task', 'hot-fix'):
             for said, records in cases.items():
                 with self.subTest(kind=kind, said=said):
@@ -594,9 +596,10 @@ class OneOwner(unittest.TestCase):
     def test_a_recorded_finding_is_settled_before_another_pass(self):
         """The routes out of the first step, in order: a finding nobody answered never reaches a new pass."""
         routes = re.findall(r'(?m)^  - (.*)$', self.step(1))
-        self.assertEqual(len(routes), 5)
+        self.assertEqual(len(routes), 6)
         for route, held in zip(routes, (r'^A head that has passed ends the cycle',
-                                        r'^For any other, first \[Return to Draft\]', r'^A held .*\(#5-hold\)',
+                                        r'^For any other, first \[Return to Draft\]',
+                                        r'^Where the reason is a fault .* correct it and read again: it calls for no pass', r'^A held .*\(#5-hold\)',
                                         r'finding of the last record has neither a pushed fix nor a reason against it, '
                                         r'go to .*\(#4-settle-the-findings\)',
                                         r'^Otherwise \[Make the Pass\]\(#2-make-the-pass\)')):
@@ -604,14 +607,37 @@ class OneOwner(unittest.TestCase):
                 self.assertRegex(route, held)
 
     def test_a_pull_request_that_has_not_passed_is_returned_to_draft_here_alone(self):
-        """Epic Integration withdraws a handoff for its own reasons, and no caller says it of a review."""
+        """Epic Integration and Sync mode withdraw a handoff for reasons of their own, and no caller says it of a
+        review."""
         called = {str(path.relative_to(ROOT)): len(re.findall(r'\[Return to Draft\]\(', path.read_text()))
                   for path in documents() if '[Return to Draft](' in path.read_text()}
-        self.assertEqual(called, {'protocols/review-cycle.md': 1, 'protocols/epic-integration.md': 1})
+        self.assertEqual(called, {'protocols/review-cycle.md': 1, 'protocols/epic-integration.md': 1,
+                                  'modes/sync-mode.md': 1})
         for path in documents():
             if 'test' not in path.relative_to(ROOT).parts:
                 with self.subTest(file=str(path.relative_to(ROOT))):
                     self.assertNotRegex(path.read_text(), r'(?i)not passed[^.\n]*\.? *(?:and )?leave it a draft')
+
+    def test_a_recorded_pass_is_held_to_the_answer_it_gives(self):
+        """A record under another pull request's address shows here, since its own pull request does not report it."""
+        self.assertRegex(self.step(3), r'(?m)^- Return to \[Read the Pass Due\]\(#1-read-the-pass-due\)\. Its answer reports the '
+                                       r'pass just recorded, .*, or that record is at fault\.$')
+
+    def test_a_fault_of_a_record_calls_for_its_correction_in_one_place(self):
+        self.assertEqual(len(re.findall(r'calls for no pass', self.OWNER.read_text())), 1)
+
+    def test_an_initiative_is_handed_over_only_where_its_review_is_all_it_lacks(self):
+        """An epic still open, or a criterion unticked, leaves its initiative branch out of the Unmerged finding."""
+        mode = (ROOT / 'modes' / 'sync-mode.md').read_text()
+        handoff = mode[mode.index('#### Initiative Review Handoff'):mode.index('### 13. ')]
+        first, *steps = [line for line in handoff.splitlines() if line.startswith('- ')]
+        self.assertIn('each initiative review [Open the Initiative Review](#open-the-initiative-review) provided', first)
+        self.assertRegex(steps[0], r'every other open initiative review.*\[Return to Draft\]')
+        self.assertEqual(handoff.count('Mark Review Ready'), 1)
+        opening = mode[mode.index('#### Open the Initiative Review'):mode.index('#### Close Complete Initiative')]
+        self.assertIn('it reports unmerged:', opening)
+        state = (ROOT / 'artifacts' / 'pull-request.md').read_text()
+        self.assertIn('is ready only while the [Unmerged](initiative.md#delivery-findings) finding names its branch', state)
 
     def test_the_cycle_provides_the_issues_it_saved(self):
         self.assertRegex(self.step(3), r'Save Tracker Issue.*However the cycle ends, provide each issue so saved\.')

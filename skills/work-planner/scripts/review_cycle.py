@@ -10,7 +10,6 @@ import json
 import os
 import re
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
@@ -82,15 +81,11 @@ class Reviews:
         if self._records and not _pull(pull.get('html_url')):
             return 'cannot be matched to a pull request without its full URL'
         made = self._of(pull)
-        if not made:
-            return ''
-        if early := _out_of_order(made):
-            return f'has records out of order: {early}'
-        if not _found_something(made[-1]):
+        if not made or not _found_something(made[-1]):
             return ''
         if not _head(made[-1]):
             return 'cannot be read'
-        return 'has an open finding' + ('' if _authors(made[-1]) else ' and names no authors, so a new review pass is due')
+        return 'has an open finding' + ('' if _authors(made[-1]) else ' and names no authors')
 
     def cycle(self, pull: dict, awaited: list | tuple = ()) -> Cycle:
         """Where the review cycle of the pull request stands: its head has passed only once the last record is a
@@ -108,9 +103,13 @@ class Reviews:
         return Cycle(self._problem(pull, awaited), len(finding))
 
     def _of(self, pull: dict) -> list[dict]:
-        """The pull request's own records, in published order."""
-        named = _pull(pull.get('html_url'))
-        return [r for r in self._records if _pull(r['pull_request']) == named]
+        """The pull request's own records, in published order, one saved again counted once. Two that could not be
+        read say nothing to tell them apart by, so each counts."""
+        named, made = _pull(pull.get('html_url')), []
+        for record in self._records:
+            if _pull(record['pull_request']) == named and (record not in made or not _head(record)):
+                made.append(record)
+        return made
 
     def _passes(self, pull: dict) -> list[dict]:
         """The records of the pull request's review passes, in published order. A record naming no author of what
@@ -125,8 +124,6 @@ class Reviews:
         if not made:
             return 'missing agent review'
         record = made[-1]
-        if early := _out_of_order(made):
-            return f'agent review records out of order: {early}'
         if not _head(record):
             return 'the last agent review record cannot be read: it names no head'
         head, base = pull['head'].get('sha'), pull['base'].get('sha')
@@ -149,8 +146,6 @@ class Reviews:
         for name in ('base', 'reviewer', 'reviewed_at', 'scope', 'criteria', 'validation'):
             if not isinstance(record.get(name), str) or not record[name].strip():
                 return f'incomplete agent review: {name}'
-        if not _made_at(record):
-            return 'incomplete agent review: reviewed_at is no ISO time'
         if not _authors(record):
             return 'incomplete agent review: authors'
         if record['reviewer'].strip().lower() in _authors(record):
@@ -186,27 +181,6 @@ def _head(record: dict) -> str:
     """The head the record names, or '' where it names none, which makes it one that could not be read."""
     head = record.get('head')
     return head if isinstance(head, str) else ''
-
-
-def _made_at(record: dict) -> tuple[datetime, bool] | None:
-    """When the pass was made and whether its time of day is given, or None where the record gives no ISO time."""
-    said = record.get('reviewed_at')
-    try:
-        at = datetime.fromisoformat(said.strip().replace('Z', '+00:00'))
-    except (AttributeError, ValueError):
-        return None
-    return at if at.tzinfo else at.replace(tzinfo=timezone.utc), len(said.strip()) > len('2026-12-31')
-
-
-def _out_of_order(made: list[dict]) -> str:
-    """Why the last record listed is not the last one made, or '' when none before it was made after it. Two are
-    compared by date where either gives no time of day."""
-    last = _made_at(made[-1])
-    for record in made[:-1]:
-        at = _made_at(record)
-        if at and last and (at[0] > last[0] if at[1] and last[1] else at[0].date() > last[0].date()):
-            return f"the last is of {made[-1]['reviewed_at']} and one before it of {record['reviewed_at']}"
-    return ''
 
 
 def _web_url(value) -> bool:

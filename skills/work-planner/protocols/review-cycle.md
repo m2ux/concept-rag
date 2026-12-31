@@ -11,6 +11,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for the pull request, which reads the passes already made, in whichever session, from their records. Unreadable metadata, or a closed pull request, is provided as [Failure](../artifacts/pull-request.md#failure), and the cycle stops:
   - A head that has passed ends the cycle. Provide it with its record.
   - For any other, first [Return to Draft](../artifacts/pull-request.md#return-to-draft), so that nobody merges it while it has not passed.
+  - Where the reason is a fault of the saved file or of a record, such as one refused, incomplete or not linked, correct it and read again: it calls for no pass. A published record that is lost is no such fault, and counts as a pass that found something.
   - A held pull request goes to [Hold](#5-hold).
   - Where a finding of the last record has neither a pushed fix nor a reason against it, go to [Settle the Findings](#4-settle-the-findings).
   - Otherwise [Make the Pass](#2-make-the-pass).
@@ -31,6 +32,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each excluded observation, [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) for a new arising standalone issue with no agent-engineering prefix, placed as its [Placement](../artifacts/standalone-body.md#placement) states. One with an unresolved classification, missing evidence or an unsaved issue is a finding. However the cycle ends, provide each issue so saved.
 - Write the pass's [Review Record](../artifacts/agent-review.md#review-record) after each earlier one of the pull request.
 - [Populate Planning Record](../artifacts/planning-record.md#populate-planning-record) with it in the supplied folder, [Publish Planning Record](../artifacts/planning-record.md#publish-planning-record), and [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) to link it from the body beside the earlier ones. An [Open Finding](../artifacts/agent-review.md#open-finding) is published before its fix, so that whatever it holds waits.
+- Return to [Read the Pass Due](#1-read-the-pass-due). Its answer reports the pass just recorded, by its finding, its count or a passed head, or that record is at fault.
 
 ### 4. Settle the Findings
 
