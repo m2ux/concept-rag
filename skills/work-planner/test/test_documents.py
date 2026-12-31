@@ -817,6 +817,14 @@ class TaskStartHome(unittest.TestCase):
                                                       r'once (?:that|the producing) row is delivered)')
 
 
+class HeldWorkHome(unittest.TestCase):
+    def test_both_readings_of_merged_work_name_one_rule(self):
+        for title in ('Producer Outputs', 'Prerequisite Heads'):
+            with self.subTest(field=title):
+                self.assertIn('(#held-work)', field(DELIVERY_BRANCHES, title))
+        self.assertIn('squash merge', field(DELIVERY_BRANCHES, 'Held Work'))
+
+
 class OpenFindingHome(unittest.TestCase):
     def test_a_finding_on_a_carried_epic_is_published_before_its_fix(self):
         step = field(ROOT / 'artifacts' / 'agent-review.md', 'Produce Agent Review')

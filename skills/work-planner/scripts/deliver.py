@@ -108,7 +108,7 @@ from datetime import date as day
 from pathlib import Path
 from stat import S_ISREG
 
-from board import REMOTE, Board, Outputs, epic_state, in_flight, linked_issue, units
+from board import REMOTE, Board, Outputs, epic_state, holds, in_flight, linked_issue, merge_commit, units
 from title_tags import PR_REF, is_epic, tags, title_name
 from initiative_branch import declarations, declared_for, epic_base, landing, merge_target
 from work_item_files import inventory_path, read_inventories, read_inventory
@@ -118,7 +118,7 @@ from priority import execution_key
 import testplan
 from statuses import DISPATCH, STATUSES, Changes, StatusField, board_items, label, status_of
 from body_text import AC, cell, cells, hrefs, id_cell, join_sections, reservation, row, row_id, split_sections, table, Unreadable
-from tooling import RECORDS_BRANCH, git, long_lived_names, origin_repository, undeclared
+from tooling import RECORDS_BRANCH, long_lived_names, origin_repository, undeclared
 from issue_records import ISSUE_URL, attach_links, issue_key, Key, pr_repo, records
 
 RECORD = re.compile(r'^(.*/artifacts/planning/)[^/]+/?$')
@@ -503,9 +503,7 @@ def uncarried(board: Board, key: Key, bases: list[str], project: str) -> str:
     for base in bases:
         for review in reviews:
             for ref, sha in carried(key[0], base, [review]).items():
-                merge = review.get('merge_commit_sha') if review.get('merged_at') else None
-                if all(git(project, 'merge-base', '--is-ancestor', commit or '', f'{REMOTE}/{base}').returncode
-                       for commit in (sha, merge)):
+                if not holds(project, f'{REMOTE}/{base}', (sha, merge_commit(review))):
                     return f'{base} lacks its prerequisite base {ref} at {(sha or "no commit")[:12]}'
     return ''
 
