@@ -174,13 +174,7 @@ def _problem(pr, records, prerequisites, project):
         if (not isinstance(finding, dict) or not str(finding.get('description') or '').strip()
                 or finding.get('severity') not in ('blocking', 'nonblocking')):
             return 'invalid agent review finding'
-    if findings:
-        return 'unresolved agent review finding'
-    before = matching[-2] if len(matching) > 1 else {}
-    if before.get('head') == record['head'] and found_something(before) and not str(record.get('settled') or '').strip():
-        return ('unresolved agent review finding: the last pass read the head it was found at, and its record does not '
-                'state what settles it')
-    return None
+    return 'unresolved agent review finding' if findings else None
 
 
 def integration(pr, initiative, epic, declared):

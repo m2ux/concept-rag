@@ -20,10 +20,10 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - At most five passes of a pull request may find something, and one that finds nothing uses none of them. A head or target that moves later is read again at no cost.
 - The first pass reads the whole change: the complete target-to-head diff. Each later pass reads as new code what has changed since the last record, with what that touches: the fixes, and of a target taken in, what it changes for the pull request's code. After a change of base branch, a pass reads the whole change again.
-- A later pass also checks each finding of the pass before, and one that still stands is found again.
 - The reviewer is one sub-agent in a fresh context that wrote none of what it reads. Where the harness provides no sub-agent dispatch, provide the [Review Blocker](../artifacts/review-finding.md#review-blocker) and stop.
 - Give it the [Review Inputs](../artifacts/agent-review.md#review-inputs), the findings of the passes before with any reason against one, [Review Scope](../artifacts/agent-review.md#review-scope) and these instructions:
   - Read the affected definitions and callers, the behavior and failure paths, and every criterion's verification evidence. Test counts alone establish nothing.
+  - For each finding of the pass before, return whether it still stands and what settles it. One that still stands is found again.
   - Change nothing, and return each finding with its severity and each excluded observation with its evidence.
 
 ### 3. Record the Pass
@@ -37,7 +37,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - Where the pass found something and is not the last, fix every finding on the reviewed branch, blocking or not, with the smallest edit that makes the criteria hold:
   - When findings cluster in one mechanism, question that mechanism; removing it is preferred to guarding it.
   - Run appropriate regression checks, push the branch and refresh the validation evidence.
-- A finding the evidence shows to be wrong, or that is put right outside the branch, needs no push. Give the next pass the reason: that pass decides, and its record states what settles the finding.
+- A finding the evidence shows to be wrong, or that is put right outside the branch, needs no push. Give the next pass the reason: that pass decides.
 - A finding that cannot be fixed within the session's allowance goes to [Hold](#5-hold).
 - Return to [Read the Pass Due](#1-read-the-pass-due), which ends the cycle or names what follows.
 

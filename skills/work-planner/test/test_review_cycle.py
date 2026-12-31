@@ -73,13 +73,9 @@ class OneRule(unittest.TestCase):
         self.assertIn('unresolved', cycle(pull, [{**clean, 'findings': [fixed]}]).problem)
 
     @every_kind
-    def test_a_clean_pass_of_the_head_a_finding_was_made_at_states_what_settles_it(self, pull, clean):
-        finding = found(clean, clean['head'])
-        for settled in ({}, {'settled': ' '}):
-            self.assertIn('unresolved', cycle(pull, [finding, {**clean, **settled}]).problem)
-        answered = {**clean, 'settled': 'The last key is dropped by the caller, as its test shows.'}
-        self.assertIsNone(cycle(pull, [finding, answered]).problem)
-        self.assertIsNone(cycle(pull, [finding, answered, clean]).problem)
+    def test_a_later_pass_that_finds_nothing_settles_a_finding_at_its_own_head(self, pull, clean):
+        """The pass is asked about each earlier finding, so a finding shown to be wrong needs no push."""
+        self.assertIsNone(cycle(pull, [found(clean, clean['head']), clean]).problem)
 
     @every_kind
     def test_only_a_pass_that_found_something_is_used(self, pull, clean):
@@ -422,8 +418,12 @@ class OneOwner(unittest.TestCase):
 
     def test_a_later_pass_is_given_the_earlier_findings_and_checks_them(self):
         text = self.step(2)
-        self.assertRegex(text, r'checks each finding of the pass before, and one that still stands is found again')
-        self.assertRegex(text, r'Give it .*the findings of the passes before with any reason against one')
+        given, asked = text[text.index('- Give it '):].split('\n', 1)
+        self.assertIn('the findings of the passes before with any reason against one', given)
+        self.assertRegex(asked, r'(?m)^  - For each finding of the pass before, return whether it still stands and what '
+                                r'settles it\. One that still stands is found again\.$')
+        self.assertRegex((ROOT / 'artifacts' / 'agent-review.md').read_text(),
+                         r'(?m)^- `scope` .*what the reviewer returned on each finding of the pass before')
 
     def test_a_finding_shown_to_be_wrong_is_decided_by_the_next_pass(self):
         self.assertRegex(self.step(4), r'shows to be wrong, .*Give the next pass the reason: that pass decides')
