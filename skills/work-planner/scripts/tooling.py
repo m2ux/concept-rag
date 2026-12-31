@@ -91,8 +91,9 @@ class Branches(NamedTuple):
     problem: str = ''
 
 
-def git(project: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(['git', '-C', project, *args], capture_output=True, text=True)
+def git(project: str, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    """Git run in the checkout, in this process's environment unless env gives another."""
+    return subprocess.run(['git', '-C', project, *args], capture_output=True, text=True, env=env)
 
 
 def origin_repository(project: str) -> str:

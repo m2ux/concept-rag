@@ -18,7 +18,8 @@ def reviewed_pr(tag='07:E00'):
     record = {'pull_request': 'https://github.com/o/r/pull/10',
               'head': 'a' * 40, 'base': 'b' * 40,
               'url': 'https://github.com/o/r/blob/engineering/review.json',
-              'reviewer': 'delivery agent', 'reviewed_at': '2026-10-31T10:00:00Z',
+              'base_ref': 'workspace',
+              'reviewer': 'review agent', 'authors': ['delivery agent'], 'reviewed_at': '2026-10-31T10:00:00Z',
               'scope': 'Complete target...head integration diff, definitions and callers.',
               'criteria': 'AC1–AC3 verified against behavior and regression fixtures.',
               'validation': 'Regression fixtures and planner suite passed.', 'findings': []}
@@ -38,9 +39,9 @@ def hotfix_pr():
 
 
 class ValidatedTips(unittest.TestCase):
-    """Both the general rule and a kind's rule hold a record current against the tips check validated."""
+    """Both the integration rule and a kind's rule hold a record current against the tips check validated."""
 
-    def test_the_general_rule_holds_a_record_current_for_the_head_and_base_shas(self):
+    def test_the_integration_rule_holds_a_record_current_for_the_head_and_base_shas(self):
         pull, record = reviewed_pr()
         self.assertIsNone(check(pull, [record]))
         self.assertIsNone(check(pull, [{**record, 'base_ref': 'elsewhere'}]))
@@ -70,18 +71,11 @@ class ValidatedTips(unittest.TestCase):
 
 
 class HotFixReview(unittest.TestCase):
-    def test_a_record_written_from_the_pull_request_as_produce_says_passes(self):
+    def test_a_record_written_from_the_pull_request_passes(self):
         pull, published = hotfix_pr()
-        record = {**{k: published[k] for k in ('pull_request', 'url', 'reviewer', 'reviewed_at', 'scope',
+        record = {**{k: published[k] for k in ('pull_request', 'url', 'reviewer', 'authors', 'reviewed_at', 'scope',
                                                  'criteria', 'validation', 'findings')},
                   'head': pull['head']['sha'], 'base': pull['base']['sha'], 'base_ref': pull['base']['ref']}
-        self.assertIsNone(check(pull, [record]))
-
-    def test_every_finding_is_fixed(self):
-        pull, record = hotfix_pr()
-        record['findings'] = [{'description': 'Follow-up', 'severity': 'nonblocking', 'disposition': 'open'}]
-        self.assertIn('unresolved', check(pull, [record]))
-        record['findings'][0].update(disposition='fixed', evidence='https://github.com/o/r/commit/1')
         self.assertIsNone(check(pull, [record]))
 
     def test_a_changed_head_or_base_branch_makes_it_stale_and_a_moved_target_does_not(self):
@@ -136,38 +130,21 @@ class AgentReview(unittest.TestCase):
     def test_an_unfixed_finding_blocks_whatever_its_severity(self):
         for severity in ('blocking', 'nonblocking'):
             with self.subTest(severity=severity):
-                self.record['findings'] = [{'description': 'Missing guard', 'severity': severity,
-                                           'disposition': 'open'}]
+                self.record['findings'] = [{'description': 'Missing guard', 'severity': severity}]
                 self.assertIn('unresolved', check(self.pr, [self.record]))
 
-    def test_a_deferred_disposition_is_invalid(self):
-        self.record['findings'] = [{'description': 'Follow-up', 'severity': 'nonblocking',
-                                   'disposition': 'deferred', 'ticket': 'https://github.com/o/r/issues/1'}]
-        self.assertIn('invalid', check(self.pr, [self.record]))
-
-    def test_fixed_blocker_requires_evidence_and_current_review(self):
-        self.record['findings'] = [{'description': 'Missing guard', 'severity': 'blocking',
-                                   'disposition': 'fixed'}]
-        self.assertIn('linked evidence', check(self.pr, [self.record]))
-        self.record['findings'][0]['evidence'] = 'https://github.com/o/r/commit/' + 'a' * 40
-        self.assertIsNone(check(self.pr, [self.record]))
-        self.pr['head']['sha'] = 'c' * 40
-        self.assertIn('stale', check(self.pr, [self.record]))
-
-    def test_a_fixed_nonblocker_requires_evidence(self):
-        self.record['findings'] = [{'description': 'Follow-up', 'severity': 'nonblocking',
-                                   'disposition': 'fixed'}]
-        self.assertIn('linked evidence', check(self.pr, [self.record]))
-        self.record['findings'][0]['evidence'] = 'https://github.com/o/r/commit/' + 'a' * 40
-        self.assertIsNone(check(self.pr, [self.record]))
-
     def test_missing_scope_criteria_validation_or_link_blocks(self):
-        for key in ('scope', 'criteria', 'validation', 'reviewer', 'reviewed_at', 'findings', 'url'):
+        for key in ('scope', 'criteria', 'validation', 'reviewer', 'authors', 'reviewed_at', 'findings', 'url'):
             record = copy.deepcopy(self.record)
             del record[key]
             self.assertIsNotNone(check(self.pr, [record]), key)
         self.pr['body'] = ''
         self.assertIn('not linked', check(self.pr, [self.record]))
+
+    def test_a_finding_without_a_description_or_a_known_severity_is_invalid(self):
+        for finding in ({'severity': 'blocking'}, {'description': 'Gap', 'severity': 'minor'}, 'Gap'):
+            with self.subTest(finding=finding):
+                self.assertIn('invalid', check(self.pr, [{**self.record, 'findings': [finding]}]))
 
     def test_a_last_record_that_cannot_be_read_blocks(self):
         unread = {'pull_request': self.record['pull_request']}
@@ -175,7 +152,7 @@ class AgentReview(unittest.TestCase):
         self.assertIsNone(check(self.pr, [unread, self.record]))
 
     def test_latest_same_revision_record_is_authoritative(self):
-        blocked = {**self.record, 'findings': [{'description': 'Regression', 'severity': 'blocking', 'disposition': 'open'}]}
+        blocked = {**self.record, 'findings': [{'description': 'Regression', 'severity': 'blocking'}]}
         self.assertIn('unresolved', check(self.pr, [self.record, blocked]))
 
     def test_every_open_epic_integration_needs_review(self):

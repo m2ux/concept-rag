@@ -1,24 +1,25 @@
-"""Published agent review records and the rule that holds one current for a pull request: loading them,
-checking a pull request's current record, and checking an epic's integration pull requests, for every
-script that reads them. A record is current while it names the pull request's head and base SHAs, and every
-finding passes only once fixed, with its evidence linked. On a pull request whose title opens with the tag
-of a delivery-unit kind kinds.py registers, the kind's review rule decides which record fields hold a
-record current. A record on an epic review whose base carries unmerged prerequisite bases, as carried reads
-them, also names each of those bases with its head. Either rule reads the head and base SHAs and the base
-branch only once validated, so a pull request lacking any of them has no current record. open_finding reads
-whether a pull request's records leave a finding open, whichever head they name. epic_reviews finds an epic's
-review pull requests by their heads, and unlinked_reviews and unreviewed_bases what they leave unlinked and
-uncovered.
+"""Published agent review records and the one rule that reads them: loading them, cycle, which counts a pull
+request's review passes and says whether its head has passed, and epic_check, which asks it of an epic's
+integration pull requests, for every script that reads them. What keeps a record current is the kind's to
+state, as kinds.review_of gives it. A record on an epic review whose base carries unmerged prerequisite
+bases, as carried reads them, also names each of those bases with its head. open_finding reads whether a pull
+request's last pass left a finding open, whichever head it read. epic_reviews finds an epic's review pull
+requests by their heads, and unlinked_reviews and unreviewed_bases what they leave unlinked and uncovered.
 """
 import json
 import re
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlparse
 
 from initiative_branch import epic_base, merge_target
 from issue_records import links_issue, pr_repo
 from title_tags import is_epic, tags
-from kinds import Tips, general_review, interface, kind_of
+from kinds import Tips, review_of
+from taken_base import only_took_base
+
+# The most review passes that may find something: the pull request is held once the last of them has.
+LIMIT = 5
 
 
 def load_records(path):
@@ -63,46 +64,97 @@ def linked_record(body, url):
     return False
 
 
-def review(pr, tips):
-    """The review rule of the pull request's delivery-unit kind, given the validated tips, or, when it has
-    none, the general rule holding a record current for the validated head and base SHAs."""
-    kind = kind_of(pr)
-    if kind:
-        return interface(kind).review(tips)
-    return general_review(tips)
+class Cycle(NamedTuple):
+    """Where a pull request's review cycle stands."""
+
+    # Why the pull request's head has not passed, or None when it has.
+    problem: str | None
+    # The number of the pass the head is due while it has not passed.
+    due: int = 1
+    # Whether the last pass the cycle allows found something, so no further pass is made.
+    held: bool = False
 
 
-def check(pr, records, prerequisites=None):
-    """Return a finding unless one complete, published review matches both current tips and names, in its
-    prerequisites field, exactly the unmerged prerequisite bases given with their current heads, and the pull
-    request's last record could be read."""
+def passes(pr, records):
+    """The records of the pull request's review passes, in published order. A record naming no author of what
+    it read is no pass. One that could not be read, which names no head, is."""
+    return [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')
+            and (authors(r) or not r.get('head'))]
+
+
+def authors(record):
+    """Who the record says wrote what the pass read, or an empty list unless it names each."""
+    named = record.get('authors')
+    if not isinstance(named, list) or not all(isinstance(n, str) and n.strip() for n in named):
+        return []
+    return [name.strip().lower() for name in named]
+
+
+def found_something(record):
+    """Whether the pass found something. One that could not be read, or lists no findings, counts as having."""
+    return not record.get('head') or record.get('findings') != []
+
+
+def open_finding(pr, records):
+    """Whether the pull request's last review pass found something, whichever head it read, so a push leaves the
+    finding open until a later pass finds nothing. A pull request with no pass holds none."""
+    made = passes(pr, records)
+    return bool(made) and found_something(made[-1])
+
+
+def cycle(pr, records, prerequisites=None, project=''):
+    """Where the review cycle of the pull request stands, as Review Cycle in protocols/review-cycle.md states it
+    for every pull request: its head has passed only once the last record is a complete, published pass that found
+    nothing and is current. A record is current as kinds.review_of states, following the base in the project
+    checkout, and while its prerequisites field names exactly the unmerged prerequisite bases given with their
+    current heads."""
+    made = passes(pr, records)
+    finding = [r for r in made if found_something(r)]
+    if len(finding) >= LIMIT:
+        listed = finding[LIMIT - 1].get('findings')
+        named = '; '.join(str(f.get('description') if isinstance(f, dict) else f) for f in listed or [])
+        return Cycle(f'held: review pass {LIMIT} found something and none follows it: '
+                     f'{named or "its record cannot be read"}', LIMIT, True)
+    return Cycle(_problem(pr, records, prerequisites or {}, project), len(finding) + 1)
+
+
+def check(pr, records, prerequisites=None, project=''):
+    """Why the pull request's head has not passed its review cycle, or None when it has."""
+    return cycle(pr, records, prerequisites, project).problem
+
+
+def _problem(pr, records, prerequisites, project):
+    """Why the last record leaves the head unpassed, or None when it is a clean pass of it."""
     identity = pr.get('html_url')
     if not web_url(identity) or not all(isinstance(pr.get(k), dict) for k in ('head', 'base')):
         return 'full REST pull request metadata required'
     matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == identity]
     if not matching:
         return 'missing agent review'
-    if not matching[-1].get('head'):
+    record = matching[-1]
+    if not record.get('head'):
         return 'agent review record cannot be read'
-    head, base = (pr.get('head') or {}).get('sha'), (pr.get('base') or {}).get('sha')
+    head, base = pr['head'].get('sha'), pr['base'].get('sha')
     if not all(isinstance(s, str) and re.fullmatch(r'[0-9a-f]{40}', s) for s in (head, base)):
         return 'missing current integration head or target SHA'
     base_ref = pr['base'].get('ref')
     if not isinstance(base_ref, str) or not base_ref.strip():
         return 'missing current integration target branch'
-    rule = review(pr, Tips(head, base, base_ref))
-    current = [r for r in matching if all(r.get(name) == value for name, value in rule.current.items())]
-    if not current:
+    rule = review_of(pr, Tips(head, base, base_ref))
+    changed = [name for name, value in rule.current.items() if record.get(name) != value]
+    if changed and not (changed == ['head'] and rule.follows_base
+                        and only_took_base(project, record['head'], head, base_ref)):
         return 'stale agent review: integration head or target changed'
-    current = [r for r in current if (r.get('prerequisites') or {}) == (prerequisites or {})]
-    if not current:
-        named = ', '.join(f'{ref} {sha}' for ref, sha in sorted((prerequisites or {}).items())) or 'none'
+    if (record.get('prerequisites') or {}) != prerequisites:
+        named = ', '.join(f'{ref} {sha}' for ref, sha in sorted(prerequisites.items())) or 'none'
         return f'stale agent review: its unmerged prerequisite bases are {named}'
-    # The last record for this revision is authoritative, including a later blocking finding.
-    record = current[-1]
     for name in ('reviewer', 'reviewed_at', 'scope', 'criteria', 'validation'):
         if not isinstance(record.get(name), str) or not record[name].strip():
             return f'incomplete agent review: {name}'
+    if not authors(record):
+        return 'incomplete agent review: authors'
+    if record['reviewer'].strip().lower() in authors(record):
+        return f"invalid agent review: its reviewer {record['reviewer'].strip()} wrote what it read"
     url = record.get('url')
     if not web_url(url) or not linked_record(pr.get('body'), url):
         return 'agent review record is not linked from the pull request'
@@ -110,32 +162,10 @@ def check(pr, records, prerequisites=None):
     if not isinstance(findings, list):
         return 'incomplete agent review: findings'
     for finding in findings:
-        if not isinstance(finding, dict) or not str(finding.get('description') or '').strip():
+        if (not isinstance(finding, dict) or not str(finding.get('description') or '').strip()
+                or finding.get('severity') not in ('blocking', 'nonblocking')):
             return 'invalid agent review finding'
-        severity, disposition = finding.get('severity'), finding.get('disposition')
-        if severity not in ('blocking', 'nonblocking') or disposition not in ('open', 'fixed'):
-            return 'invalid finding severity or disposition'
-        if disposition != 'fixed':
-            return 'unresolved agent review finding'
-        if not web_url(finding.get('evidence')):
-            return 'fixed finding lacks linked evidence'
-    return None
-
-
-def open_finding(pr, records):
-    """Whether the last record naming the pull request's head, or, while none does, its last record, holds a
-    finding not fixed, so a push leaves one open until a later record fixes it. A last record that could not be
-    read, which names no head, counts as holding one, as does a record with no list of findings. A pull request
-    with no record holds none."""
-    matching = [r for r in records if isinstance(r, dict) and r.get('pull_request') == pr.get('html_url')]
-    if not matching:
-        return False
-    if not matching[-1].get('head'):
-        return True
-    current = [r for r in matching if r.get('head') == (pr.get('head') or {}).get('sha')]
-    findings = (current or matching)[-1].get('findings')
-    return not isinstance(findings, list) or any(
-        not isinstance(finding, dict) or finding.get('disposition') != 'fixed' for finding in findings)
+    return 'unresolved agent review finding' if findings else None
 
 
 def integration(pr, initiative, epic, declared):

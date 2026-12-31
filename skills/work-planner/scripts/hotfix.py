@@ -5,15 +5,15 @@ Overview names the long-lived branch it fixes in one Target: line. This module s
 kind to the script registry, kinds.py: each operation of its Kind interface, with the inputs and
 results that interface states, reads a hot-fix's tag, its title, label and body rules, body faults,
 target, the pull request body sections carrying a Target: line, board status, linking and delivering
-pull requests, the state of its delivery unit and the agent review rule for its pull request. The module defines no
-other public name, and only the registry imports it.
+pull requests, the state of its delivery unit and what keeps an agent review record of its pull request
+current. The module defines no other public name, and only the registry imports it.
 """
 import re
 
 from review_records import check
 from body_text import criteria_met, label_field, label_lines, malformed_label, open_questions, prose, split_sections
 from issue_records import Key, issue_done, links_issue, pr_repo
-from kinds import OFF_BOARD, Review, Tips
+from kinds import OFF_BOARD, Review, Tips, unit_review
 from priority import label as _label
 
 _TAG = re.compile(r'^\[(F\d\d)\]')
@@ -207,8 +207,11 @@ def unit_state(issue: dict, held: str | None, linking: list[dict], delivering: l
     return {'In Progress': 'hold', 'Ready': 'unit'}.get(held)
 
 
+def reviews(pull: dict) -> bool:
+    """A pull request titled with a hot-fix's tag."""
+    return bool(tag(pull))
+
+
 def review(tips: Tips) -> Review:
-    """The agent review rule for a hot-fix's pull request: a record is current while it names the pull
-    request's head SHA and, as base_ref, its base branch, so a target moving on leaves the review
-    current and a retarget does not."""
-    return Review({'head': tips.head, 'base_ref': tips.base_ref})
+    """A hot-fix's pull request is reviewed for its change alone."""
+    return unit_review(tips)

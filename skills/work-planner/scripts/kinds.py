@@ -18,10 +18,12 @@ OFF_BOARD = 'off the board'
 
 
 class Review(NamedTuple):
-    """The agent review rule for one pull request."""
+    """What keeps an agent review record current for one pull request."""
 
     # Each review record field, and the value it holds while the record is current for the pull request.
     current: dict[str, object]
+    # Whether a head that has only taken its base in since the recorded one keeps the record current.
+    follows_base: bool = False
 
 
 class Tips(NamedTuple):
@@ -140,15 +142,24 @@ class Kind(Protocol):
         """The heading of each section of a pull request body holding a line of a field only the kind's issue
         carries, in body order, each once; empty when none does."""
 
+    def reviews(self, pull: dict) -> bool:
+        """Whether the pull request is one whose records the kind's review operation keeps current, review_of
+        asking each kind in registry order."""
+
     def review(self, tips: Tips) -> Review:
-        """The agent review rule for a pull request of the kind, given the tips agent_review validated: the
-        record fields that hold a record current."""
+        """What keeps a record current for a pull request of the kind, given its validated tips."""
 
 
-def general_review(tips: Tips) -> Review:
-    """The review rule of a pull request no delivery-unit kind's rule governs: a record is current while it
-    names the pull request's validated head and base SHAs."""
+def integration_review(tips: Tips) -> Review:
+    """Currency of a pull request that integrates a whole branch into its target: a record names the head and
+    the target it was read against."""
     return Review({'head': tips.head, 'base': tips.base})
+
+
+def unit_review(tips: Tips) -> Review:
+    """Currency of a delivery unit's own pull request, reviewed for its change alone: a record names the head
+    and the base branch, and holds while that branch moves on or is only taken in."""
+    return Review({'head': tips.head, 'base_ref': tips.base_ref}, follows_base=True)
 
 
 class Defaults:
@@ -239,8 +250,11 @@ class Defaults:
     def issue_fields(self, body: str) -> list[str]:
         return []
 
+    def reviews(self, pull: dict) -> bool:
+        return bool(self.module.tag(pull))
+
     def review(self, tips: Tips) -> Review:
-        return general_review(tips)
+        return integration_review(tips)
 
 
 class Interface:
@@ -270,3 +284,10 @@ def kind_of(item: dict) -> str | None:
     """The name of the delivery-unit kind, as its unit operation states it, whose tag the issue's or pull
     request's title opens with, or None when the title opens with no such kind's tag."""
     return next((kind for kind in KINDS if (found := interface(kind)).unit() and found.tag(item)), None)
+
+
+def review_of(pull: dict, tips: Tips) -> Review:
+    """What keeps a record current for the pull request, as the first kind, in registry order, that reviews it
+    states, or integration_review when none does."""
+    kind = next((found for name in KINDS if (found := interface(name)).reviews(pull)), None)
+    return kind.review(tips) if kind else integration_review(tips)

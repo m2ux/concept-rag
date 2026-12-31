@@ -121,7 +121,7 @@ class BoardStatus(unittest.TestCase):
         current, other = pr(951, '[F04] Reject Bad Keys', base='main'), pr(952, '[F04] Reject Bad Keys', base='main')
         record = reviewed(current)
         stale = {**record, 'head': 'c' * 40}
-        blocked = {**record, 'findings': [{'description': 'Breaks.', 'severity': 'blocking', 'disposition': 'open'}]}
+        blocked = {**record, 'findings': [{'description': 'Breaks.', 'severity': 'blocking'}]}
         reviewed(other)
         for reviews, delivering in (([], [current]), ([stale], [current]), ([blocked], [current]),
                                     ([record], [current, other])):

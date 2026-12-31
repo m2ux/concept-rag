@@ -1,0 +1,256 @@
+"""One review cycle holds every pull request: review_records.cycle counts the passes its records hold, refuses one past
+the limit and any reviewer that wrote what it read, and passes only a head whose last pass found nothing; deliver.py
+offers no other pull request for merging, taken_base.py reads whether a head has only taken its base in, and
+Review Cycle alone states the rule each runner links.
+"""
+import functools
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from fixtures import GIT, SCRIPTS, git, hotfix, links, pr, reviewed, run
+from test_deliver import PLAN, epic, staged, survey
+
+sys.path.insert(0, str(SCRIPTS))
+from review_records import LIMIT, cycle, open_finding  # noqa: E402
+from taken_base import only_took_base  # noqa: E402
+
+ROOT = SCRIPTS.parent
+FOUND = {'description': 'Drops the last key', 'severity': 'nonblocking'}
+
+
+def pull_of(kind: str) -> dict:
+    """An open pull request of each kind the skill delivers, with its tips."""
+    title, head, base = {
+        'task': ('[I07:E00] Queue plan', 'i07/e00/w01-queue-plan', 'i07/e00/main'),
+        'hot-fix': ('[F04] Reject Bad Keys', 'f04-reject-bad-keys', 'main'),
+        'epic': ('[I07:E00] Queue Plan', 'i07/e00/main', 'main'),
+        'initiative': ('[I07] Queue', 'i07/main', 'main')}[kind]
+    return pr(10, title, base=base, head=head)
+
+
+KINDS = ('task', 'hot-fix', 'epic', 'initiative')
+
+
+def found(record: dict, head: str = 'c' * 40) -> dict:
+    """The record of a pass that read an earlier head and found something."""
+    return {**record, 'head': head, 'findings': [FOUND]}
+
+
+def every_kind(test):
+    """Run the test on a pull request of each kind, with the record of a pass that found nothing at its head."""
+    @functools.wraps(test)
+    def each(self):
+        for kind in KINDS:
+            pull = pull_of(kind)
+            with self.subTest(kind=kind):
+                test(self, pull, reviewed(pull))
+    return each
+
+
+class OneRule(unittest.TestCase):
+    """The same records settle a pull request the same way whatever it delivers."""
+
+    @every_kind
+    def test_only_a_last_pass_that_found_nothing_at_the_head_passes(self, pull, clean):
+        self.assertIsNone(cycle(pull, [clean]).problem)
+        self.assertIsNone(cycle(pull, [found(clean), clean]).problem)
+        for records, problem in (([], 'missing'), ([found(clean, clean['head'])], 'unresolved'),
+                                 ([clean, found(clean, clean['head'])], 'unresolved'),
+                                 ([{**clean, 'head': 'c' * 40}], 'stale'), ([clean, found(clean)], 'stale')):
+            read = cycle(pull, records)
+            self.assertIn(problem, read.problem)
+            self.assertFalse(read.held)
+
+    @every_kind
+    def test_a_finding_marked_fixed_by_the_pass_that_found_it_does_not_pass(self, pull, clean):
+        fixed = {**FOUND, 'disposition': 'fixed', 'evidence': 'https://github.com/o/r/commit/1'}
+        self.assertIn('unresolved', cycle(pull, [{**clean, 'findings': [fixed]}]).problem)
+
+    @every_kind
+    def test_the_due_pass_follows_those_that_found_something(self, pull, clean):
+        self.assertEqual(cycle(pull, []).due, 1)
+        self.assertEqual(cycle(pull, [found(clean)] * 2).due, 3)
+        self.assertEqual(cycle(pull, [found(clean), {**clean, 'head': 'd' * 40}]).due, 2)
+
+    @every_kind
+    def test_a_fifth_pass_that_finds_something_holds_with_its_findings(self, pull, clean):
+        self.assertEqual(LIMIT, 5)
+        self.assertIsNone(cycle(pull, [found(clean)] * 4 + [clean]).problem)
+        read = cycle(pull, [found(clean)] * 5)
+        self.assertTrue(read.held)
+        self.assertIn('Drops the last key', read.problem)
+
+    @every_kind
+    def test_a_sixth_pass_is_refused_whatever_it_found(self, pull, clean):
+        read = cycle(pull, [found(clean)] * 5 + [clean])
+        self.assertTrue(read.held)
+        self.assertIn('Drops the last key', read.problem)
+
+    @every_kind
+    def test_a_record_that_cannot_be_read_counts_as_a_pass_that_found_something(self, pull, clean):
+        unread = {'pull_request': pull['html_url']}
+        self.assertEqual(cycle(pull, [unread, unread]).due, 3)
+        self.assertTrue(cycle(pull, [unread] * 5).held)
+        self.assertTrue(cycle(pull, [{**clean, 'findings': None}] * 5).held)
+
+    @every_kind
+    def test_another_pull_requests_records_count_for_nothing(self, pull, clean):
+        other = {**found(clean), 'pull_request': 'https://github.com/o/r/pull/99'}
+        self.assertIsNone(cycle(pull, [other] * 6 + [clean]).problem)
+
+
+class IndependentReviewer(unittest.TestCase):
+    """A pass names who read and who wrote what was read, and the two differ."""
+
+    def test_a_reviewer_among_the_authors_is_refused(self):
+        pull = pull_of('task')
+        clean = reviewed(pull)
+        for name in ('session 4', ' Session 4 '):
+            with self.subTest(name=name):
+                refused = cycle(pull, [{**clean, 'reviewer': name, 'authors': ['session 3', 'session 4']}])
+                self.assertIn('wrote what it read', refused.problem)
+
+    def test_a_record_naming_no_author_passes_nothing_and_is_no_pass(self):
+        pull = pull_of('task')
+        clean = reviewed(pull)
+        for authors in (None, [], [''], 'session 3'):
+            with self.subTest(authors=authors):
+                bare = {**clean, 'authors': authors}
+                self.assertIn('authors', cycle(pull, [bare]).problem)
+                self.assertEqual(cycle(pull, [{**bare, 'findings': [FOUND]}] * 6).due, 1)
+
+
+class OpenFinding(unittest.TestCase):
+    def test_the_last_pass_says_whether_one_is_open(self):
+        pull = pull_of('epic')
+        clean = reviewed(pull)
+        self.assertFalse(open_finding(pull, []))
+        self.assertFalse(open_finding(pull, [found(clean), clean]))
+        self.assertTrue(open_finding(pull, [clean, found(clean)]))
+        self.assertTrue(open_finding(pull, [clean, {'pull_request': pull['html_url']}]))
+
+
+class Moved(unittest.TestCase):
+    """A real repository whose base moves under a reviewed branch."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.at = Path(self.tmp.name)
+        git(self.at, 'init')
+        git(self.at, 'commit', '--allow-empty', '-m', 'start')
+        self.commit('shared.txt', 'one\n')
+        git(self.at, 'branch', 'work')
+        self.reviewed = self.commit('work.txt', 'work\n', 'work')
+        self.advance('other.txt', 'other\n')
+
+    def commit(self, name: str, text: str, branch: str = 'main') -> str:
+        git(self.at, 'checkout', '-q', branch)
+        (self.at / name).write_text(text)
+        git(self.at, 'add', name)
+        git(self.at, 'commit', '-m', name)
+        return git(self.at, 'rev-parse', 'HEAD')
+
+    def advance(self, name: str, text: str) -> str:
+        """A commit on the base, published."""
+        moved = self.commit(name, text)
+        git(self.at, 'update-ref', 'refs/remotes/origin/main', moved)
+        return moved
+
+    def merge(self, ref: str = 'main') -> str:
+        git(self.at, 'checkout', '-q', 'work')
+        git(self.at, 'merge', '--no-ff', '-m', 'Take the base in', ref)
+        return git(self.at, 'rev-parse', 'HEAD')
+
+    def held(self, head: str, **changed) -> dict:
+        """A task's pull request at head whose last pass found nothing at the reviewed head."""
+        pull = pull_of('task')
+        pull['base']['ref'] = 'i07/e00/main'
+        git(self.at, 'update-ref', 'refs/remotes/origin/i07/e00/main', 'refs/remotes/origin/main')
+        record = {**reviewed(pull, self.reviewed), **changed}
+        pull['head']['sha'] = head
+        return cycle(pull, [record], project=str(self.at))
+
+    def test_a_base_taken_in_without_a_conflict_keeps_the_pass(self):
+        head = self.merge()
+        self.assertTrue(only_took_base(str(self.at), self.reviewed, head, 'main'))
+        self.assertIsNone(self.held(head).problem)
+        self.advance('third.txt', 'third\n')
+        self.assertIsNone(self.held(self.merge()).problem)
+
+    def test_a_moved_base_alone_keeps_it(self):
+        self.assertIsNone(self.held(self.reviewed, base='c' * 40).problem)
+
+    def test_a_finding_stays_open_through_it(self):
+        self.assertIn('unresolved', self.held(self.merge(), findings=[FOUND]).problem)
+
+    def test_a_resolved_conflict_is_read_again(self):
+        self.commit('shared.txt', 'mine\n', 'work')
+        self.reviewed = git(self.at, 'rev-parse', 'HEAD')
+        self.advance('shared.txt', 'theirs\n')
+        git(self.at, 'checkout', '-q', 'work')
+        refused = subprocess.run([*GIT, 'merge', 'main'], cwd=self.at, capture_output=True)
+        self.assertNotEqual(refused.returncode, 0)
+        (self.at / 'shared.txt').write_text('both\n')
+        git(self.at, 'commit', '-am', 'Take the base in')
+        self.assertIn('stale', self.held(git(self.at, 'rev-parse', 'HEAD')).problem)
+
+    def test_a_change_slipped_into_the_merge_is_read_again(self):
+        self.merge()
+        (self.at / 'work.txt').write_text('changed\n')
+        git(self.at, 'commit', '-a', '--amend', '-m', 'Take the base in')
+        self.assertIn('stale', self.held(git(self.at, 'rev-parse', 'HEAD')).problem)
+
+    def test_a_commit_or_another_branch_taken_in_is_read_again(self):
+        git(self.at, 'branch', 'foreign', 'main')
+        self.commit('foreign.txt', 'foreign\n', 'foreign')
+        for head in (self.commit('more.txt', 'more\n', 'work'), self.merge('foreign')):
+            with self.subTest(head=head):
+                self.assertIn('stale', self.held(head).problem)
+
+    def test_a_head_that_cannot_be_read_is_read_again(self):
+        head = self.merge()
+        self.assertIn('stale', self.held('d' * 40).problem)
+        self.assertFalse(only_took_base('', self.reviewed, head, 'main'))
+        self.assertFalse(only_took_base(str(self.at), self.reviewed, head, 'absent'))
+
+    def test_the_reading_writes_nothing_to_the_repository(self):
+        head = self.merge()
+        before = git(self.at, 'count-objects', '-v')
+        only_took_base(str(self.at), self.reviewed, head, 'main')
+        self.assertEqual(git(self.at, 'count-objects', '-v'), before)
+
+    def test_the_command_reads_it_from_the_checkout(self):
+        head = self.merge()
+        pull = pull_of('hot-fix')
+        record = reviewed(pull, self.reviewed)
+        pull['head']['sha'] = head
+        p, records = self.at / 'pr.json', self.at / 'reviews.json'
+        p.write_text(json.dumps(pull))
+        records.write_text(json.dumps([record]))
+        args = ('agent_review.py', '--pr', str(p), '--agent-reviews', str(records))
+        done = run(*args, '--project', str(self.at))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        bare = run(*args)
+        self.assertEqual(bare.returncode, 1)
+        self.assertIn('stale', bare.stdout)
+        self.assertIn('review pass 1 is due', bare.stdout)
+
+    def test_a_target_taken_into_a_whole_branch_is_read(self):
+        """An integration is reviewed against its target, so a moved one is read, and costs no pass unless it finds."""
+        pull = pull_of('epic')
+        clean = reviewed(pull)
+        pull['base']['sha'] = 'd' * 40
+        stale = cycle(pull, [found(clean), clean], project=str(self.at))
+        self.assertIn('stale', stale.problem)
+        self.assertEqual(stale.due, 2)
+        self.assertIsNone(cycle(pull, [found(clean), clean, {**clean, 'base': 'd' * 40}]).problem)
+
+
+if __name__ == '__main__':
+    unittest.main()

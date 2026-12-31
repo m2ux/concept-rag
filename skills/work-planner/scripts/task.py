@@ -4,7 +4,9 @@ An issue whose title opens with a plan tag naming a task, [I07:E00:W01], or one 
 its plan tag's depth, is a task: one pull request's worth of work on its epic. This module supplies the
 task kind to the script registry, kinds.py, and only the registry imports it.
 """
+from initiative_branch import epic_base
 from issue_records import label_names
+from kinds import Review, Tips, unit_review
 from title_tags import levels, plan_tag
 
 
@@ -50,3 +52,14 @@ def non_goals() -> str:
 
 def title_rest(title: str) -> str | None:
     return None
+
+
+def reviews(pull: dict) -> bool:
+    """A pull request into an epic base from a branch that is none delivers tasks, whatever its title names."""
+    base, head = ((pull.get(tip) or {}).get('ref') or '' for tip in ('base', 'head'))
+    return bool(epic_base(base)) and not epic_base(head)
+
+
+def review(tips: Tips) -> Review:
+    """A task's pull request is reviewed for its change alone."""
+    return unit_review(tips)

@@ -78,7 +78,7 @@ class Chain(unittest.TestCase):
         """The agent review record current for the epic's review, naming each prerequisite epic's base head."""
         pull = self.pulls[which]
         found = {'pull_request': pull['html_url'], 'head': pull['head']['sha'], 'base': pull['base']['sha'],
-                 'url': f'https://github.com/o/r/blob/engineering/{which}.json', 'reviewer': 'agent',
+                 'url': f'https://github.com/o/r/blob/engineering/{which}.json', 'reviewer': 'review agent', 'authors': ['agent'],
                  'reviewed_at': '2026-12-28T10:00:00Z', 'scope': 'Complete diff.', 'criteria': 'AC1 verified.',
                  'validation': 'Suite passed.', 'findings': []}
         if prerequisites:
@@ -232,7 +232,7 @@ class Gate(Chain):
         for case, records in {
                 'missing': {}, 'stale': {'e00': {**current, 'head': 'c' * 40}},
                 'open finding': {'e00': {**current, 'findings': [
-                    {'description': 'Gap', 'severity': 'blocking', 'disposition': 'open'}]}}}.items():
+                    {'description': 'Gap', 'severity': 'blocking'}]}}}.items():
             with self.subTest(case=case):
                 self.records = records
                 self.assert_start(False)
@@ -266,7 +266,7 @@ class Gate(Chain):
 
     def test_the_wait_leaves_out_an_epic_whose_own_evidence_passes(self):
         self.hand_off_e01()
-        self.records['e00']['findings'] = [{'description': 'Gap', 'severity': 'blocking', 'disposition': 'open'}]
+        self.records['e00']['findings'] = [{'description': 'Gap', 'severity': 'blocking'}]
         self.assertIn('blocked I07:E02:W01: prerequisite epic #2 neither', self.survey())
 
 
@@ -566,11 +566,8 @@ class TaskStart(Chain):
         self.epics['e01'] = self.tasked(3, 'E01', ('W01', 19, self.named('E00', 2)))
         self.pulls['e01'] = self.review('e01', self.e01)
 
-    def finding(self, which: str, disposition: str = 'open') -> dict:
-        found = {'description': 'Gap', 'severity': 'nonblocking', 'disposition': disposition}
-        if disposition == 'fixed':
-            found['evidence'] = 'https://github.com/o/r/commit/1'
-        return {**self.record(which), 'findings': [found]}
+    def finding(self, which: str) -> dict:
+        return {**self.record(which), 'findings': [{'description': 'Gap', 'severity': 'nonblocking'}]}
 
     def assert_offered(self, *offered: str) -> str:
         """Exactly these units of E01 and E02 are offered."""
@@ -726,21 +723,21 @@ class FindingHold(TaskStart):
         self.pulls['e00'] = self.review('e00', self.commit(self.e00, 'fix'))
         self.assert_offered('E01:W02')
 
-    def test_a_record_fixing_it_lifts_it(self):
-        self.records = {'first': self.finding('e00'), 'e00': self.finding('e00', 'fixed')}
+    def test_a_later_pass_that_finds_nothing_lifts_it(self):
+        self.records = {'first': self.finding('e00'), 'e00': self.record('e00')}
         self.assert_offered('E01:W01', 'E01:W02')
 
     def test_the_last_record_decides_whatever_times_the_records_carry(self):
         early, late = {'reviewed_at': '2026-12-28'}, {'reviewed_at': '2026-12-28T11:00:00Z'}
-        for first, last, offered in (('open', 'fixed', ('E01:W01', 'E01:W02')), ('fixed', 'open', ('E01:W02',))):
-            with self.subTest(last=last):
-                self.records = {'first': {**self.finding('e00', first), **late},
-                                'last': {**self.finding('e00', last), **early}}
+        for first, last, offered in ((self.finding, self.record, ('E01:W01', 'E01:W02')),
+                                     (self.record, self.finding, ('E01:W02',))):
+            with self.subTest(last=last.__name__):
+                self.records = {'first': {**first('e00'), **late}, 'last': {**last('e00'), **early}}
                 self.assert_offered(*offered)
 
-    def test_a_record_of_the_current_head_decides_before_one_of_another(self):
-        self.records = {'current': self.finding('e00', 'fixed'), 'other': {**self.finding('e00'), 'head': 'c' * 40}}
-        self.assert_offered('E01:W01', 'E01:W02')
+    def test_the_last_record_decides_whichever_head_it_read(self):
+        self.records = {'current': self.record('e00'), 'other': {**self.finding('e00'), 'head': 'c' * 40}}
+        self.assert_offered('E01:W02')
 
     def test_a_record_with_no_list_of_findings_holds_it(self):
         self.records = {'e00': {**self.record('e00'), 'findings': None}}

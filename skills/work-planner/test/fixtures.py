@@ -106,13 +106,13 @@ REVIEW_URL = 'https://github.com/o/r/blob/engineering/review.json'
 
 
 def reviewed(pull: dict, head: str = 'a' * 40) -> dict:
-    """The published agent review record current for a hot-fix's pull request, which takes the head and
-    target SHAs and the record link the review rule checks."""
+    """The published record of a review pass that found nothing at the pull request's head, which takes the
+    head and target SHAs and the record link the review cycle checks."""
     pull.setdefault('head', {})['sha'] = head
     pull['base']['sha'] = 'b' * 40
     pull['body'] = (pull.get('body') or '') + f'\n## References\n\n[Agent review]({REVIEW_URL})\n'
-    return {'pull_request': pull['html_url'], 'head': head, 'base_ref': pull['base']['ref'], 'url': REVIEW_URL,
-            'reviewer': 'delivery agent', 'reviewed_at': '2026-12-09T10:00:00Z',
+    return {'pull_request': pull['html_url'], 'head': head, 'base': 'b' * 40, 'base_ref': pull['base']['ref'],
+            'url': REVIEW_URL, 'reviewer': 'review agent', 'authors': ['delivery agent'], 'reviewed_at': '2026-12-09T10:00:00Z',
             'scope': 'Complete target...head diff, definitions and callers.',
             'criteria': 'Every criterion verified against the head.',
             'validation': 'Planner suite passed.', 'findings': []}
