@@ -808,8 +808,11 @@ class EpicReviews(unittest.TestCase):
     def review(self, number=10, branch='main', repo='o/r', **state):
         return pr(number, '[I01:E00] First', base=branch, head=f'i01/e00/{branch}', repo=repo, **state)
 
-    def gaps(self, pulls, held=(), epic=None, code=1, others=()):
-        out = placed(listing(2), [(epic or self.epic(), 'Ready')], pulls, held=held, code=code, others=others)
+    def gaps(self, pulls, held=(), epic=None, code=1, others=(), initiative=None, further=()):
+        """The gaps named for E00, #2, and each further open epic of the initiative, by its Epic cells."""
+        out = placed(initiative or listing(2, *(e['number'] for e in further)),
+                     [(e, 'Ready') for e in (epic or self.epic(), *further)], pulls, held=held, code=code,
+                     others=others)
         return [line.removeprefix('  unresolved: ') for line in out.splitlines() if line.startswith('  unresolved: ')]
 
     def test_a_review_that_does_not_link_its_epic_is_named(self):
@@ -846,19 +849,29 @@ class EpicReviews(unittest.TestCase):
         self.assertEqual(self.gaps([*pulls, self.review(12, 'workflows')], (links(10, 2),)),
                          ['#2: review pull request #12 does not link it'])
 
-    def test_a_pull_request_in_another_repository_is_read_there(self):
-        other = 'o/other'
-        self.assertEqual(self.gaps([self.task(repo=other), self.review()], (links(10, 2),)),
-                         ['#2: o/other:i01/e00/main holds merged work and has no review pull request'])
-        pulls = [self.task(repo=other), self.review(repo=other)]
-        self.assertEqual(self.gaps(pulls), ['#2: review pull request o/other#10 does not link it'])
-        self.assertEqual(self.gaps(pulls, (links(10, 2, repo=other, issue_repo='o/r'),), code=0), [])
+    def test_a_pull_request_in_another_repository_the_initiative_changes_is_read_there(self):
+        other = 'o/Other'
 
-    def test_a_repository_with_an_epic_of_the_same_number_keeps_its_own_pull_requests(self):
+        def gaps(pulls, held=(), code=1):
+            """Those of an initiative whose E01 lives in the other repository."""
+            elsewhere = issue(7, '[I01:E01] Elsewhere: Epic', body=epic_body(('W01', 'Go', '')), repo=other)
+            both = issue(1, '[I01] First: Initiative', body=initiative_body(
+                (f"[E00]({url('issues', 2)})", ''), (f"[E01]({url('issues', 7, other)})", '')))
+            return self.gaps(pulls, held, code=code, initiative=both, further=(elsewhere,))
+        self.assertEqual(gaps([self.task(repo=other), self.review()], (links(10, 2),)),
+                         ['#2: o/Other:i01/e00/main holds merged work and has no review pull request'])
+        pulls = [self.task(repo=other), self.review(repo=other)]
+        self.assertEqual(gaps(pulls), ['#2: review pull request o/Other#10 does not link it'])
+        self.assertEqual(gaps(pulls, (links(10, 2, repo=other, issue_repo='o/r'),), code=0), [])
+
+    def test_a_repository_the_initiative_does_not_change_keeps_its_own_pull_requests(self):
+        """Its pull requests are another initiative's of the same number, whether its epic is on this board or not."""
         other = 'o/other'
         own = issue(7, '[I01:E00] Elsewhere: Epic', repo=other)
-        self.assertEqual(self.gaps([self.task(repo=other), self.review(repo=other)], code=0,
-                                   others=((own, 'Ready'),)), [])
+        for others in ((), ((own, 'Ready'),)):
+            with self.subTest(others=others):
+                self.assertEqual(self.gaps([self.task(repo=other), self.review(repo=other)], code=0,
+                                           others=others), [])
 
     def test_another_epic_s_pull_requests_are_not_this_one_s(self):
         pulls = [pr(9, '[I01:E01] Go', base='i01/e01/main', head='i01/e01/w01-go', **self.LANDED),

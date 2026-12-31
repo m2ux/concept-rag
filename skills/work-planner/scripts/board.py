@@ -88,7 +88,7 @@ from typing import NamedTuple
 from body_text import (LINK, TICK, Unreadable, cell, criteria_met, done_mark, hrefs, id_cell, open_questions,
                        reservation, row_id, split_sections, table)
 from epic_start import MERGED, start
-from initiative_branch import branches, declarations, declared_for, epic_base, landing, merge_target, ref_initiative
+from initiative_branch import branches, declarations, declared_for, epic_base, landing, merge_target, ref_initiative, repositories
 from statuses import DELIVERY, STATUSES, Changes, Jurisdiction, StatusField, board_items, label
 from title_tags import PR_REF, is_epic, is_initiative, tags
 from tooling import RECORDS_BRANCH, git
@@ -524,17 +524,16 @@ class Board:
         """Those of the epic's integration pull requests still open."""
         return [p for p in self.reviews_of(key) if p['state'] == 'open']
 
-    def review_gaps(self, key: Key, items: Iterable[tuple[Key, dict]]) -> list[str]:
+    def review_gaps(self, key: Key, changed: set[str]) -> list[str]:
         """Each review pull request of an open epic that does not link the epic's issue, and each of its bases
-        holding merged work no review pull request carries, in whichever repository. A repository where one of
-        items, the board's issues, is another epic of the same number keeps its own pull requests."""
+        holding merged work no review pull request carries, in the repositories its initiative changes, as
+        initiative_branch.repositories reads them. A pull request elsewhere belongs to another initiative of
+        the same number."""
         issue = self.issues[key]
         if issue['state'] != 'open' or not is_epic(issue):
             return []
         initiative, epic, _ = tags(issue['title'])
-        apart = {repo for (repo, _), other in items if repo != key[0]
-                 and is_epic(other) and tags(other['title'])[:2] == (initiative, epic)}
-        prs = [p for p in self.pulls.values() if pr_repo(p) not in apart]
+        prs = [p for p in self.pulls.values() if pr_repo(p).lower() in changed]
         named = label(key, self.home)
         return [f'{named}: review pull request {label((pr_repo(p), p["number"]), self.home)} does not link it'
                 for p in unlinked_reviews(prs, initiative, epic, key)] + [
@@ -906,10 +905,9 @@ def main() -> int:
     status = {k: field.settle(s) for k, s in status.items()}
 
     on_board = {}
-    items = list(board_items(args.items))
-    gaps = [gap for key in epic_ids.values() if key in epics
-            for gap in board.review_gaps(key, [(k, content) for k, _, _, content in items])]
-    for key, item_id, held, content in items:
+    changed = repositories(initiative)
+    gaps = [gap for key in epic_ids.values() if key in epics for gap in board.review_gaps(key, changed)]
+    for key, item_id, held, content in board_items(args.items):
         on_board[key] = (item_id, held)
         if key not in status and content['state'] == 'closed' and not issue_done(content):
             issues.setdefault(key, content)
