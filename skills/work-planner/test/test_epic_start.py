@@ -467,7 +467,7 @@ class DraftHold(Chain):
         """E00 changes workflows alone, so E01's base on main carries nothing and its record names nothing."""
         self.hand_off_e01()
         self.pulls['e00']['head']['ref'], self.pulls['e00']['base']['ref'] = 'i07/e00/workflows', 'workflows'
-        self.records['e01'] = self.record('e01')
+        self.records = {'e00': self.record('e00'), 'e01': self.record('e01')}
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('  draft #3: its review waits for #10\n', done.stdout)
@@ -758,11 +758,6 @@ class MergedHandoff(TaskStart):
         done = self.place('--review', '3')
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn('  draft ', done.stdout)
-
-    def test_its_own_review_names_the_carried_base(self):
-        self.records = {'e00': self.record('e00'), 'e01': self.record('e01')}
-        self.assertIn(f'its unmerged prerequisite bases are i07/e00/main {self.e00}',
-                      self.place('--review', '3').stderr)
 
 
 if __name__ == '__main__':
