@@ -35,7 +35,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with each Normalized finding's corrected epic body.
   - [Read Delivery Evidence](../artifacts/delivery-evidence.md#read-delivery-evidence) again with the same [initiative record](../artifacts/delivery-evidence.md#initiative-record) and other inputs, taking for each saved epic the [Issue Record](../artifacts/issue.md#issue-record) its Normalized save provided, and use its refreshed evidence.
 - Use its provided pull request records, complete issue-link snapshot and findings in the following steps.
-- [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository holding the issues, which gates every link, merge and closure this run makes.
+- [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) in the project checkout for the repository holding the issues, which gates every link, merge and closure this run makes.
 - Capture each issue's Development links.
 
 ### 3. Unnamed Deliveries
@@ -236,7 +236,7 @@ Retain the [Copied Board](../artifacts/board.md#copied-board) after the selected
 - [Compute Board Changes](../artifacts/board-status.md#compute-board-changes) from the captured evidence.
 - Fetch each unresolved issue.
 - For each [review gap](../artifacts/board-status.md#review-gap) it names:
-  - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.
+  - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository in the project checkout, where the session holds no confirmed setting.
   - **Unlinked.**
     - [Link Pull Request to Issue](../artifacts/pull-request.md#link-pull-request-to-issue) with the review pull request and the epic's issue.
   - **Missing.**
@@ -318,7 +318,7 @@ Settles each [delivery finding](../artifacts/epic.md#delivery-findings) named be
 - **Changes.**
   - [Review Pull Request](../protocols/review-pull-request.md) to restate the bullet naming the absent path, with the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic-issue-body.md#initiative-record).
 - **Uncited.**
-  - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.
+  - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository in the project checkout, where the session holds no confirmed setting.
   - [Link Pull Request to Issue](../artifacts/pull-request.md#link-pull-request-to-issue) with the link.
 - **Unconverted.**
   - Put a linked issue whose title carries any tag other than its row's to the user, since the row's link may be what is wrong; leave the finding pending until they answer.

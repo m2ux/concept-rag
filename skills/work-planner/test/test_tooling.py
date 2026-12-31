@@ -1,9 +1,14 @@
 """tooling reads the auto-close declaration a project's tooling branch holds: confirmed disabled, unconfirmed where nothing is declared, and a fault naming the file for anything else."""
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from fixtures import commit_branches, git, repository, run, tooling
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT.parent / 'scripts'))
+import check_skill_files as checker  # noqa: E402
 
 
 class AutoClose(unittest.TestCase):
@@ -68,6 +73,22 @@ class AutoClose(unittest.TestCase):
         git(self.checkout, 'add', 'config')
         commit_branches(self.checkout, 'main')
         self.assertIn('unconfirmed:', self.read().stderr)
+
+
+class ConfirmedOnce(unittest.TestCase):
+    """The confirmation reads the declaration first, asks only where none is made, and keeps the answer there."""
+
+    def setUp(self):
+        path = ROOT / 'artifacts' / 'issue.md'
+        lines, _, headings = checker.scan(path)
+        start = next(i for i, level, name in headings if level == 3 and name == 'Confirm Repository Auto-Close')
+        self.operation = '\n'.join(lines[start:checker.heading_end(headings, start, 3, len(lines))])
+
+    def test_the_declaration_is_read_before_the_user_is_asked_and_the_answer_is_published(self):
+        positions = [self.operation.index(part) for part in (
+            'scripts/tooling.py auto-close --project', '- Where it is `disabled`', '- For a fault', '- Where it is unconfirmed',
+            'put the setting to the user', '(delivery-branches.md#publish-declaration)')]
+        self.assertEqual(positions, sorted(positions))
 
 
 if __name__ == '__main__':

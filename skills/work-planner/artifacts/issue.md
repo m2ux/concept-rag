@@ -167,15 +167,31 @@ Provide [Issue Record](#issue-record) and [Development Snapshot](#development-sn
 
 ### Confirm Repository Auto-Close
 
-Whether the repository auto-closes issues whose linked pull requests merge, established for this session.
+Whether the repository auto-closes issues whose linked pull requests merge, as the repository declares it or the user answers.
 
-#### 1. Read Exposed Setting
+#### 1. Read Declared Setting
 
-Read the auto-close setting for [Repository](#repository) using [Authenticated Access](#authenticated-access) where the API exposes it, and take a read value as the answer.
+- [Find Remote Branch](delivery-branches.md#find-remote-branch) in the [project checkout](#project-checkout) with the [tooling branch](delivery-branches.md#tooling-branch); stop on failure.
+- Where origin holds it, [Fetch Remote Branch](delivery-branches.md#fetch-remote-branch) in the project checkout with it; stop on failure. Then Read Auto-Close Declaration.
+- Where origin holds none, the setting is unconfirmed.
 
-#### 2. Confirm Unexposed Setting
+Print the auto-close setting the repository declares and provide [Auto-Close Setting](#auto-close-setting) to the requester.
 
-Where no API field carries it, put the setting to the user and take their explicit answer, meeting [Auto-Close Setting](#auto-close-setting).
+Command values follow [workspace](#workspace), [project checkout](#project-checkout).
+
+`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/tooling.py auto-close --project '[<project-checkout>](#project-checkout)'`
+
+- Exit 0 prints `disabled`, with the declaration's source on standard error.
+- Exit 1 prints `unconfirmed:` where the repository declares nothing, and `fault:` for a declaration that states anything else, each with its source.
+
+#### 2. Resolve Declared Setting
+
+- Where it is `disabled`, take it as confirmed and ask nothing.
+- For a fault, provide a blocker naming the file, commit and repository its source states, and leave the declaration as it stands.
+- Where it is unconfirmed:
+  - Read the setting for [Repository](#repository) using [Authenticated Access](#authenticated-access) where the API exposes it, and take a read value as the answer.
+  - Where no API field carries it, put the setting to the user and take their explicit answer, meeting [Auto-Close Setting](#auto-close-setting).
+  - Where the user answers that it is disabled, [Publish Declaration](delivery-branches.md#publish-declaration) in the project checkout with the declaration that field states. A failed publication is reported, and the answer holds for the session.
 
 #### 3. Provide Confirmed Setting
 
@@ -183,8 +199,8 @@ Where no API field carries it, put the setting to the user and take their explic
 
 - GitHub's **Auto-close issues with merged linked pull requests** repository setting, which must be disabled before a delivery pull request is linked or merged, so that closure follows the criteria rather than the merge.
 
-- The setting is confirmed per repository and holds for the session; it is not inferred from an issue that stayed open.
-- No REST field and no GraphQL field of `gh` 2.46 carries it, so on such a host the user's explicit answer is the only source.
+- The setting is confirmed per repository; it is not inferred from an issue that stayed open.
+- No REST field and no GraphQL field of `gh` 2.46 carries it, so on such a host the user's explicit answer, once declared, is the only source.
 - An enabled or unconfirmed setting blocks delivery links and merges until the setting is confirmed disabled. Changing the setting requires the user's explicit authorization.
 - The setting gates the links and merges that precede closure; the closure gate takes no input from it.
 
@@ -361,11 +377,19 @@ The issue is open or closed with its recorded completion reason. Completed work 
 
 ### Auto-Close Setting
 
-The repository's boolean **Auto-close issues with merged linked pull requests** setting, recorded as enabled or disabled with its repository identity and session confirmation evidence; an unknown value is unconfirmed. [Confirm Repository Auto-Close](#confirm-repository-auto-close) establishes the value and the delivery gate.
+The repository's boolean **Auto-close issues with merged linked pull requests** setting, recorded as enabled or disabled with its repository identity and the declaration or answer that confirms it; an unknown value is unconfirmed. [Confirm Repository Auto-Close](#confirm-repository-auto-close) establishes the value and the delivery gate.
+
+- The user's answer that it is disabled is declared in `config/auto-close` on the repository's [tooling branch](delivery-branches.md#tooling-branch), whose whole content is the word `disabled`.
+- An enabled setting is not declared, and a repository whose setting is enabled again has its declaration removed.
+- `tooling.py` reads the declaration.
 
 ### Repository
 
 The tracker repository owner and name. Commands use these supplied values as owner and repo, or repository. eg `m2ux/workflow-server`
+
+### Project Checkout
+
+Any checkout of [Repository](#repository), which locates the declarations its tooling branch holds. Where the host has none, the setting is unconfirmed and the user's answer holds for the session.
 
 ### Issue Record
 

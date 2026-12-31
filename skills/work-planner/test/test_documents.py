@@ -688,7 +688,7 @@ class ProposalsBoardHome(unittest.TestCase):
                 self.assertIn(f'(../artifacts/proposals-board.md#{operation})', (ROOT / name).read_text())
 
 
-DECLARATIONS = ('config/branches', 'config/required-criteria.json')
+DECLARATIONS = ('config/branches', 'config/required-criteria.json', 'config/auto-close')
 REMOTE_REVISION = re.compile(r'\borigin/[\w./-]+')
 DELIVERY_BRANCHES = ROOT / 'artifacts' / 'delivery-branches.md'
 

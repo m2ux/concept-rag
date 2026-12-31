@@ -18,9 +18,7 @@ The branches a task pull request targets.
 
 #### 3. Resolve Missing Branch Configuration
 
-- If the listing reports the names unevaluable, or names no branch in [Changed Branches](#changed-branches):
-  - Report the names as unevaluable, with their source.
-  - Obtain the project's branch names before creating delivery branches.
+If the listing reports the names unevaluable, or lacks one of the [Changed Branches](#changed-branches), [Declare Long-Lived Branches](#declare-long-lived-branches) in the project checkout with those branches before creating delivery branches; stop on failure.
 
 #### 4. Require Confirmed Prerequisites
 
@@ -41,7 +39,7 @@ Provide [Epic-Base Names](#epic-base-names) after preparation, or [Failure](#fai
 
 ### Publish Missing Branch
 
-One epic base or [initiative branch](#initiative-branches) present on origin, published from its source branch where origin lacks it.
+One epic base, [initiative branch](#initiative-branches) or [tooling branch](#tooling-branch) present on origin, published from its source branch where origin lacks it.
 
 #### 1. Find Destination Branch
 
@@ -54,7 +52,7 @@ One epic base or [initiative branch](#initiative-branches) present on origin, pu
   - [Fetch Remote Branch](#fetch-remote-branch) in the project checkout with the [source branch](#source-branch); stop on failure.
   - After a successful fetch, publish the delivery branch in the project checkout with that source, the new branch and any required [Prerequisite Evidence](#prerequisite-evidence).
 
-Create a remote epic base or initiative branch from the fetched source branch and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
+Create a remote epic base, initiative branch or tooling branch from the fetched source branch and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
 
 Command values follow [new branch](#new-branch).
 
@@ -66,6 +64,58 @@ Command values follow [new branch](#new-branch).
 #### 3. Provide Published Branch
 
 Provide [Branch Result](#branch-result) with the kept or published branch, or [Failure](#failure).
+
+### Declare Long-Lived Branches
+
+The long-lived branches of a repository a plan delivers to, declared where the repository does not name them.
+
+#### 1. Read Declared Names
+
+- [Find Remote Branch](#find-remote-branch) in the [project checkout](#project-checkout) with the [tooling branch](#tooling-branch); stop on failure.
+- Where origin holds it, [Fetch Remote Branch](#fetch-remote-branch) in the project checkout with it; stop on failure. Then [List Long-Lived Branches](#list-long-lived-branches) with `--project` set to the checkout.
+- Names that hold each of the [Changed Branches](#changed-branches) are provided as they stand, and nothing is asked.
+
+#### 2. Confirm Proposed Names
+
+- For names that are unevaluable or lack a changed branch, report their source and what is missing.
+- Propose the names already declared, the repository's default branch and the changed branches, meeting [Branches](#branches), and ask the user to confirm or change that list.
+- Without that confirmation, publish nothing and provide [Failure](#failure).
+
+#### 3. Publish Confirmed Names
+
+[Publish Declaration](#publish-declaration) in the project checkout with the confirmed names as [Branches](#branches) states them; stop on failure. Then List Long-Lived Branches again.
+
+#### 4. Provide Declared Names
+
+Provide [Branch Names](#branch-names), or [Failure](#failure).
+
+### Publish Declaration
+
+One declaration the user confirmed, held by the [tooling branch](#tooling-branch) on origin.
+
+#### 1. Find Tooling Branch
+
+- [Find Remote Branch](#find-remote-branch) in the [project checkout](#project-checkout) with the tooling branch; stop on failure.
+- Where origin holds none, ask the user to confirm that it is created from the repository's default branch:
+  - Without that confirmation, create nothing and provide [Failure](#failure).
+  - Once confirmed, [Publish Missing Branch](#publish-missing-branch) in the project checkout with the default branch as [source branch](#source-branch) and the tooling branch as [new branch](#new-branch); stop on failure.
+
+#### 2. Commit Declaration File
+
+[Fetch Remote Branch](#fetch-remote-branch) in the project checkout with the tooling branch, write the [Declaration Body](#declaration-body), then Put Declaration File.
+
+Commit one declaration file to the tooling branch on origin and provide [Branch Result](#branch-result) to the requester, or [Failure](#failure) if the operation fails.
+
+Command values follow [owner](#repository), [declaration path](#declaration), [declaration body file](#declaration-body).
+
+`gh api --method PUT 'repos/[<owner>](#repository)/[<repo>](#repository)/contents/[<declaration-path>](#declaration)' --input '[<declaration-body-file>](#declaration-body)' --jq .commit.sha`
+
+- The commit is made on origin, so no checkout of the tooling branch is needed and none is changed.
+- GitHub refuses a write to a file the body does not name the current blob of, so a declaration made meanwhile stands. A refusal is a [Failure](#failure).
+
+#### 3. Provide Published Declaration
+
+Fetch Remote Branch again with the tooling branch, so its next reading holds the declaration, and provide [Branch Result](#branch-result) with the commit, or [Failure](#failure).
 
 ### Update Initiative Branch
 
@@ -417,15 +467,30 @@ The branch whose `config/` folder holds every declaration a project makes to thi
 
 - Fetch `workspace` before the read, so its remote head is current.
 - `tooling.py` reads each declaration at that revision.
-- eg [Branches](#branches) and [Required Criteria](epic-issue-body.md#required-criteria).
+- eg [Branches](#branches), [Required Criteria](epic-issue-body.md#required-criteria) and [Auto-Close Setting](issue.md#auto-close-setting).
 
 ### Branches
 
 The project's long-lived branch names, declared in `config/branches` on its [tooling branch](#tooling-branch), one name per line.
 
+- The [planning-records branch](#planning-records-branch), an epic base, an initiative branch and a task branch are not among them.
 - Epic bases, initiative branches, review pull requests, task targets and hot-fix targets are evaluated against those names. An epic base, an initiative branch, and the long-lived branch either is cut from, need not carry the statement.
 
 - eg `docker`, `main`, `workflows` and `workspace` in workflow-server's `config/branches`.
+
+### Declaration
+
+The path under `config/` and the exact content of one declaration the user confirmed, as the field that owns it states.
+
+- eg `config/auto-close` holding `disabled`.
+
+### Declaration Body
+
+The local JSON file a declaration is committed from:
+
+- `message`, the commit message, and `branch`, the [tooling branch](#tooling-branch).
+- `content`, the base64 text of the whole file, ending in a newline.
+- `sha`, for a file the tooling branch already holds, the blob it holds there.
 
 ### Planning-Records Branch
 
@@ -524,7 +589,7 @@ The initiative and epic identifier, with an epic branch prefix of `i<initiative-
 
 ### Changed Branches
 
-The long-lived branches the unit changes.
+The long-lived branches the unit changes or, for a plan, those its rows change in the repository, other than the [planning-records branch](#planning-records-branch).
 
 ### Prerequisite Evidence
 
@@ -552,7 +617,7 @@ The existing epic base or initiative branch a worktree is created for. eg `i07/e
 
 ### New Branch
 
-The full name of the epic base or initiative branch a publication creates. eg `i07/e00/main`, `i07/main`
+The full name of the epic base, initiative branch or [tooling branch](#tooling-branch) a publication creates. eg `i07/e00/main`, `i07/main`
 
 ### Task Branch
 

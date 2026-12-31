@@ -361,5 +361,38 @@ class EpicStartQuestion(unittest.TestCase):
         self.assertIn('the confirmed branch and epic start decisions', lines[asked[0] + 1])
 
 
+class DeclaredBeforeDelivery(unittest.TestCase):
+    """Each repository a plan delivers to declares its long-lived branches before a task of the plan starts."""
+
+    def setUp(self):
+        self.operations = (ROOT / 'artifacts' / 'delivery-branches.md').read_text()
+
+    def test_delivery_preparation_declares_them_for_each_repository_before_any_branch_is_prepared(self):
+        prepare = steps()['prepare epic delivery']
+        self.assertTrue(prepare.split('\n', 2)[2].startswith('- Before any task starts:'), prepare)
+        declares = prepare.index('(../artifacts/delivery-branches.md#declare-long-lived-branches)')
+        line = prepare[prepare.rindex('\n', 0, declares):prepare.index('\n', declares)]
+        self.assertIn('each repository', line)
+        self.assertIn('stop on a failure', line)
+        for later in ('#check-epic-prerequisites)', 'initiative-branch-adoption.md)', '#prepare-delivery-bases)'):
+            with self.subTest(later=later):
+                self.assertLess(declares, prepare.index(later))
+
+    def test_a_missing_list_is_proposed_confirmed_and_then_published(self):
+        operation = section(self.operations, '### Declare Long-Lived Branches')
+        positions = [operation.index(part) for part in (
+            '(#list-long-lived-branches)', 'Propose', 'the user to confirm', '(#publish-declaration)')]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn('Without that confirmation, publish nothing and provide [Failure](#failure).', operation)
+
+    def test_preparing_bases_settles_a_missing_list_the_same_way(self):
+        self.assertIn('(#declare-long-lived-branches)', section(self.operations, '### Prepare Delivery Bases'))
+
+    def test_creating_the_tooling_branch_waits_for_the_user(self):
+        find = section(self.operations, '### Publish Declaration').split('\n#### 2.')[0]
+        self.assertLess(find.index('ask the user to confirm'), find.index('(#publish-missing-branch)'))
+        self.assertIn('Without that confirmation, create nothing and provide [Failure](#failure).', find)
+
+
 if __name__ == '__main__':
     unittest.main()

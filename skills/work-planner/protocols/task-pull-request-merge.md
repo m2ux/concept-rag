@@ -8,7 +8,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 1. Confirm Repository and Base
 
-- [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository.
+- [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository in the project checkout.
 - Confirm the task pull request targets the base [Task Branches](../artifacts/delivery-branches.md#task-branches) names for it.
 - An epic base carries no review requirement of its own; carry any applicable target review requirement into [Merge Verified Task Pull](#2-merge-verified-task-pull).
 

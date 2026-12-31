@@ -156,7 +156,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [hotfix](../artifacts/hotfix.md) | [test_kind_operations](test_kind_operations.py) |
 | [work-kind](../artifacts/work-kind.md) | [test_kind_operations](test_kind_operations.py) |
 | [epic](../artifacts/epic.md) | [test_plan_mode](test_plan_mode.py) |
-| [delivery-branches](../artifacts/delivery-branches.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_worktrees](test_worktrees.py) |
+| [delivery-branches](../artifacts/delivery-branches.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_plan_mode](test_plan_mode.py), [test_worktrees](test_worktrees.py) |
 | [planning-record](../artifacts/planning-record.md) | [test_plan_mode](test_plan_mode.py) |
 | [review-finding](../artifacts/review-finding.md) | [test_plan_mode](test_plan_mode.py) |
 | [configuration](../configuration.md) | [test_board_status](test_board_status.py), [test_checkouts](test_checkouts.py), [test_documents](test_documents.py) |
@@ -169,7 +169,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [sync-mode](../modes/sync-mode.md) | [test_initiative_branch_update](test_initiative_branch_update.py), [test_merge_outcomes](test_merge_outcomes.py), [test_modes](test_modes.py) |
 | [hoist-mode](../modes/hoist-mode.md) | [test_plan_mode](test_plan_mode.py) |
 | [deliver-mode](../modes/deliver-mode.md) | [test_merge_outcomes](test_merge_outcomes.py), [test_modes](test_modes.py) |
-| [issue](../artifacts/issue.md) | [test_modes](test_modes.py) |
+| [issue](../artifacts/issue.md) | [test_modes](test_modes.py), [test_tooling](test_tooling.py) |
 | [issue-delivery](../protocols/issue-delivery.md) | [test_modes](test_modes.py) |
 | [task-merge](../protocols/task-merge.md) | [test_modes](test_modes.py) |
 | [proposal](../artifacts/proposal.md) | [test_plan_mode](test_plan_mode.py) |

@@ -487,7 +487,7 @@ Current [passed test plan](test-plan.md#passed-plan) and head evidence, reviews 
 
 ### Repository Prerequisite
 
-The caller’s repository auto-close setting confirmed for the session, meeting [Auto-Close Setting](issue.md#auto-close-setting).
+The caller’s repository auto-close setting confirmed disabled, meeting [Auto-Close Setting](issue.md#auto-close-setting).
 
 ### Merge Authorization
 
