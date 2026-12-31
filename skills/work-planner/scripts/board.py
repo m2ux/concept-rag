@@ -354,8 +354,8 @@ class Board:
 
     def initiative_branch(self, output: Output) -> str:
         """The initiative branch a pull-request output reaches its long-lived branch through: the one its
-        initiative declares, or, for an initiative not given, the i<NN>/<long-lived> its base merged into
-        after it. Empty where there is none."""
+        initiative declares, or, for an initiative that declares none or is not given, the
+        i<NN>/<long-lived> its base merged into after it. Empty where there is none."""
         base = (output.pull.get('base') or {}).get('ref') or ''
         if not epic_base(base):
             return ''
