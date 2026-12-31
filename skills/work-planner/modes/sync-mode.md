@@ -171,8 +171,8 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) it reports unmerged:
   - [Update Initiative Branch](../artifacts/delivery-branches.md#update-initiative-branch) with the project checkout of the repository holding it, that branch and the initiative JSON.
   - On a [Failure](../artifacts/delivery-branches.md#failure) it provides, a conflict included, report it to the user as a blocker and continue with the next branch. That branch's review is neither opened nor handed off until the failure is resolved.
-  - [Review Pull Request](../protocols/review-pull-request.md) for its [initiative review](../artifacts/pull-request.md#initiative-review), with the open pull request the finding names when there is one, the initiative JSON, every linked epic record, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records), the project checkout, the confirmed auto-close setting and the provided delivery findings, requesting handoff.
-  - Retain the confirmed review evidence for [Initiative Review Handoff](#initiative-review-handoff), and report a blocker it returns to the user.
+  - [Review Pull Request](../protocols/review-pull-request.md) for its [initiative review](../artifacts/pull-request.md#initiative-review), with the open pull request the finding names when there is one, the initiative JSON, every linked epic record, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records), the project checkout, the confirmed auto-close setting and the provided delivery findings.
+  - Where the branch's merge is the only condition those [Delivery Findings](../artifacts/initiative.md#delivery-findings) leave unmet, Follow [Review Cycle](../protocols/review-cycle.md) for the review it provides, with the initiative branch's checkout, the delivered criteria and their validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs). Where it ends without a passed head, report what it provides to the user.
   - The review's merge is a condition of the initiative's completion, as [Delivery State](../artifacts/initiative.md#delivery-state) states.
 
 #### Close Complete Initiative
@@ -226,7 +226,7 @@ Retain the [Copied Board](../artifacts/board.md#copied-board) after the selected
 - [Read Board State](../artifacts/board.md#read-board-state) for the selected board.
 - [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its repositories and items, and the issue of each epic its initiatives' rows or its epics' task rows name that is no item.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) for those records.
-- Fetch the published agent review records linked from each open epic integration pull request into one [Published Reviews](../artifacts/board-status.md#published-reviews) file, retaining absent or unreadable evidence as a handoff blocker.
+- [Fetch Published Reviews](../artifacts/agent-review.md#fetch-published-reviews) in the project checkout for each open epic integration pull request.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration).
 - [Find User](../artifacts/board.md#find-user).
 - Retain these provided snapshots for the following computation.
@@ -255,7 +255,7 @@ Retain the [Copied Board](../artifacts/board.md#copied-board) after the selected
 ##### 4. Recompute Refreshed Board
 
 - Fetch the issues and items again.
-- Refresh the pull request metadata and linked published agent review records before recomputing statuses; either tip may have changed during the writes.
+- Refresh the pull request metadata, and [Fetch Published Reviews](../artifacts/agent-review.md#fetch-published-reviews) again in the project checkout for the open epic integration pull requests.
 - [Compute Board Changes](../artifacts/board-status.md#compute-board-changes) from the refreshed evidence, retaining every resolved off-board issue record.
 - Stop when it emits no further call and every changed item has been confirmed. An issue added in one pass gets its status in the next.
 
@@ -265,10 +265,10 @@ Retain [Confirmed Statuses](../artifacts/board-delivery.md#confirmed-statuses) a
 
 #### Initiative Review Handoff
 
-- For each initiative review with confirmed review evidence whose initiative the board confirms In Review, or whose board is confirmed absent:
+- For each open initiative review whose initiative the board confirms In Review, or whose board is confirmed absent:
+  - [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for it. Where it has not passed, report why and leave it a draft.
   - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for its fresh metadata.
-  - [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) with that metadata and its [Published Reviews](../artifacts/pull-request.md#published-reviews). On a finding, report it and leave the review draft.
-  - For a draft with passing evidence, [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) with its node id, as [State](../artifacts/pull-request.md#state) orders the two.
+  - For a draft that has passed, [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) with its node id, as [State](../artifacts/pull-request.md#state) orders the two.
   - Provide the ready review to the user, who reviews and merges it, as [Merge Permission](../artifacts/pull-request.md#merge-permission) states.
 
 ### 13. Explain Each Change Entering Review

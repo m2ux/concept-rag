@@ -125,7 +125,7 @@ Retain [Placement Result](../artifacts/placement.md#placement-result) with the s
 
 ##### 3. Settle Hot-fix Status
 
-For a hot-fix, [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) with the confirmed theme board and the saved issue.
+For a hot-fix, [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) in the project checkout with the confirmed theme board and the saved issue.
 
 ##### 4. Retain Saved Identity
 

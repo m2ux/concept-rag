@@ -213,16 +213,17 @@ class MergeOutcomes(unittest.TestCase):
         prepare = section(EPIC.read_text(), '1. Prepare the Evidence')
         order = calls(prepare, EPIC)
         self.assertLess(order.index('Validate Agent Review'), order.index('Hold Review'))
-        handed = next(line for line in prepare.splitlines() if 'already handed off' in line)
-        self.assertNotIn('Hold Review', handed)
-        self.assertIn('return without holding it', handed)
+        handed = next(line for line in prepare.splitlines() if 'Where this one has passed' in line)
+        self.assertIn('and return, leaving it as it stands', handed)
+        self.assertLess(prepare.index(handed), prepare.index('[Withdraw the Review](#withdraw-the-review) before any'))
 
     def test_a_draft_with_awaited_reviews_returns_before_any_hold_and_is_never_marked_ready(self):
         text, awaited = EPIC.read_text(), '../artifacts/pull-request.md#awaited-reviews'
         prepare = section(text, '1. Prepare the Evidence')
         waiting = next(line for line in prepare.splitlines() if awaited in line)
-        self.assertIn('return without holding it', waiting)
+        self.assertIn('[Validate Agent Review]', waiting)
         self.assertLess(prepare.index(waiting), prepare.index('[Hold Review]'))
+        self.assertIn('is ready for review or waits for one of them, provide it', prepare)
         ready = next(line for line in text.splitlines() if '[Mark Review Ready]' in line)
         self.assertTrue(ready.startswith(f'- For a draft with no [Awaited Reviews]({awaited}) and '))
         handed = next(line for line in section(text, '3. Hand Off').splitlines() if awaited in line)
@@ -237,8 +238,10 @@ class MergeOutcomes(unittest.TestCase):
         gate = next(line for line in prepare.splitlines() if 'for each of the review' in line)
         self.assertIn('[Validate Agent Review]', gate)
         self.assertIn(awaited, gate)
-        self.assertIn('is not handed off', gate)
-        self.assertLess(prepare.index(gate), prepare.index('- For an open draft standing In Review'))
+        blocked = next(line for line in prepare.splitlines() if 'Where an awaited one has not passed' in line)
+        self.assertIn('is not handed off', blocked)
+        self.assertLess(prepare.index(gate), prepare.index(blocked))
+        self.assertLess(prepare.index(blocked), prepare.index('Where this one has passed'))
 
     def test_the_evidence_of_every_awaited_review_is_read_before_the_review_is_validated(self):
         prepare = section(EPIC.read_text(), '1. Prepare the Evidence')
@@ -283,7 +286,7 @@ class MergeOutcomes(unittest.TestCase):
             Instructions(epic=source).integration()
 
     def test_removed_handoff_return_is_rejected_by_route_fixture(self):
-        source = EPIC.read_text().replace('published agent review records, and return.', 'published agent review records.')
+        source = EPIC.read_text().replace('review record, and return.', 'review record.')
         with self.assertRaisesRegex(ValueError, 'not terminal'):
             Instructions(epic=source).integration()
 

@@ -1,6 +1,6 @@
-"""One review cycle holds every pull request: review_records.cycle counts the passes its records hold, refuses one past
+"""One review cycle holds every pull request: review_cycle.py counts the passes its records hold, refuses one past
 the limit and any reviewer that wrote what it read, and passes only a head whose last pass found nothing; deliver.py
-offers no other pull request for merging, taken_base.py reads whether a head has only taken its base in, and
+offers no other pull request for merging, the cycle reads whether a head has only taken its base in, and
 Review Cycle alone states the rule each runner links.
 """
 import functools
@@ -12,13 +12,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fixtures import GIT, SCRIPTS, git, hotfix, links, pr, reviewed, run
+from fixtures import GIT, SCRIPTS, git, hotfix, links, pr, run
+from published_reviews import Reviews, cycle, open_finding, reviewed, saved
 from test_board_queue import queue_arguments, ticked
 from test_deliver import PLAN, epic, staged, survey
 
 sys.path.insert(0, str(SCRIPTS))
-from review_records import LIMIT, cycle, open_finding  # noqa: E402
-from taken_base import only_took_base  # noqa: E402
+from review_cycle import LIMIT, only_took_base  # noqa: E402
 
 ROOT = SCRIPTS.parent
 FOUND = {'description': 'Drops the last key', 'severity': 'nonblocking'}
@@ -275,14 +275,23 @@ class Moved(unittest.TestCase):
         pull['head']['sha'] = head
         p, records = self.at / 'pr.json', self.at / 'reviews.json'
         p.write_text(json.dumps(pull))
-        records.write_text(json.dumps([record]))
         args = ('agent_review.py', '--pr', str(p), '--agent-reviews', str(records))
-        done = run(*args, '--project', str(self.at))
+        records.write_text(json.dumps(saved([record], str(self.at))))
+        done = run(*args)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        records.write_text(json.dumps(saved([record], str(self.at / 'absent'))))
         bare = run(*args)
         self.assertEqual(bare.returncode, 1)
         self.assertIn('stale', bare.stdout)
         self.assertIn('0 of 5 review passes used', bare.stdout)
+
+    def test_a_file_naming_no_checkout_is_refused(self):
+        path = self.at / 'reviews.json'
+        for content in ([], {'records': []}, {'project': '', 'records': []}, {'project': str(self.at)}):
+            with self.subTest(content=content):
+                path.write_text(json.dumps(content))
+                with self.assertRaisesRegex(SystemExit, 'project, a checkout'):
+                    Reviews.load(str(path))
 
     def test_the_queue_and_the_delivery_plan_read_it_alike(self):
         """A hot-fix that only took its base in stays In Review and is offered for merging, from one check."""
@@ -297,11 +306,11 @@ class Moved(unittest.TestCase):
             pull['head']['sha'] = head
             with self.subTest(stands=stands), tempfile.TemporaryDirectory() as tmp:
                 args = queue_arguments(Path(tmp), board, [pull], reviews=[record])
-                args[args.index('--project') + 1] = str(self.at)
+                Path(args[args.index('--agent-reviews') + 1]).write_text(json.dumps(saved([record], str(self.at))))
                 queued = run('board-queue.py', *args)
                 self.assertEqual(queued.returncode, 0, queued.stderr)
                 self.assertEqual('In Review → In Progress' in queued.stdout, not stands)
-                planned = run('deliver.py', *args[:args.index('--board')])
+                planned = run('deliver.py', *args[:args.index('--board')], '--project', str(self.at))
                 self.assertEqual('  merge #10 ' in planned.stdout, stands, planned.stdout + planned.stderr)
 
     def test_an_epic_base_merged_into_another_is_no_task(self):
@@ -333,7 +342,7 @@ class MergeGate(unittest.TestCase):
         board = (epic(943, ('W01', 'Queue plan', '', '')), 'In Progress')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, 'reviews.json')
-            path.write_text(json.dumps(records(clean)))
+            path.write_text(json.dumps(saved(records(clean))))
             return survey(staged(board, (hotfix(4), status)), [pull], '--agent-reviews', str(path),
                           held=(links(10, 4),) if kind == 'hot-fix' else ())
 
@@ -378,24 +387,25 @@ class OneOwner(unittest.TestCase):
     """Review Cycle states the cycle, and every place that runs or reads a review links it or its record."""
 
     OWNER = ROOT / 'protocols' / 'review-cycle.md'
-    RUNNERS = ('protocols/review-pull-request.md', 'modes/deliver-mode.md')
+    RUNNERS = ('protocols/epic-integration.md', 'modes/deliver-mode.md', 'modes/sync-mode.md')
     # Each part of the rule, in the words a restatement would use.
     PARTS = {
         'the limit': r'(?i)\b(?:five|5)[- ](?:review[- ])?pass|\b(?:fifth|sixth)\b(?: review)?[ -]pass|'
                      r'\bpass(?:es)? (?:five|six|5|6)\b|up to (?:five|5) (?:review|round)',
-        'the reviewer': r'(?i)wrote none|written none|did not write|fresh context|independent reviewer',
+        'the reviewer': r'(?i)wrote none|written none|did not write (?:what|any)|fresh context',
         'what a pass reads': r'(?i)target-to-head|re-?checks?\b.{0,40}\bfix|\bas new code\b|fixes of the (?:pass|round) before|'
                              r'following a round of fixes|(?:first|later|next|each) (?:review )?pass reads',
         'the repeat': r'(?i)until (?:no|review validation|every) .{0,40}finding|repeat .{0,60}until .{0,60}finding'}
-    # A plan's drafts have their own independent reading, which is no review of a pull request.
-    PLAN_REVIEW = {'artifacts/review-finding.md', 'modes/plan-mode.md'}
+    # Who may read for findings is one rule for a pull request and a plan's drafts, which Review Finding states.
+    REVIEWER = ROOT / 'artifacts' / 'review-finding.md'
 
     def test_the_owner_states_every_part(self):
         text = self.OWNER.read_text()
         for part, form in self.PARTS.items():
             if part != 'the repeat':
                 with self.subTest(part=part):
-                    self.assertRegex(text, form)
+                    self.assertRegex((self.REVIEWER if part == 'the reviewer' else self.OWNER).read_text(), form)
+        self.assertIn('[Independent Reviewer](../artifacts/review-finding.md#independent-reviewer)', text)
         self.assertEqual(len(re.findall(r'(?i)\bfive\b', text)), 1)
 
     def step(self, number: int) -> str:
@@ -436,20 +446,17 @@ class OneOwner(unittest.TestCase):
 
     def test_no_other_document_states_any(self):
         for path in documents():
-            name = str(path.relative_to(ROOT))
-            if path == self.OWNER:
-                continue
             for part, form in self.PARTS.items():
-                if part == 'the reviewer' and name in self.PLAN_REVIEW:
+                if path == (self.REVIEWER if part == 'the reviewer' else self.OWNER):
                     continue
-                with self.subTest(file=name, part=part):
+                with self.subTest(file=str(path.relative_to(ROOT)), part=part):
                     self.assertEqual([m[0] for m in re.finditer(form, path.read_text())], [])
 
     def test_the_owner_names_no_kind(self):
         """A kind supplies what differs through Review Inputs, so a new one changes nothing here."""
         self.assertNotRegex(self.OWNER.read_text(), r'(?i)\bepics?\b|\btasks?\b|hot-?fix|\binitiatives?\b')
-        source = (SCRIPTS / 'review_records.py').read_text()
-        rule = source[source.index('def cycle('):source.index('\ndef ', source.index('def cycle(') + 1)]
+        source = (SCRIPTS / 'review_cycle.py').read_text()
+        rule = source[source.index('class Reviews'):source.index('\ndef _web_url')]
         self.assertNotRegex(rule, r"(?i)hot-?fix|\btask\b|'epic'|\binitiative\b")
 
     def test_every_place_that_runs_a_review_follows_it(self):
@@ -464,10 +471,13 @@ class OneOwner(unittest.TestCase):
                     self.assertNotRegex(path.read_text(), r'Produce Agent Review|Hot-Fix Review|hotfix-review')
 
     def test_the_merge_validates_before_each_attempt(self):
+        """The second attempt repeats the step, so its validation is the first one's."""
         text = (ROOT / 'protocols' / 'task-pull-request-merge.md').read_text()
         steps = re.findall(r'\[(Validate Agent Review|Update Task Branch|Merge Delivery Pull Request)\]', text)
         self.assertEqual(steps, ['Validate Agent Review', 'Merge Delivery Pull Request', 'Update Task Branch',
-                                 'Validate Agent Review', 'Merge Delivery Pull Request'])
+                                 'Merge Delivery Pull Request'])
+        self.assertLess(text.index('[Update Task Branch]'), text.index('Repeat this step from Fetch Merge Readiness'))
+        self.assertLess(text.index('[Fetch Merge Readiness]'), text.index('[Validate Agent Review]'))
 
     def test_a_survey_reviews_a_pull_request_before_it_merges_it(self):
         mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()
@@ -482,7 +492,7 @@ class OneOwner(unittest.TestCase):
         step = re.split(r'(?m)^#{3,4} ', mode[mode.index('#### 9. Review the Pull Request'):])[1]
         lines = [line for line in step.splitlines() if line.startswith('- ')]
         self.assertIn('Follow [Review Cycle]', lines[0])
-        self.assertRegex(lines[1], r'^- On a failure, blocker or hold it provides, .* stop before \[Merge\]\(#10-merge\)')
+        self.assertRegex(lines[1], r'^- Where it ends without a passed head, .* stop before \[Merge\]\(#10-merge\)')
 
     def test_a_delivery_reviews_before_it_merges_and_opens_a_draft(self):
         mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()

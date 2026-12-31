@@ -758,7 +758,7 @@ class EpicStartHome(unittest.TestCase):
     def test_the_epic_states_the_rule(self):
         rule = field(self.EPIC, 'Epic Start')
         for part in ('[delivered](#delivered-epic)', '[handed-off](board-queue.md#epic-handoff)',
-                     'initiative-issue-body.md#epic-start-declaration', 'agent-review.md#review-record',
+                     'initiative-issue-body.md#epic-start-declaration', 'agent-review.md#review-eligibility',
                      'Open Questions section is empty', 'delivery-branches.md#merge-target',
                      '- `reviewed` admits', '- `merged` admits', 'agent-review.md#open-finding'):
             self.assertIn(part, rule)
@@ -1094,19 +1094,15 @@ REVIEW_CYCLE = re.compile(r'\[Review Cycle\]\((?:\.\./protocols/)?review-cycle\.
 
 
 class ReviewInputsAtEachCall(unittest.TestCase):
-    """Each call of Review Cycle names the checkout and the planning-record folder Review Inputs holds."""
+    """Each call of Review Cycle names the checkout and the criteria Review Inputs holds."""
 
+    INPUTS = 'validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs)'
     CALLS = {
         'modes/deliver-mode.md': (
-            'the [unit checkout](../artifacts/delivery-branches.md#unit-checkout)',
-            "every criterion in the unit's Coverage",
-            "the unit's record folder"),
-        'protocols/review-pull-request.md': (
-            "the epic base's checkout for an epic review or the initiative branch's for an initiative review",
-            'the delivered criteria',
-            "the [planning folder](../artifacts/planning-record.md#planning-folder) of the review pull request's own "
-            'record, whose reference is its number: the one holding its architecture overview where one is published, and '
-            'otherwise the folder its first record creates.'),
+            "the unit's worktree",
+            "every criterion in the unit's Coverage", INPUTS),
+        'modes/sync-mode.md': ("the initiative branch's checkout", 'the delivered criteria', INPUTS),
+        'protocols/epic-integration.md': ("the epic base's checkout", 'the delivered criteria', INPUTS),
     }
 
     def calls(self):
@@ -1126,7 +1122,7 @@ class ReviewInputsAtEachCall(unittest.TestCase):
             with self.subTest(caller=name):
                 self.assertEqual(len(lines), 1)
 
-    def test_each_call_names_its_checkout_and_record_folder(self):
+    def test_each_call_names_its_checkout_and_criteria(self):
         for name, lines in self.calls().items():
             for line in lines:
                 for supplied in self.CALLS[name]:
@@ -1137,16 +1133,8 @@ class ReviewInputsAtEachCall(unittest.TestCase):
         inputs = field(ROOT / 'artifacts' / 'agent-review.md', 'Review Inputs')
         self.assertIn('the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed',
                       inputs)
-        self.assertIn('the planning-record folder that takes the review record', inputs)
-
-    def test_the_handoff_caller_supplies_review_inputs_without_restating_them(self):
-        handoff = next(line for line in (ROOT / 'protocols' / 'epic-integration.md').read_text().splitlines()
-                       if line.startswith('- [Review Pull Request](review-pull-request.md) requesting handoff'))
-        self.assertIn('the delivered criteria and validation evidence its '
-                      '[Review Inputs](../artifacts/agent-review.md#review-inputs) take.', handoff)
-        for restated in ('checkout', 'planning destination', 'fresh metadata'):
-            with self.subTest(restated=restated):
-                self.assertNotIn(restated, handoff)
+        self.assertIn("The review record goes in the unit's record folder. For an epic or initiative review it goes in the "
+                      '[planning folder](planning-record.md#planning-folder)', inputs)
 
 
 class LabelDefinitionSource(unittest.TestCase):

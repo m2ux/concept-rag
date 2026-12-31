@@ -178,8 +178,10 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
         self.assertIn('- Report a blocker it provides to the user and stop; no issue is created while it stands.',
                       self.main)
         gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn('- Where the harness provides no sub-agent dispatch, provide that absent capability as a '
-                      '[Review Blocker](#review-blocker) and stop.', gather)
+        self.assertIn('one [Independent Reviewer](#independent-reviewer) for each lens', gather)
+        self.assertIn('Where the harness provides no sub-agent dispatch, nobody else reads in its place: provide that '
+                      'absent capability as a [Review Blocker](#review-blocker) and stop.',
+                      section(self.findings, '### Independent Reviewer'))
         self.assertIn('empty where the reviewers returned none, or the [Review Blocker](#review-blocker).', gather)
 
     def test_settling_reports_applies_records_and_traces_the_goal_again(self):
@@ -213,8 +215,8 @@ class IndependentReviewBeforeCreation(unittest.TestCase):
                       'finding the planning record holds is left out of the evidence it carries.', brief)
         self.assertIn("- A further round's brief adds the settled findings and their resolutions", brief)
         gather = section(self.findings, '### Gather Independent Findings')
-        self.assertIn('- Dispatch one sub-agent in a fresh context for each lens, concurrently, with the Review '
-                      'Brief, that lens and these instructions:', gather)
+        self.assertIn('- Dispatch one [Independent Reviewer](#independent-reviewer) for each lens, concurrently, with '
+                      'the Review Brief, that lens and these instructions:', gather)
         self.assertIn('  - For a further round, check how each settled finding was applied and report what '
                       'remains.', gather)
         self.assertNotIn('planner', section(self.findings, '#### 1. Prepare Review Brief'))

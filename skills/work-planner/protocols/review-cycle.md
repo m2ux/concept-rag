@@ -8,9 +8,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 1. Read the Pass Due
 
-- [Fetch Remote Branch](../artifacts/delivery-branches.md#fetch-remote-branch) in the project checkout with the pull request's base branch.
-- [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for its full metadata, and fetch every review record its body links as [Published Reviews](../artifacts/agent-review.md#published-reviews). Unreadable metadata, or a closed pull request, is provided as [Failure](../artifacts/pull-request.md#failure), and the cycle stops.
-- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) with both and the [reviewed checkout](../artifacts/agent-review.md#reviewed-checkout), which reads the passes already made, in whichever session, from their records:
+- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for the pull request, which reads the passes already made, in whichever session, from their records. Unreadable metadata, or a closed pull request, is provided as [Failure](../artifacts/pull-request.md#failure), and the cycle stops:
   - A head that has passed ends the cycle. Provide it with its record.
   - A held pull request goes to [Hold](#5-hold).
   - Where a finding of the last record has neither a pushed fix nor a reason against it, go to [Settle the Findings](#4-settle-the-findings).
@@ -20,7 +18,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - At most five passes of a pull request may find something, and one that finds nothing uses none of them. A head or target that moves later is read again at no cost.
 - The first pass reads the whole change: the complete target-to-head diff. Each later pass reads as new code what has changed since the last record, with what that touches: the fixes, and of a target taken in, what it changes for the pull request's code. After a change of base branch, a pass reads the whole change again.
-- The reviewer is one sub-agent in a fresh context that wrote none of what it reads. Where the harness provides no sub-agent dispatch, provide the [Review Blocker](../artifacts/review-finding.md#review-blocker) and stop.
+- The reviewer is an [Independent Reviewer](../artifacts/review-finding.md#independent-reviewer).
 - Give it the [Review Inputs](../artifacts/agent-review.md#review-inputs), the findings of the passes before with any reason against one, [Review Scope](../artifacts/agent-review.md#review-scope) and these instructions:
   - Read the affected definitions and callers, the behavior and failure paths, and every criterion's verification evidence. Test counts alone establish nothing.
   - For each finding of the pass before, return whether it still stands and what settles it. One that still stands is found again.

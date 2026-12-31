@@ -518,7 +518,7 @@ The epic's base-branch collection, one branch per changed long-lived branch.
 
 The unmerged bases of other epics an epic base holds: those of its epic's [Awaited Reviews](pull-request.md#awaited-reviews) for the same long-lived branch in the same repository. eg `i07/e01/main` carries `i07/e00/main` until E00's review merges.
 
-- A change to a carried base is merged into each base carrying it, by [Update Epic Base](#update-epic-base), which leaves their agent reviews [stale](agent-review.md#currency).
+- A change to a carried base is merged into each base carrying it, by [Update Epic Base](#update-epic-base).
 - An epic carries none once every epic it is built on has merged, and takes their work from its merge target.
 - `initiative_branch.carried` implements it.
 

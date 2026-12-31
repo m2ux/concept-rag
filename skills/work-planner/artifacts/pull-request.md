@@ -444,7 +444,7 @@ Command values follow [pull request number](#identity), [owner](#repository).
 
 ### State
 
-A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A task's pull request is draft from its opening until current [agent review evidence](agent-review.md#review-record) on it passes. A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, current [agent review evidence](agent-review.md#review-record) on it passes, none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its current [merge target](delivery-branches.md#merge-target). An [initiative review](#initiative-review) is draft from its opening until current agent review evidence on it passes. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after. An epic In Review whose review has [Awaited Reviews](#awaited-reviews) keeps it draft.
+A pull request is open, draft, ready for review, merged or closed without merge. A draft is never merged. A task's pull request is draft from its opening until it has [passed its review](agent-review.md#review-eligibility). A merged result identifies the verified head, target and merge commit. An epic review is draft from the first task merge until every task is delivered, every epic criterion is verified and ticked, it has passed its review, none of its [Awaited Reviews](#awaited-reviews) is open, and its base holds its current [merge target](delivery-branches.md#merge-target). An [initiative review](#initiative-review) is draft from its opening until it has passed its review. An epic or initiative review, or a hot-fix's [delivering pull request](hotfix.md#delivering-pull-request), is marked ready for review only while its issue stands In Review, which [Item Status](board-status.md#item-status) grants only with every criterion ticked; the issue is recorded In Review first and the pull request leaves draft after. An epic In Review whose review has [Awaited Reviews](#awaited-reviews) keeps it draft.
 
 ### Awaited Reviews
 
@@ -601,10 +601,6 @@ Every check-run page for the exact verified head SHA.
 ### Head Status
 
 Every status page for the exact verified head SHA.
-
-### Published Reviews
-
-The published agent review records of the pull request, as [Published Reviews](agent-review.md#published-reviews) lists them.
 
 ### Epic Readiness
 

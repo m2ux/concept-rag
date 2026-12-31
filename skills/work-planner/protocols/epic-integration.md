@@ -8,20 +8,24 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 1. Prepare the Evidence
 
-- Where the epic's initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), complete the epic's [Prerequisite Records](../artifacts/epic.md#prerequisite-records): [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for each unmerged epic it is built on and for that epic's initiative, and [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) for each of those initiatives, and fetch the published agent review records each of their open review pull requests links. The issues, pull request records and published agent review records every later step takes include them.
-- [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for the supplied review identity, [Read Board State](../artifacts/board.md#read-board-state) for the supplied board unless its absence is confirmed, and [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) with that fresh metadata and [Published Reviews](../artifacts/pull-request.md#published-reviews).
-- For an open review pull request already handed off, ready for review, standing In Review where a board exists, and passing that validation against its current head and target, provide it to the user as [Hand Off](#3-hand-off) does and return without holding it.
-- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) for each of the review's [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews). When one fails, provide it as the blocker and return without holding it or this review, which stays a draft and is not handed off.
-- For an open draft standing In Review, passing that validation, with [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews), provide what it waits for and return without holding it. Once none is open, the run continues below.
-- Otherwise, with stale review evidence, a moved target or no handoff yet, continue below.
-- Before any preparation, [Hold Review](../artifacts/pull-request.md#hold-review) for the supplied review identity and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress with the epic, board identity, fresh pull request records, an empty review-record list and output paths. An absent board item is reported; it does not prevent validation.
-- For any failed preparation or readiness gate before the handoff, [Hold Review](../artifacts/pull-request.md#hold-review) and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) again with their preceding inputs before returning or retrying, including failures between ready and board writes. The confirmed absence of a board is the sole exception to board withdrawal.
+- Where the epic's initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), complete the epic's [Prerequisite Records](../artifacts/epic.md#prerequisite-records): [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) for each unmerged epic it is built on and for that epic's initiative, and [Read Initiative Pull Requests](../artifacts/pull-request.md#read-initiative-pull-requests) for each of those initiatives. The issues and pull request records every later step takes include them.
+- [Read Board State](../artifacts/board.md#read-board-state) for the supplied board unless its absence is confirmed.
+- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for each of the review's [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews), then for the supplied review:
+  - Where an awaited one has not passed, provide it as the blocker and return, leaving every review as it stands. This one stays a draft and is not handed off.
+  - Where this one has passed, stands In Review where a board exists, and is ready for review or waits for one of them, provide it as [Hand Off](#3-hand-off) does and return, leaving it as it stands.
+  - Otherwise continue below.
+- [Withdraw the Review](#withdraw-the-review) before any preparation.
 - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository in the project checkout, which the review pull request needs to link its epic.
 - [Review Pull Request](review-pull-request.md) with the actual task merges, the epic's issue, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record), the project checkout, the fetched epic bases and that confirmed setting.
 - Follow [Change Overview](change-overview.md) with the review pull request identity.
 - Resume with its published overview so the complete review body cites the task merges and carries that overview.
 - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for the pull request.
 - Confirm its head is the epic base and its target is that base's [merge target](../artifacts/delivery-branches.md#merge-target).
+
+#### Withdraw the Review
+
+- [Hold Review](../artifacts/pull-request.md#hold-review) for the supplied review identity and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress with the epic, board identity, fresh pull request records and output paths. An absent board item is reported; it does not prevent validation. The confirmed absence of a board is the sole exception to board withdrawal.
+- A failed preparation or readiness gate at any point before the handoff, one between the ready and board writes included, comes back here before the run returns its blocker or retries.
 
 ### 2. Refresh and Validate
 
@@ -40,24 +44,21 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 #### Current Review Handoff
 
-- [Review Pull Request](review-pull-request.md) requesting handoff, with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record), confirmed epic readiness and the delivered criteria and validation evidence its [Review Inputs](../artifacts/agent-review.md#review-inputs) take. Resume only with current agent review evidence. If review fixes changed the head, refresh criterion verification, [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) again for that head with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic.md#initiative-record) and Follow [Change Overview](change-overview.md) again for the updated integration diff.
-- Use the confirmed epic readiness, review identity and published agent review records.
+- Follow [Review Cycle](review-cycle.md) for the review pull request, with the epic base's checkout, the delivered criteria and the updated validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs). Ending without a passed head is a failed gate, provided as the blocker.
+- If review fixes changed the head, refresh criterion verification, [Check Epic Readiness](../artifacts/epic.md#check-epic-readiness) again for that head with the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence) and the [initiative record](../artifacts/epic.md#initiative-record) and Follow [Change Overview](change-overview.md) again for the updated integration diff.
 
 - Require [Epic Readiness](../artifacts/pull-request.md#epic-readiness).
 - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for [Identity](../artifacts/pull-request.md#identity).
+- [Fetch Published Reviews](../artifacts/agent-review.md#fetch-published-reviews) in the project checkout for it and each open review pull request in the epic's [Prerequisite Records](../artifacts/epic.md#prerequisite-records).
 
-- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) with the fresh metadata and [Published Reviews](../artifacts/pull-request.md#published-reviews). On a finding, [Hold Review](../artifacts/pull-request.md#hold-review) and stop.
-
-- With passing evidence, [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Review, with the epic, board identity, fresh pull request records and published agent review records. Report an absent board item; integration is not gated on board membership. A refused In Review stops this handoff with the review held.
+- [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Review, with the epic, board identity, fresh pull request records and those published reviews. Report an absent board item; integration is not gated on board membership. A refused In Review is a failed gate.
 - For a draft with no [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews) and whose epic stands In Review, or whose board or board item is confirmed absent, [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) with its node id, as [State](../artifacts/pull-request.md#state) orders the two.
 
-- [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) again with the same identity, then [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) again with that fresh metadata and the same published records. For a changed revision, [Hold Review](../artifacts/pull-request.md#hold-review), [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress, and report the discrepancy. Retain [Review State](../artifacts/pull-request.md#review-state) only with current evidence, or [Failure](../artifacts/pull-request.md#failure) for the changed revision or discrepancy.
-
-- [Fetch Merge Readiness](../artifacts/pull-request.md#fetch-merge-readiness) for the exact current head and target. A conflict, failed or pending check, unmet epic condition or incomplete evidence blocks handoff; [Hold Review](../artifacts/pull-request.md#hold-review) again and [Record Epic Review](../artifacts/board-delivery.md#record-epic-review) requesting In Progress before returning that blocker. A required approving review is the user's to give, and a review kept draft for its [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews) is blocked by no draft state.
+- [Fetch Merge Readiness](../artifacts/pull-request.md#fetch-merge-readiness) for the exact current head and target. A conflict, failed or pending check, unmet epic condition or incomplete evidence is a failed gate. A required approving review is the user's to give, and a review kept draft for its [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews) is blocked by no draft state.
 
 ### 3. Hand Off
 
-- Refresh the review metadata and [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) with the published records; any failure returns to refresh and validate, withdrawing ready and In Review before resolving the finding.
+- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for the review. Where it has not passed, a tip moved since: [Withdraw the Review](#withdraw-the-review), then go back to [Refresh and Validate](#2-refresh-and-validate).
 - For a review with [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews), provide the draft with its verified head and each of them, and stop. The user merges those first.
-- Provide the ready review pull request to the user with its verified head, target, [Epic Readiness](../artifacts/pull-request.md#epic-readiness) and published agent review records, and return.
+- Provide the ready review pull request to the user with its verified head, target, [Epic Readiness](../artifacts/pull-request.md#epic-readiness) and review record, and return.
 - The user reviews and merges the review pull request, as [Merge Permission](../artifacts/pull-request.md#merge-permission) states, and the epic's sync records the merge once it lands.

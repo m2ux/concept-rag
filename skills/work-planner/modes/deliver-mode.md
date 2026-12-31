@@ -60,15 +60,15 @@ The continuing coordinator for one authorized delivery scope.
 - [Fetch All Delivery Pull Requests](../artifacts/pull-request.md#fetch-all-delivery-pull-requests) for its [repositories](../artifacts/board.md#repositories) and items, and the issue of each epic its initiatives' rows or its epics' task rows name that is no item.
 - [Fetch Pull Request Issue Links](../artifacts/pull-request.md#fetch-pull-request-issue-links) with those records.
 - [Read Board Configuration](../artifacts/board.md#read-board-configuration) and [Find User](../artifacts/board.md#find-user).
-- Fetch the published agent review records linked from each open task, hot-fix and epic review pull request into one [Published Reviews](../artifacts/delivery-plan.md#published-reviews) file, retaining absent or unreadable evidence as a prerequisite not handed off.
+- [Fetch Published Reviews](../artifacts/agent-review.md#fetch-published-reviews) in the project checkout for each open task, hot-fix and epic review pull request.
 - Provide a scope-wide fetch failure with its missing evidence before selecting a batch.
 
 #### 3. Survey
 
-- For each authorized epic [handed off](../artifacts/board-queue.md#epic-handoff) whose initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), an epic after every one it is built on, [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) for its open review with the fetched records. For a missing or stale review, or a draft with no [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews):
+- For each authorized epic [handed off](../artifacts/board-queue.md#epic-handoff) whose initiative carries the [Epic Start Declaration](../artifacts/initiative-issue-body.md#epic-start-declaration), an epic after every one it is built on:
   - Follow [Epic Integration](../protocols/epic-integration.md) with the epic identity and body, its [initiative record](../artifacts/epic-issue-body.md#initiative-record), review identity, project checkout, the fetched [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), criterion verification evidence and the board identity.
-  - Repeat [Fetch](#2-fetch) before the next epic, and retain a blocker it returns as a prerequisite not handed off. A prerequisite outside the authorization is left as it stands and reported as the blocker.
-- [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite, base-merge and published review records.
+  - Where it changed anything, repeat [Fetch](#2-fetch) before the next epic, and retain a blocker it returns as a prerequisite not handed off. A prerequisite outside the authorization is left as it stands and reported as the blocker.
+- [Check Epic Prerequisites](../artifacts/epic.md#check-epic-prerequisites) for each authorized epic the queue places Ready or In Progress, with current initiative, epic, prerequisite, base-merge records and published reviews.
 
 - For each [initiative branch](../artifacts/delivery-branches.md#initiative-branches) a confirmed epic's initiative declares, Follow [Initiative Branch Adoption](../protocols/initiative-branch-adoption.md) with its [initiative record](../artifacts/delivery-branches.md#initiative-record), the project checkout of each repository on the board and the fetched board issues, retaining its provided branch result.
 - [Prepare Delivery Bases](../artifacts/delivery-branches.md#prepare-delivery-bases) with each confirmed result and any adopted branch result, the project checkout and the epic's [initiative record](../artifacts/delivery-branches.md#initiative-record).
@@ -280,9 +280,9 @@ Confirm the supplied reserved folder exists and the unit remains held for this s
 
 #### 9. Review the Pull Request
 
-- Follow [Review Cycle](../protocols/review-cycle.md) for each pull request the unit opened, with the [unit checkout](../artifacts/delivery-branches.md#unit-checkout), every criterion in the unit's Coverage, their validation evidence and the unit's record folder.
-- On a failure, blocker or hold it provides, report it with each open finding in the session result, and stop before [Merge](#10-merge).
-- For a hot-fix unit, Follow [Issue Delivery](../protocols/issue-delivery.md) for the hot-fix with its [delivering pull request](../artifacts/hotfix.md#delivering-pull-request) and every criterion it carries, then [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status). Correct a criterion left unverified on the task branch and repeat this step; report any Status but In Review and stop before [Merge](#10-merge).
+- Follow [Review Cycle](../protocols/review-cycle.md) for each pull request the unit opened, with the unit's worktree, every criterion in the unit's Coverage and their validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs).
+- Where it ends without a passed head, report what it provides in the session result, and stop before [Merge](#10-merge).
+- For a hot-fix unit, Follow [Issue Delivery](../protocols/issue-delivery.md) for the hot-fix with its [delivering pull request](../artifacts/hotfix.md#delivering-pull-request) and every criterion it carries, then [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) in the project checkout. Correct a criterion left unverified on the task branch and repeat this step; report any Status but In Review and stop before [Merge](#10-merge).
 - [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) for the draft with the node id its metadata names, and confirm the [Review State](../artifacts/pull-request.md#review-state) it provides. A failure is reported and stops before [Merge](#10-merge).
 
 #### 10. Merge
@@ -316,7 +316,7 @@ Confirm the supplied reserved folder exists and the unit remains held for this s
 - **Parallel where the plan allows it.**
   The user has the epics the plan starts together under way at once, and within a unit, work that can proceed together does.
 - **Passed work merged.**
-  Each open task or hot-fix pull request whose test plan and review have passed is merged, and one a conflict or an open finding blocks stays open with what blocks it named.
+  Each open task or hot-fix pull request whose test plan and review have passed is merged, and any other stays open with what blocks it named.
 - **Review visible on the board.**
   The user sees each completed epic in review on its theme board, with its review pull request ready once its delivery evidence passes, and merges it after their own review.
 - **Held work visible.**

@@ -18,7 +18,7 @@ One hot-fix's board item set where [Board Status](#board-status) places it.
 
 #### 3. Read Review Evidence
 
-For each open [delivering pull request](#delivering-pull-request), [Read Pull Request State](pull-request.md#read-pull-request-state) and [Validate Agent Review](agent-review.md#validate-agent-review) with its metadata, the published agent review records it links and the unit checkout where there is one. Missing or unreadable evidence is a finding, which holds the hot-fix out of In Review.
+[Validate Agent Review](agent-review.md#validate-agent-review) in the project checkout for each open [delivering pull request](#delivering-pull-request).
 
 #### 4. Apply Required Status
 
@@ -145,7 +145,7 @@ The supplied source or hot-fix issue's repository, number and URL.
 
 ### Board Status
 
-- An open hot-fix stands In Review while a [delivering pull request](#delivering-pull-request) of it is open, it meets [Item Status](board-status.md#item-status)'s In Review condition, and each open delivering pull request has current published [agent review evidence](agent-review.md#review-record). It stands In Progress while one is open and any of these fails. The pull request's draft state decides nothing.
+- An open hot-fix stands In Review while a [delivering pull request](#delivering-pull-request) of it is open, it meets [Item Status](board-status.md#item-status)'s In Review condition, and each open delivering pull request has [passed its review](agent-review.md#review-eligibility). It stands In Progress while one is open and any of these fails. The pull request's draft state decides nothing.
 - With no delivering pull request open, an open hot-fix holding In Progress or In Review is In Progress, and any other is Ready, whatever any initiative's or epic's [priority](work-priority.md#priority-sets). It reaches the board as its [placement](placement.md#disposition-conditions) orders.
 - A closed hot-fix takes the status [Closure](board-status.md#closure) gives a closed issue.
 - At each Status a hot-fix takes the assignee [Assignees](board.md#assignees) gives an issue there, and one removed from the board keeps the assignees it holds.

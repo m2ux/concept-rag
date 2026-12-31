@@ -11,7 +11,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For the merge of a [hot-fix](../artifacts/hotfix.md), recorded as its [Delivery Record](../artifacts/hotfix.md#delivery-record) states:
   - Follow [Issue Delivery](issue-delivery.md) for the hot-fix, with the merge result and the complete issue-link snapshot as its evidence.
   - Follow [Issue Closure](issue-closure.md) for the hot-fix issue when eligible.
-  - [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) with the supplied board and the hot-fix issue.
+  - [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) in the project checkout with the supplied board and the hot-fix issue.
   - Return to the caller.
 
 - For any other merge, continue at [Read and Record](#2-read-and-record).
