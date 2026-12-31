@@ -352,28 +352,39 @@ class Board:
                        and (p.get('base') or {}).get('ref') == into
                        and (p.get('merged_at') or '') >= since), key=lambda p: p['merged_at'])
 
+    def initiative_branch(self, output: Output) -> str:
+        """The initiative branch a pull-request output reaches its long-lived branch through: the one its
+        initiative declares, or, for an initiative not given, the i<NN>/<long-lived> its base merged into
+        after it. Empty where there is none."""
+        base = (output.pull.get('base') or {}).get('ref') or ''
+        if not epic_base(base):
+            return ''
+        target = merge_target(base, self.outputs.branches.get(ref_initiative(base), {}))
+        if target != output.branch:
+            return target
+        formed = f'i{ref_initiative(base)}/{output.branch}'
+        return formed if self.merges(output.repo, base, formed, output.pull['merged_at']) else ''
+
     def carriers(self, output: Output) -> dict[str, str]:
         """The merge commit and name of each pull request that carried a product output on from the branch it
-        merged into, after it merged there: into its long-lived branch, or through the initiative branch its
-        initiative declares for that branch."""
+        merged into, after it merged there: into its long-lived branch, or through its initiative_branch."""
         if output.pull is None or not output.branch:
             return {}
         base = (output.pull.get('base') or {}).get('ref') or ''
-        target = merge_target(base, self.outputs.branches.get(ref_initiative(base), {}))
-        since = output.pull['merged_at']
+        since, through = output.pull['merged_at'], self.initiative_branch(output)
         onward = self.merges(output.repo, base, output.branch, since)
-        if target not in (base, output.branch) and (through := self.merges(output.repo, base, target, since)):
-            onward += through + self.merges(output.repo, target, output.branch, through[0]['merged_at'])
+        if through and (carried := self.merges(output.repo, base, through, since)):
+            onward += carried + self.merges(output.repo, through, output.branch, carried[0]['merged_at'])
         return {merge_commit(p): label((output.repo, p['number']), self.home) for p in onward if merge_commit(p)}
 
     def integrated(self, output: Output, why: str, initiative: str = '') -> Resolution:
         """Whether a pull-request output another repository holds has reached the branch the consumer
         integrates through: delivered to its long-lived branch, or carried there by a later integration of
-        the producer's base; or, where the producer's initiative declares an initiative branch for that
-        long-lived branch, carried into it by a later integration and then to the long-lived branch by an
-        initiative review merged after that; or, for a consumer whose initiative, numbered initiative, is the
-        producer's, carried into that initiative branch alone. A direct commit needs a checkout of its
-        repository to verify its ancestry on the planning-records branch."""
+        the producer's base; or, where the output has an initiative_branch, carried into it by a later
+        integration and then to the long-lived branch by an initiative review merged after that; or, for a
+        consumer whose initiative, numbered initiative, is the producer's and declares that branch, carried
+        into it alone. A direct commit needs a checkout of its repository to verify its ancestry on the
+        planning-records branch."""
         named = f'{why}: {output.delivery}'
         if output.pull is None:
             self.outputs.lines.append(f'{named} unverified: {output.repo} {output.branch} '
@@ -387,9 +398,8 @@ class Board:
             self.outputs.lines.append(f'{named} available on {output.repo} {output.branch}')
             return Resolution.MET
         producer = ref_initiative(base)
-        target = merge_target(base, self.outputs.branches.get(producer, {})) if producer else output.branch
-        declared = target if target != output.branch else None
-        own = bool(declared) and producer == initiative
+        declared = self.initiative_branch(output)
+        own = producer == initiative and declared in self.outputs.branches.get(producer, {}).values()
 
         def available(pull: dict, into: str, through: str = '') -> Resolution:
             self.outputs.lines.append(f'{named} available on {output.repo} {into} by '

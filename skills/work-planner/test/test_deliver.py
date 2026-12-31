@@ -1157,6 +1157,21 @@ class ProducerOutputs(unittest.TestCase):
                 self.assertIn(f"by #{review['number']}", output)
         self.assertIn('blocked I07:E01:W02', self.survey(declaring='i07/main', onward=(initiative_review,)))
 
+    def test_an_initiative_branch_is_read_from_the_merge_where_its_initiative_is_not_given(self):
+        epic_review = self.squash(12, 'i07/e00/main', 'i07/main')
+        initiative_review = self.squash(13, 'i07/main', 'main', '2026-01-03T00:00:00Z')
+        self.point('i08/e01/main', initiative_review['merge_commit_sha'])
+        delivery = {**pr(9, '[I07:E00] Produce', merged='2026-01-01T00:00:00Z', base='i07/e00/main'),
+                    'merge_commit_sha': self.produced}
+        for onward, expected in (((epic_review, initiative_review), '  unit I08:E01:W01'),
+                                 ((initiative_review,), 'blocked I08:E01:W01')):
+            with self.subTest(onward=len(onward)):
+                producer = epic(943, (f"[W01]({url('pull', 9)})", 'Produce', '', ''))
+                consumer = epic(944, ('W01', 'Consume', f"[I07:E00:W01]({url('issues', 943)})", ''), which='08:E01')
+                output = survey(staged((producer, 'In Progress'), (consumer, 'Ready')), [delivery, *onward],
+                                *self.names)
+                self.assertIn(expected, output)
+
     def test_a_carried_output_needs_no_commit_of_its_own_in_the_checkout(self):
         """A checkout made after the producer's base was deleted never fetched the output's own commit."""
         review = self.squash(12, 'i07/e00/main', 'main')
