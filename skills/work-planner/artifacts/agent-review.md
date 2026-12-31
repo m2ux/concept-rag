@@ -26,6 +26,7 @@ One review pass. Each contains `pull_request` (the full GitHub URL), `head` and 
 - `reviewer` names the agent that read, and `authors` lists each session or agent that wrote what it read. A record whose reviewer is one of its authors is refused, and one naming no author is no pass.
 - `scope` describes what was read, with the inspected callers and each excluded observation with its scope evidence and arising issue link. `criteria` and `validation` describe the evidence inspected and its results.
 - `findings` lists what the pass found, each with a `description` and `severity` (`blocking` or `nonblocking`), and is empty where it found nothing. The next record, and no edit of this one, shows a finding fixed.
+- `settled`, on a record that finds nothing at the head where the one before it found something, states for each of those findings what shows it to be wrong or put it right outside the branch. Without it the findings stand.
 - `prerequisites`, on an epic review, maps each of its [Carried Bases](delivery-branches.md#carried-bases) to the full head SHA its base holds, eg `{"i07/e00/main": "<sha>"}`.
 
 The last record is authoritative.

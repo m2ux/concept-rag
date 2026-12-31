@@ -72,6 +72,15 @@ class OneRule(unittest.TestCase):
         self.assertIn('unresolved', cycle(pull, [{**clean, 'findings': [fixed]}]).problem)
 
     @every_kind
+    def test_a_clean_pass_of_the_head_a_finding_was_made_at_states_what_settles_it(self, pull, clean):
+        finding = found(clean, clean['head'])
+        for settled in ({}, {'settled': ' '}):
+            self.assertIn('unresolved', cycle(pull, [finding, {**clean, **settled}]).problem)
+        answered = {**clean, 'settled': 'The last key is dropped by the caller, as its test shows.'}
+        self.assertIsNone(cycle(pull, [finding, answered]).problem)
+        self.assertIsNone(cycle(pull, [finding, answered, clean]).problem)
+
+    @every_kind
     def test_the_due_pass_follows_those_that_found_something(self, pull, clean):
         self.assertEqual(cycle(pull, []).due, 1)
         self.assertEqual(cycle(pull, [found(clean)] * 2).due, 3)
@@ -328,6 +337,29 @@ class OneOwner(unittest.TestCase):
                 with self.subTest(part=part):
                     self.assertRegex(text, form)
         self.assertEqual(len(re.findall(r'(?i)\bfive\b', text)), 1)
+
+    def step(self, number: int) -> str:
+        """One step of the owner's Procedure."""
+        return re.split(r'(?m)^### \d+\. .*$', self.OWNER.read_text())[number]
+
+    def test_a_recorded_finding_is_settled_before_another_pass(self):
+        """The routes out of the first step, in order: a finding nobody answered never reaches a new pass."""
+        routes = re.findall(r'(?m)^  - (.*)$', self.step(1))
+        self.assertEqual(len(routes), 4)
+        for route, held in zip(routes, (r'^A head that has passed ends the cycle', r'^A held .*\(#5-hold\)',
+                                        r'finding of the last record has neither a pushed fix nor a reason against it, '
+                                        r'go to .*\(#4-settle-the-findings\)',
+                                        r'^Otherwise \[Make the Pass\]\(#2-make-the-pass\)')):
+            with self.subTest(route=route):
+                self.assertRegex(route, held)
+
+    def test_a_later_pass_is_given_the_earlier_findings_and_checks_them(self):
+        text = self.step(2)
+        self.assertRegex(text, r'checks each finding of the pass before, and one that still stands is found again')
+        self.assertRegex(text, r'Give it .*the findings of the passes before with any reason against one')
+
+    def test_a_finding_shown_to_be_wrong_is_decided_by_the_next_pass(self):
+        self.assertRegex(self.step(4), r'shows to be wrong, .*Give the next pass the reason: that pass decides')
 
     def test_no_other_document_states_any(self):
         for path in documents():
