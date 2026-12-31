@@ -90,6 +90,11 @@ class ConfirmedOnce(unittest.TestCase):
             'put the setting to the user', '(delivery-branches.md#publish-declaration)')]
         self.assertEqual(positions, sorted(positions))
 
+    def test_a_setting_the_session_confirmed_is_provided_before_anything_is_read_or_asked(self):
+        first = next(line for line in self.operation.splitlines() if line.startswith('- '))
+        self.assertEqual(first, '- A setting this session has confirmed for the repository is provided as it stands, '
+                                'and nothing is read or asked.')
+
 
 if __name__ == '__main__':
     unittest.main()

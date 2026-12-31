@@ -171,6 +171,7 @@ Whether the repository auto-closes issues whose linked pull requests merge, as t
 
 #### 1. Read Declared Setting
 
+- A setting this session has confirmed for the repository is provided as it stands, and nothing is read or asked.
 - [Find Remote Branch](delivery-branches.md#find-remote-branch) in the [project checkout](#project-checkout) with the [tooling branch](delivery-branches.md#tooling-branch); stop on failure.
 - Where origin holds it, [Fetch Remote Branch](delivery-branches.md#fetch-remote-branch) in the project checkout with it; stop on failure. Then Read Auto-Close Declaration.
 - Where origin holds none, the setting is unconfirmed.
