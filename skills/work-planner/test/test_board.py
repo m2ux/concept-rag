@@ -873,6 +873,14 @@ class EpicReviews(unittest.TestCase):
                 self.assertEqual(self.gaps([self.task(repo=other), self.review(repo=other)], code=0,
                                            others=others), [])
 
+    def test_each_open_epic_is_read_whatever_branch_its_review_targets(self):
+        second = issue(3, '[I01:E01] Second: Epic', body=epic_body(('W01', 'Go', '')))
+        pulls = [self.task(), self.review(), pr(11, '[I01:E01] Second', base='i01/main', head='i01/e01/main'),
+                 pr(12, '[I01:E01] Go', base='i01/e01/workflows', head='i01/e01/w01-go', **self.LANDED)]
+        self.assertEqual(self.gaps(pulls, (links(10, 2),), further=(second,)),
+                         ['#3: review pull request #11 does not link it',
+                          '#3: i01/e01/workflows holds merged work and has no review pull request'])
+
     def test_another_epic_s_pull_requests_are_not_this_one_s(self):
         pulls = [pr(9, '[I01:E01] Go', base='i01/e01/main', head='i01/e01/w01-go', **self.LANDED),
                  pr(10, '[I02:E00] First', base='main', head='i02/e00/main')]

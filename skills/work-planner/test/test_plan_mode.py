@@ -386,6 +386,18 @@ class DeclaredBeforeDelivery(unittest.TestCase):
         self.assertIn('Without that confirmation, publish nothing and provide [Failure](#failure).', operation)
         self.assertIn('the confirmed list is committed to the tooling branch on origin', operation)
 
+    def test_declared_names_are_fetched_and_settle_it_unasked(self):
+        read = section(self.operations, '### Declare Long-Lived Branches').split('\n#### 2.')[0]
+        self.assertLess(read.index('[Fetch Remote Branch](#fetch-remote-branch)'), read.index('(#list-long-lived-branches)'))
+        self.assertIn('- Names that hold each of the [Changed Branches](#changed-branches) are provided as they stand, '
+                      'and nothing is asked.', read)
+
+    def test_a_declaration_replaces_only_the_file_it_read_and_is_fetched_once_written(self):
+        body = section(self.operations, '### Declaration Body')
+        self.assertIn('- `sha`, for a file the tooling branch already holds, the blob it holds there.', body)
+        provided = section(self.operations, '### Publish Declaration').split('#### 3.')[1]
+        self.assertIn('Fetch Remote Branch again with the tooling branch', provided)
+
     def test_preparing_bases_settles_a_missing_list_the_same_way(self):
         self.assertIn('(#declare-long-lived-branches)', section(self.operations, '### Prepare Delivery Bases'))
 

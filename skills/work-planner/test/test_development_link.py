@@ -169,7 +169,7 @@ class StatusHeld(unittest.TestCase):
 
     def link(self, items: list[dict], rule: int | None, operation: str = 'add', links: dict | None = None,
              fail: list[dict] = ()) -> tuple[int, str, dict]:
-        """One run with no wait between its readings: the exit status, what it printed, and the stand-in's state."""
+        """One run whose waits between readings pass at once: the exit status, what it printed, and the stand-in's state."""
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         env, state = tracker(root, links if links is not None else {ISSUE: []}, fail, items=items, rule=rule)
         spec = importlib.util.spec_from_file_location('development_link', SCRIPTS / 'development-link.py')
@@ -177,7 +177,8 @@ class StatusHeld(unittest.TestCase):
         printed = io.StringIO()
         with mock.patch.object(sys, 'path', [str(SCRIPTS), *sys.path]):
             spec.loader.exec_module(module)
-        with mock.patch.dict(os.environ, env), mock.patch.object(module, 'WAIT', 0), \
+        self.wait = module.WAIT
+        with mock.patch.dict(os.environ, env), mock.patch.object(module.time, 'sleep') as self.slept, \
                 mock.patch.object(sys, 'argv', ['x', operation, '--issue', ISSUE, '--pull', PULL]), \
                 contextlib.redirect_stdout(printed):
             code = module.main()
@@ -210,6 +211,11 @@ class StatusHeld(unittest.TestCase):
         code, printed, state = self.link([item(1, 'Ready')], None)
         self.assertEqual((code, state['written'], self.statuses(state)), (0, [], ['Ready']), printed)
         self.assertEqual(state['reads'], 1 + self.tries)
+
+    def test_each_reading_waits_for_the_move_to_land(self):
+        self.link([item(1, 'In Review')], None)
+        self.assertGreater(self.wait, 0)
+        self.assertEqual(self.slept.call_args_list, [mock.call(self.wait)] * self.tries)
 
     def test_a_move_to_another_status_is_not_the_link_s(self):
         code, printed, state = self.link([item(1, 'In Review', moved='Done')], 0)

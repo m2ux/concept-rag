@@ -95,6 +95,15 @@ class ConfirmedOnce(unittest.TestCase):
         self.assertEqual(first, '- A setting this session has confirmed for the repository is provided as it stands, '
                                 'and nothing is read or asked.')
 
+    def test_the_tooling_branch_is_fetched_before_it_is_read(self):
+        read = next(line for line in self.operation.splitlines() if line.endswith('Then Read Auto-Close Declaration.'))
+        self.assertIn('[Fetch Remote Branch](delivery-branches.md#fetch-remote-branch) in the project checkout', read)
+
+    def test_a_faulty_declaration_is_a_blocker_put_to_no_one(self):
+        fault = next(line for line in self.operation.splitlines() if line.startswith('- For a fault'))
+        self.assertTrue(fault.startswith('- For a fault, provide a blocker'), fault)
+        self.assertNotRegex(fault, r'\b(?:ask|user|answer)')
+
     def test_only_a_disabled_answer_is_published_and_the_user_is_told_it_is(self):
         published = next(line for line in self.operation.splitlines() if '#publish-declaration)' in line)
         self.assertIn('Where the user answers that it is disabled, [Publish Declaration]', published)
