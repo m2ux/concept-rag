@@ -18,7 +18,7 @@ One hot-fix's board item set where [Board Status](#board-status) places it.
 
 #### 3. Read Review Evidence
 
-For each open [delivering pull request](#delivering-pull-request), [Read Pull Request State](pull-request.md#read-pull-request-state) and [Validate Agent Review](agent-review.md#validate-agent-review) with its metadata and the published agent review records it links. Missing or unreadable evidence is a finding, which holds the hot-fix out of In Review.
+For each open [delivering pull request](#delivering-pull-request), [Read Pull Request State](pull-request.md#read-pull-request-state) and [Validate Agent Review](agent-review.md#validate-agent-review) with its metadata, the published agent review records it links and the unit checkout where there is one. Missing or unreadable evidence is a finding, which holds the hot-fix out of In Review.
 
 #### 4. Apply Required Status
 
@@ -80,14 +80,9 @@ A hot-fix's branch is cut from its [target](hotfix-body.md#target), which its `u
 A repository-qualified reference to the hot-fix's delivering pull request.
 
 - A pull request delivers a hot-fix when its title opens with the hot-fix's prefix, `[F00] Purpose`, it lives in the hot-fix's repository, its base is the hot-fix's [target](hotfix-body.md#target), and its Development field links the hot-fix.
-- It is opened from the hot-fix's [branch](#branch), as a draft.
-- Its [State](pull-request.md#state) is ready for review when the current [agent review](agent-review.md#review-record) meets the [Review Rule](#review-rule) and the hot-fix stands In Review.
+- It is opened from the hot-fix's [branch](#branch), and its draft and ready states are its [State](pull-request.md#state).
 - A reopened hot-fix still counts a delivering pull request merged before it reopened, since the issue records no reopen time.
 - A pull request into a branch the body named as its target before an edit stops counting, since the body names the current target.
-
-### Review Rule
-
-The review rule a hot-fix's [delivering pull request](#delivering-pull-request) takes under [Review Record](agent-review.md#review-record). Its record also carries `base_ref`, the name of its base branch, and is current while it names the head SHA and that base branch: its reviewed change is the head against its target, which a target moving on leaves as it was and a retarget does not.
 
 ### Delivery Record
 

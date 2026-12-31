@@ -299,5 +299,76 @@ class MergeGate(unittest.TestCase):
         self.assertNotIn('  merge #10', out)
 
 
+def documents() -> list[Path]:
+    return [path for path in sorted(ROOT.rglob('*.md')) if '.pytest_cache' not in path.parts]
+
+
+class OneOwner(unittest.TestCase):
+    """Review Cycle states the cycle, and every place that runs or reads a review links it or its record."""
+
+    OWNER = ROOT / 'protocols' / 'review-cycle.md'
+    RUNNERS = ('protocols/review-pull-request.md', 'modes/deliver-mode.md')
+    # Each part of the rule, in the words a restatement would use.
+    PARTS = {
+        'the limit': r'(?i)\b(?:five|5)[- ](?:review[- ])?pass|\b(?:fifth|sixth)\b(?: review)?[ -]pass|'
+                     r'\bpass(?:es)? (?:five|six|5|6)\b|up to (?:five|5) (?:review|round)',
+        'the reviewer': r'(?i)wrote none|written none|did not write|fresh context|independent reviewer',
+        'what a pass reads': r'(?i)target-to-head|re-?checks?\b.{0,40}\bfix|\bas new code\b|fixes of the (?:pass|round) before|'
+                             r'following a round of fixes|(?:first|later|next|each) (?:review )?pass reads',
+        'the repeat': r'(?i)until (?:no|review validation|every) .{0,40}finding|repeat .{0,60}until .{0,60}finding'}
+    # A plan's drafts have their own independent reading, which is no review of a pull request.
+    PLAN_REVIEW = {'artifacts/review-finding.md', 'modes/plan-mode.md'}
+
+    def test_the_owner_states_every_part(self):
+        text = self.OWNER.read_text()
+        for part, form in self.PARTS.items():
+            if part != 'the repeat':
+                with self.subTest(part=part):
+                    self.assertRegex(text, form)
+        self.assertEqual(len(re.findall(r'(?i)\bfive\b', text)), 1)
+
+    def test_no_other_document_states_any(self):
+        for path in documents():
+            name = str(path.relative_to(ROOT))
+            if path == self.OWNER:
+                continue
+            for part, form in self.PARTS.items():
+                if part == 'the reviewer' and name in self.PLAN_REVIEW:
+                    continue
+                with self.subTest(file=name, part=part):
+                    self.assertEqual([m[0] for m in re.finditer(form, path.read_text())], [])
+
+    def test_the_owner_names_no_kind(self):
+        """A kind supplies what differs through Review Inputs, so a new one changes nothing here."""
+        self.assertNotRegex(self.OWNER.read_text(), r'(?i)\bepics?\b|\btasks?\b|hot-?fix|\binitiatives?\b')
+        source = (SCRIPTS / 'review_records.py').read_text()
+        rule = source[source.index('def cycle('):source.index('\ndef ', source.index('def cycle(') + 1)]
+        self.assertNotRegex(rule, r"(?i)hot-?fix|\btask\b|'epic'|\binitiative\b")
+
+    def test_every_place_that_runs_a_review_follows_it(self):
+        followed = {str(path.relative_to(ROOT)) for path in documents() if 'test' not in path.relative_to(ROOT).parts
+                    and re.search(r'Follow \[Review Cycle\]\((?:\.\./protocols/)?review-cycle\.md\)', path.read_text())}
+        self.assertEqual(followed, set(self.RUNNERS))
+
+    def test_nothing_else_makes_a_review_record(self):
+        for path in documents():
+            if path != self.OWNER and 'test' not in path.relative_to(ROOT).parts:
+                with self.subTest(file=str(path.relative_to(ROOT))):
+                    self.assertNotRegex(path.read_text(), r'Produce Agent Review|Hot-Fix Review|hotfix-review')
+
+    def test_the_merge_validates_before_each_attempt(self):
+        text = (ROOT / 'protocols' / 'task-pull-request-merge.md').read_text()
+        steps = re.findall(r'\[(Validate Agent Review|Update Task Branch|Merge Delivery Pull Request)\]', text)
+        self.assertEqual(steps, ['Validate Agent Review', 'Merge Delivery Pull Request', 'Update Task Branch',
+                                 'Validate Agent Review', 'Merge Delivery Pull Request'])
+
+    def test_a_delivery_reviews_before_it_merges_and_opens_a_draft(self):
+        mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()
+        self.assertLess(mode.index('Follow [Review Cycle]'), mode.rindex('Follow [Task Pull Request Merge]'))
+        opening = (ROOT / 'artifacts' / 'pull-request.md').read_text()
+        create = next(line for line in opening.splitlines() if "-f head='[<task-branch>]" in line)
+        self.assertIn('-F draft=true', create)
+
+
 if __name__ == '__main__':
     unittest.main()

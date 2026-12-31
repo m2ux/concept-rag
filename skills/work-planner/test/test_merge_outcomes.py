@@ -139,7 +139,7 @@ class MergeOutcomes(unittest.TestCase):
             if line.startswith('- Merge '):
                 selected.append('unverified mutation')
             selected.extend(calls(line))
-        self.assertEqual(selected, ['Update Epic Base', 'Fetch Merge Readiness',
+        self.assertEqual(selected, ['Update Epic Base', 'Fetch Merge Readiness', 'Validate Agent Review',
                                     'Merge Delivery Pull Request'])
 
     def test_task_mutation_submits_verified_sha(self):
@@ -212,9 +212,9 @@ class MergeOutcomes(unittest.TestCase):
     def test_a_current_handed_off_review_returns_before_any_hold(self):
         prepare = section(EPIC.read_text(), '1. Prepare the Evidence')
         order = calls(prepare, EPIC)
-        self.assertLess(order.index('Validate Agent Review'), order.index('Hold Epic Review'))
+        self.assertLess(order.index('Validate Agent Review'), order.index('Hold Review'))
         handed = next(line for line in prepare.splitlines() if 'already handed off' in line)
-        self.assertNotIn('Hold Epic Review', handed)
+        self.assertNotIn('Hold Review', handed)
         self.assertIn('return without holding it', handed)
 
     def test_a_draft_with_awaited_reviews_returns_before_any_hold_and_is_never_marked_ready(self):
@@ -222,7 +222,7 @@ class MergeOutcomes(unittest.TestCase):
         prepare = section(text, '1. Prepare the Evidence')
         waiting = next(line for line in prepare.splitlines() if awaited in line)
         self.assertIn('return without holding it', waiting)
-        self.assertLess(prepare.index(waiting), prepare.index('[Hold Epic Review]'))
+        self.assertLess(prepare.index(waiting), prepare.index('[Hold Review]'))
         ready = next(line for line in text.splitlines() if '[Mark Review Ready]' in line)
         self.assertTrue(ready.startswith(f'- For a draft with no [Awaited Reviews]({awaited}) and '))
         handed = next(line for line in section(text, '3. Hand Off').splitlines() if awaited in line)

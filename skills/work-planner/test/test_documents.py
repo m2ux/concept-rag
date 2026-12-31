@@ -1,7 +1,7 @@
 """The installed prose API exposes complete inputs and directed reading paths, Work Priority, Proposal and Test Plan
 each define what every other file reaching it links, Proposals Board alone selects and creates the proposals
-board, every document naming a config/ declaration reads it on the tooling branch, each call of Produce Agent
-Review names its checkout and record folder, Repository Labels names the source of a required label's colour
+board, every document naming a config/ declaration reads it on the tooling branch, each call of Review Cycle
+names its checkout and record folder, Repository Labels names the source of a required label's colour
 and description, and Align mode settles each delivery finding Sync Epic reports, each disposition stated once, with
 early ticks settled last and every Sync Epic call of Align and Sync mode linking the epic's Delivery Matches, and
 every Sync Epic call names the pull request records and issue-link snapshot the sync requires, which a delivery
@@ -819,12 +819,12 @@ class TaskStartHome(unittest.TestCase):
 
 class OpenFindingHome(unittest.TestCase):
     def test_a_finding_on_a_carried_epic_is_published_before_its_fix(self):
-        step = field(ROOT / 'artifacts' / 'agent-review.md', 'Produce Agent Review')
-        published = step.index('publish the [Open Finding](#open-finding) before its fix')
-        for part in ('delivery-branches.md#carried-bases', 'epic.md#task-start', '[Publish Planning Record]',
-                     '[Publish Pull Request]'):
-            self.assertIn(part, step[published - 120:])
-        self.assertLess(published, step.index('Fix every finding on the reviewed branch'))
+        """The cycle records a pass before it settles one, and an epic's tasks read the open finding it leaves."""
+        cycle = (ROOT / 'protocols' / 'review-cycle.md').read_text()
+        order = [cycle.index(part) for part in ('[Review Record]', '[Publish Planning Record]', '[Publish Pull Request]',
+                                                'is published before its fix', 'fix every finding on the reviewed branch')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('agent-review.md#open-finding', field(ROOT / 'artifacts' / 'epic.md', 'Task Start'))
 
 
 class InitiativeBranchHome(unittest.TestCase):
@@ -993,8 +993,8 @@ class OperationsOwnTheirOutput(unittest.TestCase):
 class ProtocolShapedOperations(unittest.TestCase):
     """A sequence changing several subjects is a protocol, and an artifact operation changes its own subject."""
 
-    def test_the_hot_fix_review_and_task_merge_are_protocols(self):
-        for name in ('hotfix-review.md', 'task-pull-request-merge.md'):
+    def test_the_review_cycle_and_task_merge_are_protocols(self):
+        for name in ('review-cycle.md', 'task-pull-request-merge.md'):
             with self.subTest(protocol=name):
                 self.assertTrue((ROOT / 'protocols' / name).is_file())
         merge = (ROOT / 'protocols' / 'task-pull-request-merge.md').read_text()
@@ -1008,7 +1008,7 @@ class ProtocolShapedOperations(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertFalse({'Review Hot-fix Before Merge', 'Merge Task Pull Requests'} & titles)
                 self.assertNotIn('Follow [', text)
-                self.assertNotRegex(text, r'Hot-[Ff]ix Review|Task Pull Request Merge')
+                self.assertNotRegex(text, r'Review Cycle|Task Pull Request Merge')
 
     def test_pull_request_operations_update_no_branch(self):
         text = (ROOT / 'artifacts' / 'pull-request.md').read_text()
@@ -1019,7 +1019,7 @@ class ProtocolShapedOperations(unittest.TestCase):
         for name, body in (('Settle Hot-fix Board Status',
                             operation_body(ROOT / 'artifacts' / 'hotfix.md', 'Settle Hot-fix Board Status')),):
             with self.subTest(operation=name):
-                for call in ('#produce-agent-review', '#publish-planning-record', '#mark-review-ready'):
+                for call in ('review-cycle.md', '#publish-planning-record', '#mark-review-ready'):
                     self.assertNotIn(call, body)
                 self.assertEqual(body.count('#save-tracker-issue'), 1)
                 saves = [line for line in body.splitlines() if '#save-tracker-issue' in line]
@@ -1090,25 +1090,23 @@ class SavedRecords(unittest.TestCase):
                 self.assertRegex(body, self.PROVIDE)
 
 
-PRODUCE = re.compile(r'\[Produce Agent Review\]\((?:\.\./artifacts/agent-review\.md|agent-review\.md)?'
-                     r'#produce-agent-review\)')
+REVIEW_CYCLE = re.compile(r'\[Review Cycle\]\((?:\.\./protocols/)?review-cycle\.md\)')
 
 
 class ReviewInputsAtEachCall(unittest.TestCase):
-    """Each call of Produce Agent Review names the checkout and the planning-record folder Review Inputs holds."""
+    """Each call of Review Cycle names the checkout and the planning-record folder Review Inputs holds."""
 
     CALLS = {
-        'protocols/hotfix-review.md': (
-            "the hot-fix's [unit checkout](../artifacts/delivery-branches.md#unit-checkout)",
-            'every criterion it carries',
-            "the hot-fix's [record folder](../artifacts/hotfix.md#delivery-unit)"),
+        'modes/deliver-mode.md': (
+            'the [unit checkout](../artifacts/delivery-branches.md#unit-checkout)',
+            "every criterion in the unit's Coverage",
+            "the unit's record folder"),
         'protocols/review-pull-request.md': (
             "the epic base's checkout for an epic review or the initiative branch's for an initiative review",
             'the delivered criteria',
             "the [planning folder](../artifacts/planning-record.md#planning-folder) of the review pull request's own "
             'record, whose reference is its number: the one holding its architecture overview where one is published, and '
-            'otherwise the folder the Populate Planning Record that follows creates.'),
-        'artifacts/agent-review.md': ('the same checkout, delivered criteria and planning-record folder',),
+            'otherwise the folder its first record creates.'),
     }
 
     def calls(self):
@@ -1116,7 +1114,7 @@ class ReviewInputsAtEachCall(unittest.TestCase):
         found = {}
         for folder in ('modes', 'protocols', 'artifacts'):
             for path in sorted((ROOT / folder).glob('*.md')):
-                lines = [line for line in path.read_text().splitlines() if PRODUCE.search(line)]
+                lines = [line for line in path.read_text().splitlines() if REVIEW_CYCLE.search(line)]
                 if lines:
                     found[f'{folder}/{path.name}'] = lines
         return found
@@ -1137,8 +1135,8 @@ class ReviewInputsAtEachCall(unittest.TestCase):
 
     def test_review_inputs_says_what_each_is_for(self):
         inputs = field(ROOT / 'artifacts' / 'agent-review.md', 'Review Inputs')
-        self.assertIn('the checkout of the reviewed branch, where the review reads the change and fixes its '
-                      'findings', inputs)
+        self.assertIn('the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed',
+                      inputs)
         self.assertIn('the planning-record folder that takes the review record', inputs)
 
     def test_the_handoff_caller_supplies_review_inputs_without_restating_them(self):
