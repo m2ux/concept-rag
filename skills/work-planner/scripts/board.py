@@ -180,6 +180,18 @@ def off_route(pull: dict) -> str:
     return f'it merged into {base}, which is neither an epic base, an initiative branch nor a long-lived branch'
 
 
+def merge_commit(pull: dict) -> str:
+    """The commit a merged pull request made on its base, whatever its merge method, and empty for any other."""
+    return (pull.get('merge_commit_sha') or '') if pull.get('merged_at') else ''
+
+
+def holds(project: str, revision: str, commits: Iterable[str | None]) -> str:
+    """The first of commits that revision holds, as Held Work in artifacts/delivery-branches.md states,
+    or empty when it holds none. An empty or unknown commit is not held."""
+    return next((commit for commit in commits if commit
+                 and git(project, 'merge-base', '--is-ancestor', commit, revision).returncode == 0), '')
+
+
 class Outputs:
     """Whether an output a producer row delivered is available on its declared branch, read in
     the repository project locates.
@@ -187,12 +199,14 @@ class Outputs:
     It is available when its commit is an ancestor of the consumer epic's base on the output's
     long-lived branch, as the remote holds it, or, while the consumer has no base there, of the
     initiative branch its initiative declares for that long-lived branch, else of that branch.
-    A linked commit is available on the remote planning-records branch, which has no epic base. A
-    merge into the producer's own base alone is not availability. Every reading is recorded in
-    lines, naming the producer row, the output, the consumer commit and the answer. An output with
-    no commit, one the checkout does not hold, one merged into a branch that is neither an epic
-    base, an initiative branch nor a long-lived branch, such as a task branch, or a reading with no
-    project is unverified, and leaves the row unmet."""
+    It is also available when that branch holds the merge commit of a pull request that carried the
+    producer's base on after it, as a squash merge leaves. A linked commit is available on the remote
+    planning-records branch, which has no epic base. A merge into the producer's own base alone is not
+    availability. Every reading is recorded in lines, naming the producer row, the output, the consumer
+    commit and the answer. An output with no commit, one the checkout holds neither itself nor a merge
+    carrying it, one merged into a branch that is neither an epic base, an initiative branch nor a
+    long-lived branch, such as a task branch, or a reading with no project is unverified, and leaves the
+    row unmet."""
 
     def __init__(self, project: str = '', branches: dict[str, dict[str, str]] | None = None):
         """branches maps each initiative number, such as 07, to the initiative branches it declares, by
@@ -217,9 +231,11 @@ class Outputs:
                 return [(revision, found)]
         return []
 
-    def read(self, output: Output, prefix: str, why: str) -> Resolution:
+    def read(self, output: Output, prefix: str, why: str, carriers: dict[str, str] | None = None) -> Resolution:
         """Whether output is available to the consumer whose branch prefix, such as i07/e01, is
-        prefix, empty for an initiative."""
+        prefix, empty for an initiative. carriers maps the merge commit of each pull request that carried
+        it on, as Board.carriers finds them, to that pull request's name."""
+        carriers = carriers or {}
         named = f'{why}: {output.delivery}'
         if not self.project:
             self.lines.append(f'{named} unverified: no checkout to read it in')
@@ -227,7 +243,7 @@ class Outputs:
         if not output.identity:
             self.lines.append(f'{named} unverified: it records no merge commit')
             return Resolution.UNMET
-        if not self.commit(output.identity):
+        if not any(self.commit(commit) for commit in (output.identity, *carriers)):
             self.lines.append(f'{named} unverified: {output.identity[:12]} is not in the checkout')
             return Resolution.UNMET
         if output.pull is not None and not output.branch:
@@ -239,11 +255,11 @@ class Outputs:
                 part for part in (prefix, output.branch) if part)
             self.lines.append(f'{named} {output.identity[:12]} unverified: {REMOTE}/{place} resolves to no commit')
             return Resolution.UNMET
-        held = [(revision, found) for revision, found in targets
-                if git(self.project, 'merge-base', '--is-ancestor', output.identity, found).returncode == 0]
-        revision, found = (held or targets)[0]
+        held = [(revision, found, commit) for revision, found in targets
+                if (commit := holds(self.project, found, (output.identity, *carriers)))]
+        revision, found, commit = (held or [(*targets[0], '')])[0]
         self.lines.append(f"{named} {output.identity[:12]} {'available' if held else 'absent'} "
-                          f'at {revision} {found[:12]}')
+                          f'at {revision} {found[:12]}' + (f' by {carriers[commit]}' if commit in carriers else ''))
         return Resolution.MET if held else Resolution.UNMET
 
 
@@ -332,14 +348,47 @@ class Board:
                                       pr.get('merge_commit_sha') or '', landing(base), pr))
         return outputs
 
+    def merges(self, repo: str, head: str, into: str, since: str) -> list[dict]:
+        """The pull requests of repo that merged branch head into branch into at or after since, oldest first."""
+        return sorted((p for p in self.pulls.values()
+                       if repo_of(p['html_url']) == repo
+                       and (p.get('head') or {}).get('ref') == head
+                       and (p.get('base') or {}).get('ref') == into
+                       and (p.get('merged_at') or '') >= since), key=lambda p: p['merged_at'])
+
+    def initiative_branch(self, output: Output) -> str:
+        """The initiative branch a pull-request output reaches its long-lived branch through: the one its
+        initiative declares, or, for an initiative that declares none or is not given, the
+        i<NN>/<long-lived> its base merged into after it. Empty where there is none."""
+        base = (output.pull.get('base') or {}).get('ref') or ''
+        if not epic_base(base):
+            return ''
+        target = merge_target(base, self.outputs.branches.get(ref_initiative(base), {}))
+        if target != output.branch:
+            return target
+        formed = f'i{ref_initiative(base)}/{output.branch}'
+        return formed if self.merges(output.repo, base, formed, output.pull['merged_at']) else ''
+
+    def carriers(self, output: Output) -> dict[str, str]:
+        """The merge commit and name of each pull request that carried a product output on from the branch it
+        merged into, after it merged there: into its long-lived branch, or through its initiative_branch."""
+        if output.pull is None or not output.branch:
+            return {}
+        base = (output.pull.get('base') or {}).get('ref') or ''
+        since, through = output.pull['merged_at'], self.initiative_branch(output)
+        onward = self.merges(output.repo, base, output.branch, since)
+        if through and (carried := self.merges(output.repo, base, through, since)):
+            onward += carried + self.merges(output.repo, through, output.branch, carried[0]['merged_at'])
+        return {merge_commit(p): label((output.repo, p['number']), self.home) for p in onward if merge_commit(p)}
+
     def integrated(self, output: Output, why: str, initiative: str = '') -> Resolution:
         """Whether a pull-request output another repository holds has reached the branch the consumer
         integrates through: delivered to its long-lived branch, or carried there by a later integration of
-        the producer's base; or, where the producer's initiative declares an initiative branch for that
-        long-lived branch, carried into it by a later integration and then to the long-lived branch by an
-        initiative review merged after that; or, for a consumer whose initiative, numbered initiative, is the
-        producer's, carried into that initiative branch alone. A direct commit needs a checkout of its
-        repository to verify its ancestry on the planning-records branch."""
+        the producer's base; or, where the output has an initiative_branch, carried into it by a later
+        integration and then to the long-lived branch by an initiative review merged after that; or, for a
+        consumer whose initiative, numbered initiative, is the producer's and declares that branch, carried
+        into it alone. A direct commit needs a checkout of its repository to verify its ancestry on the
+        planning-records branch."""
         named = f'{why}: {output.delivery}'
         if output.pull is None:
             self.outputs.lines.append(f'{named} unverified: {output.repo} {output.branch} '
@@ -353,16 +402,8 @@ class Board:
             self.outputs.lines.append(f'{named} available on {output.repo} {output.branch}')
             return Resolution.MET
         producer = ref_initiative(base)
-        target = merge_target(base, self.outputs.branches.get(producer, {})) if producer else output.branch
-        declared = target if target != output.branch else None
-        own = bool(declared) and producer == initiative
-
-        def merged(head: str, into: str, since: str) -> list[dict]:
-            return sorted((p for p in self.pulls.values()
-                           if repo_of(p['html_url']) == output.repo
-                           and (p.get('head') or {}).get('ref') == head
-                           and (p.get('base') or {}).get('ref') == into
-                           and (p.get('merged_at') or '') >= since), key=lambda p: p['merged_at'])
+        declared = self.initiative_branch(output)
+        own = producer == initiative and declared in self.outputs.branches.get(producer, {}).values()
 
         def available(pull: dict, into: str, through: str = '') -> Resolution:
             self.outputs.lines.append(f'{named} available on {output.repo} {into} by '
@@ -371,12 +412,12 @@ class Board:
             return Resolution.MET
 
         since = output.pull['merged_at']
-        if direct := merged(base, output.branch, since):
+        if direct := self.merges(output.repo, base, output.branch, since):
             return available(direct[0], output.branch)
-        carried = merged(base, declared, since) if declared else []
+        carried = self.merges(output.repo, base, declared, since) if declared else []
         if own and carried:
             return available(carried[0], declared)
-        if carried and (review := merged(declared, output.branch, carried[0]['merged_at'])):
+        if carried and (review := self.merges(output.repo, declared, output.branch, carried[0]['merged_at'])):
             return available(review[0], output.branch, declared)
         waiting = (f'{base} has not merged into {declared}' if own or (declared and not carried)
                    else f'{declared} has not merged into {output.branch}' if declared
@@ -396,7 +437,8 @@ class Board:
             return Resolution.UNMET
         found = tags(self.issues.get(home, {}).get('title') or '')
         prefix = f'i{found[0]}/e{found[1]}' if found and found[1] else ''
-        return weakest([self.outputs.read(output, prefix, why) if output.repo.lower() == home[0].lower()
+        return weakest([self.outputs.read(output, prefix, why, self.carriers(output))
+                        if output.repo.lower() == home[0].lower()
                         else self.integrated(output, why, found[0] if found else '') for output in outputs])
 
     def issue_delivered(self, key: Key, why: str) -> Resolution:

@@ -993,9 +993,10 @@ class ProducerOutputs(unittest.TestCase):
         git(self.checkout, 'update-ref', '-d', f'refs/remotes/origin/{branch}')
 
     def survey(self, merge: str | None = 'produced', *args: str, base: str = 'i07/e00/main',
-               links: tuple[str, ...] = (), declaring: str = '') -> str:
+               links: tuple[str, ...] = (), declaring: str = '', onward: tuple[dict, ...] = ()) -> str:
         """The survey, with the epics' initiative on the board declaring the initiative branch declaring
-        names, or no initiative given when it names none."""
+        names, or no initiative given when it names none. onward holds the pull requests that may have
+        carried the producer's base on."""
         ident = ', '.join(f'[W01]({link})' for link in links or (url('pull', 9),))
         producer = epic(943, (ident, 'Produce', '', ''),
                         ('W02', 'Unrelated', '', ''))
@@ -1010,7 +1011,16 @@ class ProducerOutputs(unittest.TestCase):
             entries.append((issue(936, '[I07] Queue Plan: Initiative',
                                   body=f'## Overview\n\nOne merge.\n\nBranch: `{declaring}`\n\n{rows}'),
                             'In Progress'))
-        return survey(staged(*entries), [delivery], *(args or self.names))
+        return survey(staged(*entries), [delivery, *onward], *(args or self.names))
+
+    def squash(self, number: int, head: str, into: str, merged: str | None = '2026-01-02T00:00:00Z') -> dict:
+        """A review of head whose squash merge left one new commit on into, which holds neither head nor the
+        output's own commit."""
+        git(self.checkout, 'checkout', '-q', '--detach', self.start)
+        git(self.checkout, 'commit', '--allow-empty', '-m', f'squash {number}')
+        commit = git(self.checkout, 'rev-parse', 'HEAD')
+        review = pr(number, '[I07:E00] Producer', merged=merged, base=into, head=head)
+        return {**review, 'merge_commit_sha': commit}
 
     def test_an_output_merged_only_into_the_producer_base_is_rejected(self):
         output = self.survey()
@@ -1115,6 +1125,67 @@ class ProducerOutputs(unittest.TestCase):
         self.assertIn('blocked I07:E01:W02', output)
         self.assertIn('absent at origin/engineering', output)
         self.assertIn(f'#9 {self.produced[:12]} available at origin/i07/e01/main', output)
+
+    def test_a_squash_merged_epic_review_makes_its_output_available(self):
+        review = self.squash(12, 'i07/e00/main', 'main')
+        squashed = review['merge_commit_sha']
+        self.point('i07/e01/main', squashed)
+        output = self.survey(onward=(review,))
+        self.assertIn('unit I07:E01:W02', output)
+        self.assertIn(f'#9 {self.produced[:12]} available at origin/i07/e01/main {squashed[:12]} by #12', output)
+
+    def test_a_base_lacking_the_squash_commit_holds_the_row(self):
+        review = self.squash(12, 'i07/e00/main', 'main')
+        self.point('main', review['merge_commit_sha'])
+        output = self.survey(onward=(review,))
+        self.assertIn('blocked I07:E01:W02', output)
+        self.assertIn(f'#9 {self.produced[:12]} absent at origin/i07/e01/main {self.start[:12]}', output)
+
+    def test_a_review_carries_only_what_merged_before_it_from_its_own_base(self):
+        """A review merged before the output, one of another epic's base, one into another branch and one still
+        open, whose merge_commit_sha is a trial merge, leave the row waiting."""
+        for case, head, into, merged in (('earlier', 'i07/e00/main', 'main', '2025-12-31T00:00:00Z'),
+                                         ('other epic', 'i07/e02/main', 'main', '2026-01-02T00:00:00Z'),
+                                         ('other branch', 'i07/e00/main', 'workspace', '2026-01-02T00:00:00Z'),
+                                         ('open', 'i07/e00/main', 'main', None)):
+            with self.subTest(case=case):
+                review = self.squash(12, head, into, merged)
+                self.point('i07/e01/main', review['merge_commit_sha'])
+                self.assertIn('blocked I07:E01:W02', self.survey(onward=(review,)))
+
+    def test_an_output_is_carried_through_a_declared_initiative_branch(self):
+        epic_review = self.squash(12, 'i07/e00/main', 'i07/main')
+        initiative_review = self.squash(13, 'i07/main', 'main', '2026-01-03T00:00:00Z')
+        for review in (epic_review, initiative_review):
+            with self.subTest(held=review['number']):
+                self.point('i07/e01/main', review['merge_commit_sha'])
+                output = self.survey(declaring='i07/main', onward=(epic_review, initiative_review))
+                self.assertIn('unit I07:E01:W02', output)
+                self.assertIn(f"by #{review['number']}", output)
+        self.assertIn('blocked I07:E01:W02', self.survey(declaring='i07/main', onward=(initiative_review,)))
+
+    def test_an_initiative_branch_is_read_from_the_merge_where_its_initiative_is_not_given(self):
+        epic_review = self.squash(12, 'i07/e00/main', 'i07/main')
+        initiative_review = self.squash(13, 'i07/main', 'main', '2026-01-03T00:00:00Z')
+        self.point('i08/e01/main', initiative_review['merge_commit_sha'])
+        delivery = {**pr(9, '[I07:E00] Produce', merged='2026-01-01T00:00:00Z', base='i07/e00/main'),
+                    'merge_commit_sha': self.produced}
+        for onward, expected in (((epic_review, initiative_review), '  unit I08:E01:W01'),
+                                 ((initiative_review,), 'blocked I08:E01:W01')):
+            with self.subTest(onward=len(onward)):
+                producer = epic(943, (f"[W01]({url('pull', 9)})", 'Produce', '', ''))
+                consumer = epic(944, ('W01', 'Consume', f"[I07:E00:W01]({url('issues', 943)})", ''), which='08:E01')
+                output = survey(staged((producer, 'In Progress'), (consumer, 'Ready')), [delivery, *onward],
+                                *self.names)
+                self.assertIn(expected, output)
+
+    def test_a_carried_output_needs_no_commit_of_its_own_in_the_checkout(self):
+        """A checkout made after the producer's base was deleted never fetched the output's own commit."""
+        review = self.squash(12, 'i07/e00/main', 'main')
+        self.point('i07/e01/main', review['merge_commit_sha'])
+        output = self.survey('0123456789abcdef0123456789abcdef01234567', onward=(review,))
+        self.assertIn('unit I07:E01:W02', output)
+        self.assertIn('0123456789ab available at origin/i07/e01/main', output)
 
     def test_missing_evidence_is_rejected(self):
         output = self.survey(None)

@@ -150,10 +150,13 @@ class RowPrerequisites(unittest.TestCase):
                       board.outputs.lines)
         pulls.append(pr(13, '[I02] Producer', merged='2026-01-03T00:00:00Z', repo='o/other',
                         base='main', head='i02/main'))
-        board = Board(issues, [], 'o/r', pulls)
-        self.assertIs(board.met(dependency, key, {}, 'consumer'), Resolution.MET)
-        self.assertIn('consumer: I02:E00:W01 o/other#9 available on o/other main by o/other#13 through i02/main',
-                      board.outputs.lines)
+        unread = {k: v for k, v in issues.items() if k != ('o/other', 5)}
+        for given in (issues, unread):
+            with self.subTest(initiative=len(given)):
+                board = Board(given, [], 'o/r', pulls)
+                self.assertIs(board.met(dependency, key, {}, 'consumer'), Resolution.MET)
+                self.assertIn('consumer: I02:E00:W01 o/other#9 available on o/other main by o/other#13 through '
+                              'i02/main', board.outputs.lines)
 
     def test_an_initiative_review_merged_before_the_carry_does_not_carry_the_output(self):
         """I02's initiative review #11 merged i02/main into main before #12 carried the producer's base into
