@@ -3,7 +3,7 @@ so a change to what a record holds, or to how records are saved, reaches no othe
 """
 import sys
 
-from fixtures import SCRIPTS
+from fixtures import SCRIPTS, pr
 
 sys.path.insert(0, str(SCRIPTS))
 from review_cycle import Cycle, Reviews  # noqa: E402
@@ -31,9 +31,33 @@ def reviewed(pull: dict, head: str = 'a' * 40) -> dict:
     return record_of(pull)
 
 
+def reviewed_pr(tag: str = '07:E00') -> tuple[dict, dict]:
+    """The draft review pull request of an epic, with the published record of a pass that found nothing at its head."""
+    initiative, epic = tag.split(':E')
+    pull = pr(10, f'[I{tag}] Integration', base='workspace', head=f'i{initiative}/e{epic}/workspace', draft=True)
+    return pull, reviewed(pull)
+
+
+def hotfix_pr() -> tuple[dict, dict]:
+    """The pull request of a hot-fix, with the same."""
+    pull, record = reviewed_pr()
+    pull['title'], pull['head']['ref'] = '[F04] Reject Bad Keys', 'f04-reject-bad-keys'
+    return pull, record
+
+
 def finding(record: dict) -> dict:
     """The record of a pass that found something."""
     return {**record, 'findings': [GAP]}
+
+
+def unlisted(record: dict) -> dict:
+    """The record of a pass that does not say what it found."""
+    return {**record, 'findings': None}
+
+
+def dated(record: dict, when: str) -> dict:
+    """The record of a pass made at the time given."""
+    return {**record, 'reviewed_at': when}
 
 
 def stale(record: dict) -> dict:

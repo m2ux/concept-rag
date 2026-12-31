@@ -104,6 +104,15 @@ class Scripts(unittest.TestCase):
                     self.assertNotRegex(path.read_text(), r'\._(?:records|project)\b|review pass(?:es)? \{|\bLIMIT\b')
 
 
+    def test_no_other_test_names_a_field_of_a_record(self):
+        """Each takes its records from published_reviews."""
+        own = {'published_reviews', 'test_review_cycle', 'test_agent_review', 'test_review_scope', Path(__file__).stem}
+        for path in sorted(Path(__file__).parent.glob('*.py')):
+            if path.stem not in own:
+                with self.subTest(module=path.stem):
+                    self.assertEqual(values(path.read_text()) & FIELDS, set())
+
+
 # The two documents that hold review: its procedure and its record.
 HOME = {'protocols/review-cycle.md', 'artifacts/agent-review.md'}
 # What another file may link in the record's document: the answers, what a caller supplies, and the operations.

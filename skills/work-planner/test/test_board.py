@@ -7,9 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_agent_review import reviewed_pr
 from fixtures import SCRIPTS, epic_body, initiative_body, issue, item, links, pr, run, url
-from published_reviews import saved
+from published_reviews import reviewed_pr, saved
 
 sys.path.insert(0, str(SCRIPTS))
 from board import Board, Resolution  # noqa: E402

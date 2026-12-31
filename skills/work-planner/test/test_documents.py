@@ -826,12 +826,7 @@ class HeldWorkHome(unittest.TestCase):
 
 
 class OpenFindingHome(unittest.TestCase):
-    def test_a_finding_on_a_carried_epic_is_published_before_its_fix(self):
-        """The cycle records a pass before it settles one, and an epic's tasks read the open finding it leaves."""
-        cycle = (ROOT / 'protocols' / 'review-cycle.md').read_text()
-        order = [cycle.index(part) for part in ('[Review Record]', '[Publish Planning Record]', '[Publish Pull Request]',
-                                                'is published before its fix', 'fix every finding on the reviewed branch')]
-        self.assertEqual(order, sorted(order))
+    def test_an_epics_tasks_read_the_open_finding_of_its_review(self):
         self.assertIn('agent-review.md#open-finding', field(ROOT / 'artifacts' / 'epic.md', 'Task Start'))
 
 
@@ -1136,13 +1131,6 @@ class ReviewInputsAtEachCall(unittest.TestCase):
                 for supplied in self.CALLS[name]:
                     with self.subTest(caller=name, supplied=supplied):
                         self.assertIn(supplied, line)
-
-    def test_review_inputs_says_what_each_is_for(self):
-        inputs = field(ROOT / 'artifacts' / 'agent-review.md', 'Review Inputs')
-        self.assertIn('the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed',
-                      inputs)
-        self.assertIn("The review record goes in the unit's record folder. For an epic or initiative review it goes in the "
-                      '[planning folder](planning-record.md#planning-folder)', inputs)
 
 
 class LabelDefinitionSource(unittest.TestCase):

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 from fixtures import SCRIPTS, declared, epic_body, git, initiative_body, issue, item, pr, run, url
-from published_reviews import finding, record_of, saved, stale, unread
+from published_reviews import dated, finding, record_of, saved, stale, unlisted, unread
 
 sys.path.insert(0, str(SCRIPTS))
 import epic_start  # noqa: E402
@@ -721,11 +721,11 @@ class FindingHold(TaskStart):
         self.assert_offered('E01:W01', 'E01:W02')
 
     def test_the_last_record_decides_whatever_times_the_records_carry(self):
-        early, late = {'reviewed_at': '2026-12-28'}, {'reviewed_at': '2026-12-28T11:00:00Z'}
+        early, late = '2026-12-28', '2026-12-28T11:00:00Z'
         for first, last, offered in ((self.finding, self.record, ('E01:W01', 'E01:W02')),
                                      (self.record, self.finding, ('E01:W02',))):
             with self.subTest(last=last.__name__):
-                self.records = {'first': {**first('e00'), **late}, 'last': {**last('e00'), **early}}
+                self.records = {'first': dated(first('e00'), late), 'last': dated(last('e00'), early)}
                 self.assert_offered(*offered)
 
     def test_the_last_record_decides_whichever_head_it_read(self):
@@ -733,7 +733,7 @@ class FindingHold(TaskStart):
         self.assert_offered('E01:W02')
 
     def test_a_record_with_no_list_of_findings_holds_it(self):
-        self.records = {'e00': {**self.record('e00'), 'findings': None}}
+        self.records = {'e00': unlisted(self.record('e00'))}
         self.assert_offered('E01:W02')
 
     def test_a_last_record_that_cannot_be_read_holds_it(self):

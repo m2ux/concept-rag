@@ -4,8 +4,8 @@ import unittest
 
 from fixtures import SCRIPTS
 sys.path.insert(0, str(SCRIPTS))
+from published_reviews import hotfix_pr, reviewed_pr
 from review_cycle import Reviews
-from test_agent_review import hotfix_pr, reviewed_pr
 
 
 class ReviewScope(unittest.TestCase):

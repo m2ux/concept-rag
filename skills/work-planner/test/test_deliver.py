@@ -12,8 +12,7 @@ from unittest import mock
 
 from fixtures import (SCRIPTS, WORK_ITEM, commit_branches, declared, git, hotfix, initiative_body, issue, item,
                       links, pr, run, tooling, url, write_inventory)
-from published_reviews import Reviews, reviewed, saved
-from test_agent_review import reviewed_pr
+from published_reviews import Reviews, reviewed, reviewed_pr, saved
 
 sys.path.insert(0, str(SCRIPTS))
 import board  # noqa: E402

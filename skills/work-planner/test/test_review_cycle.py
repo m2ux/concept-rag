@@ -416,6 +416,21 @@ class OneOwner(unittest.TestCase):
         self.assertRegex(self.step(2), r'At most five passes of a pull request may find something, '
                                        r'and one that finds nothing uses none of them\.')
 
+    def test_the_inputs_say_what_each_is_for_and_where_the_record_goes(self):
+        inputs = (ROOT / 'artifacts' / 'agent-review.md').read_text()
+        inputs = inputs[inputs.index('### Review Inputs'):inputs.index('### Pull Request Record')]
+        self.assertIn('the [reviewed checkout](#reviewed-checkout), where the change is read and its findings are fixed',
+                      inputs)
+        self.assertIn("The review record goes in the unit's record folder. For an epic or initiative review it goes in the "
+                      '[planning folder](planning-record.md#planning-folder)', inputs)
+
+    def test_a_finding_is_published_before_its_fix(self):
+        """The cycle records a pass before it settles one, so an open finding holds whatever reads it."""
+        text = self.OWNER.read_text()
+        order = [text.index(part) for part in ('[Review Record]', '[Publish Planning Record]', '[Publish Pull Request]',
+                                               'is published before its fix', 'fix every finding on the reviewed branch')]
+        self.assertEqual(order, sorted(order))
+
     def test_a_recorded_finding_is_settled_before_another_pass(self):
         """The routes out of the first step, in order: a finding nobody answered never reaches a new pass."""
         routes = re.findall(r'(?m)^  - (.*)$', self.step(1))

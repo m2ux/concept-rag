@@ -7,35 +7,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fixtures import SCRIPTS, issue, pr, run
+from fixtures import SCRIPTS, issue, run
 sys.path.insert(0, str(SCRIPTS))
 from epic_reviews import epic_check  # noqa: E402
-from published_reviews import check, saved  # noqa: E402
+from published_reviews import check, hotfix_pr, reviewed_pr, saved  # noqa: E402
 from review_cycle import Reviews  # noqa: E402
-
-
-def reviewed_pr(tag='07:E00'):
-    record = {'pull_request': 'https://github.com/o/r/pull/10',
-              'head': 'a' * 40, 'base': 'b' * 40,
-              'url': 'https://github.com/o/r/blob/engineering/review.json',
-              'base_ref': 'workspace',
-              'reviewer': 'review agent', 'authors': ['delivery agent'], 'reviewed_at': '2026-10-31T10:00:00Z',
-              'scope': 'Complete target...head integration diff, definitions and callers.',
-              'criteria': 'AC1–AC3 verified against behavior and regression fixtures.',
-              'validation': 'Regression fixtures and planner suite passed.', 'findings': []}
-    initiative, epic = tag.split(':E')
-    pull = pr(10, f'[I{tag}] Integration', base='workspace',
-              head=f'i{initiative}/e{epic}/workspace', draft=True,
-              body=f"## References\n\n[Agent review]({record['url']})\n")
-    pull['head']['sha'], pull['base']['sha'] = record['head'], record['base']
-    return pull, record
-
-
-def hotfix_pr():
-    pull, record = reviewed_pr()
-    pull['title'], pull['head']['ref'] = '[F04] Reject Bad Keys', 'f04-reject-bad-keys'
-    record['base_ref'] = pull['base']['ref']
-    return pull, record
 
 
 class ValidatedTips(unittest.TestCase):
