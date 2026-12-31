@@ -520,7 +520,7 @@ The unmerged bases of other epics an epic base holds: those of its epic's [Await
 
 - A change to a carried base is merged into each base carrying it, by [Update Epic Base](#update-epic-base), which leaves their agent reviews [stale](agent-review.md#currency).
 - An epic carries none once every epic it is built on has merged, and takes their work from its merge target.
-- `review_records.carried` implements it.
+- `initiative_branch.carried` implements it.
 
 ### Prerequisite Heads
 

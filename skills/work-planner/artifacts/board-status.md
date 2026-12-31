@@ -43,7 +43,7 @@ The computation's [status changes](#status-change), each an executable `gh` call
 
 ### Review Gap
 
-Delivery of an open epic that its issue does not show, named by the epic and the pull request or base. It changes no Status. `review_records.unlinked_reviews` and `review_records.unreviewed_bases` find it, in the repositories the epic's initiative changes, as `initiative_branch.repositories` reads them.
+Delivery of an open epic that its issue does not show, named by the epic and the pull request or base. It changes no Status. `epic_reviews.unlinked_reviews` and `epic_reviews.unreviewed_bases` find it, in the repositories the epic's initiative changes, as `initiative_branch.repositories` reads them.
 
 - **Unlinked.**
   An open or merged review pull request that does not link the epic's issue, as [Issue Links](pull-request.md#issue-links) requires.

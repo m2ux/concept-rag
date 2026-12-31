@@ -7,9 +7,9 @@ from unittest import mock
 from fixtures import SCRIPTS, epic_body, issue, pr, url
 
 sys.path.insert(0, str(SCRIPTS))
-import review_records  # noqa: E402
 import board  # noqa: E402
 import deliver  # noqa: E402
+import epic_reviews  # noqa: E402
 import sync  # noqa: E402
 from initiative_branch import declared_for, merge_target  # noqa: E402
 
@@ -43,8 +43,8 @@ class MergeTarget(unittest.TestCase):
                 with mock.patch.object(sync, 'LONG_LIVED', ('main',)):
                     self.assertEqual(sync.misrouted([review], '07', '00', declared), [])
                     self.assertEqual(len(sync.misrouted([stray], '07', '00', declared)), 1)
-                self.assertTrue(review_records.integration(review, '07', '00', declared))
-                self.assertFalse(review_records.integration(stray, '07', '00', declared))
+                self.assertTrue(epic_reviews.integration(review, '07', '00', declared))
+                self.assertFalse(epic_reviews.integration(stray, '07', '00', declared))
                 line = deliver.branch_lines('i07/e00/w01-work', [BASE], sources=declared)
                 self.assertEqual(' from i07/main' in line, target == 'i07/main')
                 outputs = board.Outputs('checkout', {'07': declared} if declared else {})
@@ -72,7 +72,7 @@ class MergeTarget(unittest.TestCase):
         task = pr(950, '[I07:E00] Work', base=BASE, head='i07/e00/w01-work')
         self.assertFalse(board.delivers(review, '07', '00'))
         self.assertTrue(board.delivers(task, '07', '00'))
-        self.assertFalse(review_records.integration(review, '07', '00', {'main': 'i07/main'}))
+        self.assertFalse(epic_reviews.integration(review, '07', '00', {'main': 'i07/main'}))
 
 
 class DeclaredFor(unittest.TestCase):

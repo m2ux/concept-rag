@@ -73,7 +73,7 @@ Printed: the gh call for each issue to add, item to remove, Status to set and as
 remove, which statuses.py renders within the DELIVERY jurisdiction. Run the calls, fetch the issues
 and items again and re-run: the board is current when nothing is left to do.
 """
-from review_records import (epic_check, integrations, load_records, open_finding, unlinked_reviews, unreviewed_bases)
+from review_records import load_records, open_finding
 
 import argparse
 import json
@@ -86,6 +86,7 @@ from typing import NamedTuple
 
 from body_text import (LINK, TICK, Unreadable, cell, criteria_met, done_mark, hrefs, id_cell, open_questions,
                        reservation, row_id, split_sections, table)
+from epic_reviews import epic_check, integrations, unlinked_reviews, unreviewed_bases
 from epic_start import MERGED, start
 from initiative_branch import branches, declarations, declared_for, epic_base, landing, merge_target, ref_initiative, repositories
 from statuses import DELIVERY, STATUSES, Changes, Jurisdiction, StatusField, board_items, label
@@ -547,7 +548,7 @@ class Board:
 
     def own_review_problem(self, key: Key) -> str | None:
         """Why the epic's own review evidence does not support its handoff, or None, as
-        review_records.epic_check reads it against the bases the epic's own carry."""
+        epic_reviews.epic_check reads it against the bases the epic's own carry."""
         issue = self.issues[key]
         if not is_epic(issue):
             return epic_check(issue, [], self.reviews, {})

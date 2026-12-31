@@ -120,7 +120,7 @@ from kinds import KINDS, interface, kind_of
 from templates import Template
 from issue_records import (ISSUE_URL, PULL_URL, attach_links, completed, issue_done, issue_key, label_names, links_issue,
                            load_issues, pr_repo, records)
-from review_records import unlinked_reviews
+from epic_reviews import unlinked_reviews
 import testplan
 
 COMMIT = re.compile(r'[0-9a-f]{40}')

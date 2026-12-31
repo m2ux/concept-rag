@@ -5,8 +5,9 @@ import argparse
 import json
 from pathlib import Path
 
+from initiative_branch import carried
 from issue_records import pr_repo
-from review_records import carried, cycle, load_records
+from review_records import cycle, load_records
 
 
 def main():

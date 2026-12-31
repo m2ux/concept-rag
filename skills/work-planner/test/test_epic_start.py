@@ -15,10 +15,10 @@ from fixtures import SCRIPTS, declared, epic_body, git, initiative_body, issue, 
 
 sys.path.insert(0, str(SCRIPTS))
 import epic_start  # noqa: E402
-import review_records  # noqa: E402
+import initiative_branch  # noqa: E402
 from board import Board  # noqa: E402
 from issue_records import issue_key  # noqa: E402
-from review_records import carried as carried_bases  # noqa: E402
+from initiative_branch import carried as carried_bases  # noqa: E402
 
 FIELDS = [{'id': 7, 'name': 'Status', 'options': [
     {'name': name, 'id': n} for n, name in enumerate(('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'), 1)]}]
@@ -326,9 +326,9 @@ class CarriedBases(Chain):
 
     def test_only_bases_of_the_same_branch_and_repository_are_carried(self):
         review, elsewhere = self.pulls['e00'], json.loads(json.dumps(self.pulls['e00']).replace('/o/r/', '/o/other/'))
-        self.assertEqual(review_records.carried('o/r', 'i07/e01/main', [review]), {'i07/e00/main': self.e00})
-        self.assertEqual(review_records.carried('o/r', 'i07/e01/workflows', [review]), {})
-        self.assertEqual(review_records.carried('o/r', 'i07/e01/main', [elsewhere]), {})
+        self.assertEqual(initiative_branch.carried('o/r', 'i07/e01/main', [review]), {'i07/e00/main': self.e00})
+        self.assertEqual(initiative_branch.carried('o/r', 'i07/e01/workflows', [review]), {})
+        self.assertEqual(initiative_branch.carried('o/r', 'i07/e01/main', [elsewhere]), {})
 
     def test_an_output_on_a_prerequisite_base_is_available_where_the_consumer_base_holds_it(self):
         """E00's row is delivered by a merge into its own base, which E01's row names."""

@@ -112,11 +112,12 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [development-link](../scripts/development-link.py) | [test_development_link](test_development_link.py) |
 | [dispatch](../scripts/dispatch.py) | [test_dispatch](test_dispatch.py) |
 | [epic](../scripts/epic.py) | [test_kinds](test_kinds.py) |
+| [epic_reviews](../scripts/epic_reviews.py) | [test_agent_review](test_agent_review.py), [test_initiative_branch](test_initiative_branch.py) |
 | [epic_start](../scripts/epic_start.py) | [test_epic_start](test_epic_start.py) |
 | [format](../scripts/format.py) | [test_epic_start](test_epic_start.py), [test_format](test_format.py), [test_sync](test_sync.py) |
 | [hotfix](../scripts/hotfix.py) | [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py) |
 | [initiative](../scripts/initiative.py) | [test_kinds](test_kinds.py) |
-| [initiative_branch](../scripts/initiative_branch.py) | [test_format](test_format.py), [test_initiative_branch](test_initiative_branch.py) |
+| [initiative_branch](../scripts/initiative_branch.py) | [test_epic_start](test_epic_start.py), [test_format](test_format.py), [test_initiative_branch](test_initiative_branch.py) |
 | [kinds](../scripts/kinds.py) | [test_agent_review](test_agent_review.py), [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_format](test_format.py), [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py), [test_orphans](test_orphans.py), [test_progress](test_progress.py), [test_statuses](test_statuses.py), [test_sync](test_sync.py), [test_templates](test_templates.py) |
 | [lane](../scripts/lane.py) | [test_lane](test_lane.py) |
 | [lanes](../scripts/lanes.py) | [test_dispatch](test_dispatch.py), [test_lane](test_lane.py) |
@@ -128,7 +129,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [priority](../scripts/priority.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_hotfix](test_hotfix.py), [test_priority](test_priority.py), [test_progress](test_progress.py) |
 | [progress](../scripts/progress.py) | [test_progress](test_progress.py), [test_shared](test_shared.py) |
 | [pull_request_body](../scripts/pull_request_body.py) | [test_pull_request_body](test_pull_request_body.py) |
-| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_review_cycle](test_review_cycle.py), [test_review_scope](test_review_scope.py) |
+| [review_records](../scripts/review_records.py) | [test_agent_review](test_agent_review.py), [test_review_cycle](test_review_cycle.py), [test_review_scope](test_review_scope.py) |
 | [renumber](../scripts/renumber.py) | [test_renumber](test_renumber.py), [test_shared](test_shared.py) |
 | [revision-check](../scripts/revision-check.py) | [test_revision_check](test_revision_check.py) |
 | [statuses](../scripts/statuses.py) | [test_board](test_board.py), [test_shared](test_shared.py), [test_statuses](test_statuses.py) |

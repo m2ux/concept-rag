@@ -99,7 +99,7 @@ inside the folder. Release requires the work item and valid file inventory, both
 record's README. Both write the body to --fix and refuse a row linking a pull request or commit.
 The planning URL comes from --records or an existing planning link in the epic.
 """
-from review_records import carried, cycle, load_records
+from review_records import cycle, load_records
 
 import argparse
 import json
@@ -112,7 +112,7 @@ from stat import S_ISREG
 
 from board import REMOTE, Board, Outputs, epic_state, in_flight, linked_issue, units
 from title_tags import PR_REF, is_epic, tags, title_name
-from initiative_branch import declarations, declared_for, epic_base, landing, merge_target
+from initiative_branch import carried, declarations, declared_for, epic_base, landing, merge_target
 from work_item_files import inventory_path, read_inventories, read_inventory
 from lanes import admits, check_unit, is_index, label as lane_label, read_lanes
 from kinds import interface, kind_of

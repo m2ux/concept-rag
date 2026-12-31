@@ -11,7 +11,8 @@ from unittest import mock
 from fixtures import SCRIPTS, issue, pr, run
 sys.path.insert(0, str(SCRIPTS))
 import kinds  # noqa: E402
-from review_records import check, epic_check  # noqa: E402
+from epic_reviews import epic_check  # noqa: E402
+from review_records import check  # noqa: E402
 
 
 def reviewed_pr(tag='07:E00'):
@@ -184,7 +185,7 @@ class AgentReview(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertEqual(epic_check(issue(943, title), [self.pr], [self.record], {}),
                                  'a task does not stand In Review')
-        with mock.patch('review_records.tags', return_value=('07', '00', '')), \
+        with mock.patch('epic_reviews.tags', return_value=('07', '00', '')), \
                 mock.patch('title_tags.tags', return_value=('07', '00', '')):
             self.assertIsNone(epic_check(issue(943, 'Read through the title-tag owner'), [self.pr], [self.record], {}))
 
