@@ -140,7 +140,7 @@ export class Configuration implements IConfiguration {
     return {
       baseUrl: this.env.get('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
       apiKey: this.env.get('OPENROUTER_API_KEY'),
-      summaryModel: this.env.get('OPENROUTER_SUMMARY_MODEL', 'x-ai/grok-4-fast'),
+      summaryModel: this.env.get('OPENROUTER_SUMMARY_MODEL', 'x-ai/grok-4.6'),
       conceptModel: this.env.get('OPENROUTER_CONCEPT_MODEL', 'anthropic/claude-sonnet-4.5'),
       ...this.overrides?.llm
     };
