@@ -220,9 +220,11 @@ class Moved(unittest.TestCase):
         self.assertFalse(only_took_base(str(self.at), self.reviewed, head, 'absent'))
 
     def test_the_reading_writes_nothing_to_the_repository(self):
-        head = self.merge()
+        """The merge git would make is held nowhere in the repository: the one committed drops the base's change."""
+        head = git(self.at, 'commit-tree', f'{self.reviewed}^{{tree}}', '-p', self.reviewed, '-p', 'main',
+                   '-m', 'Take the base in')
         before = git(self.at, 'count-objects', '-v')
-        only_took_base(str(self.at), self.reviewed, head, 'main')
+        self.assertFalse(only_took_base(str(self.at), self.reviewed, head, 'main'))
         self.assertEqual(git(self.at, 'count-objects', '-v'), before)
 
     def test_the_command_reads_it_from_the_checkout(self):

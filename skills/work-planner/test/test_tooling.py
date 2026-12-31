@@ -95,6 +95,9 @@ class ConfirmedOnce(unittest.TestCase):
         self.assertEqual(first, '- A setting this session has confirmed for the repository is provided as it stands, '
                                 'and nothing is read or asked.')
 
+    def test_a_declared_disabled_setting_asks_nothing(self):
+        self.assertIn('- Where it is `disabled`, take it as confirmed and ask nothing.', self.operation.splitlines())
+
     def test_the_tooling_branch_is_fetched_before_it_is_read(self):
         read = next(line for line in self.operation.splitlines() if line.endswith('Then Read Auto-Close Declaration.'))
         self.assertIn('[Fetch Remote Branch](delivery-branches.md#fetch-remote-branch) in the project checkout', read)
