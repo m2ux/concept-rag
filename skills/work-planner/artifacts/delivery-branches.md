@@ -457,9 +457,13 @@ The unmerged bases of other epics an epic base holds: those of its epic's [Await
 - An epic carries none once every epic it is built on has merged, and takes their work from its merge target.
 - `review_records.carried` implements it.
 
+### Held Work
+
+When a branch holds the work a merged pull request carried: its head at the merge, or the commit its merge made, which is all a squash merge leaves, is an ancestor of the branch as the remote holds it. An open pull request's work is held by its head alone. `board.holds` implements it.
+
 ### Prerequisite Heads
 
-The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets an unmerged prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases) reached through the prerequisites initiative rows name, and, for each merged one's base for the same long-lived branch in the same repository, the head it was merged at or the commit its merge made, which a squash leaves alone. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them. A carried base only a task row names adds none, since [Task Start](epic.md#task-start) asks for the task's own output.
+The commits an epic base must hold before a task starts on it, where [Epic Start](epic.md#epic-start) lets an unmerged prerequisite start the epic: the head of each of its [Carried Bases](#carried-bases) reached through the prerequisites initiative rows name, and the base each merged one had for the same long-lived branch in the same repository, held as [Held Work](#held-work) states. A prerequisite can take a change and merge between two updates of the base, which leaves the base without it until the next. `deliver.uncarried` checks them. A carried base only a task row names adds none, since [Task Start](epic.md#task-start) asks for the task's own output.
 
 ### Initiative Branches
 
@@ -668,10 +672,12 @@ When an output a task row of another epic delivered is available to the row nami
   Each merged pull request the producer row links carries its merge commit, on the long-lived branch its base names. Each commit the row links is an output on the [planning-records branch](../configuration.md#planning-records), which takes direct pushes and has no epic base.
 - **Available.**
   A linked commit is an ancestor of the remote planning-records branch. A product output is an ancestor of the consumer epic's base on its branch, as the remote holds it at the evaluated commit, or, while the consumer has no base there, of the initiative branch its [initiative record](#initiative-record) declares for that long-lived branch, else of the long-lived branch itself. A pull-request output another repository holds is available once it has reached its long-lived branch or, for a consumer of the producer's initiative, the [initiative branch](#initiative-branches) that initiative declares for it: delivered there, or carried there by an integration pull request merged after it. An output carried into a declared initiative branch reaches the long-lived branch once that repository's initiative review merges after it.
+- **Carried on.**
+  Once the epic review or initiative review carrying a product output has merged after it, the output is available too where the consumer's branch holds that review, as [Held Work](#held-work) states. Neither the branch nor the checkout need hold the output's own commit.
 - **Not available.**
-  A merge into the producer's own base alone, while the consumer's base does not carry it, a merge into a ref that is neither an epic base, an [initiative branch](#initiative-branches) nor a long-lived branch, such as a task branch, an output recording no merge commit, a commit the checkout does not hold, a planning commit absent from the remote planning-records branch, and a consumer product base moved to a commit without the output each leave the row waiting.
+  A merge into the producer's own base alone, while the consumer's base does not carry it, a merge into a ref that is neither an epic base, an [initiative branch](#initiative-branches) nor a long-lived branch, such as a task branch, an output recording no merge commit, a commit the checkout holds neither itself nor a merge carrying it, a planning commit absent from the remote planning-records branch, and a consumer product base moved to a commit without the output each leave the row waiting.
 - **Not gates.**
   The producer epic's other rows and its closure.
 - **Record.**
-  Each reading names the producer row, the delivery, the output commit, the consumer revision and commit, and the answer. The integration, review and human-approval gates on each epic stand apart from it.
+  Each reading names the producer row, the delivery, the output commit, the consumer revision and commit, the answer, and the review that carried the output where its merge is what the branch holds. The integration, review and human-approval gates on each epic stand apart from it.
 - eg `#944 W02: E00:W01 #9 3f2a1c0d9b1e available at origin/i07/e01/main 8c4d2e7a1f30`.
