@@ -84,7 +84,7 @@ class DeliveryDecisions(Documented):
             'task-json-file': self.snapshot('task.json', task),
             'pull-request-records-file': self.snapshot('prs.json', ''.join(json.dumps(p) + '\n' for p in prs)),
             'issue-link-snapshot-file': self.snapshot('links.json', list(held)),
-            'review-records-file': self.snapshot('reviews.json', saved(reviews)),
+            'published-reviews-file': self.snapshot('reviews.json', saved(reviews)),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'board-items-file': self.snapshot('items.json', rows),
@@ -154,7 +154,7 @@ class DispatchDecisions(Documented):
             'output-directory': str(self.root / 'calls'),
             'assignee-login': 'me', 'held-issue-numbers': progress, 'complete-epic-numbers': review,
             'pull-request-records-file': self.snapshot('prs.json', ''),
-            'review-records-file': self.snapshot('reviews.json', saved()),
+            'published-reviews-file': self.snapshot('reviews.json', saved()),
         })
 
     def complete(self):
@@ -199,7 +199,7 @@ class HotfixDecisions(Documented):
             'issue-link-snapshot-file': self.snapshot('links.json', [
                 {'repo': 'o/r', 'number': p['number'], 'closingIssuesReferences': p['closingIssuesReferences']}
                 for p in prs]),
-            'review-records-file': self.snapshot('reviews.json', saved(reviews)),
+            'published-reviews-file': self.snapshot('reviews.json', saved(reviews)),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),
@@ -228,7 +228,7 @@ class HotfixDecisions(Documented):
             'board-items-file': self.snapshot('items.json', staged((hotfix(4), 'Ready'))),
             'pull-request-records-file': self.snapshot('prs.json', json.dumps(delivering(951, 4)) + '\n'),
             'issue-link-snapshot-file': self.snapshot('links.json', '{'),
-            'review-records-file': self.snapshot('reviews.json', saved()),
+            'published-reviews-file': self.snapshot('reviews.json', saved()),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),

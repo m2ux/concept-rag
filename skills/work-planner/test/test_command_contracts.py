@@ -86,7 +86,7 @@ class DocumentedCommandBehavior(unittest.TestCase):
             'assignee-login': 'me', 'held-issue-numbers': progress,
             'complete-epic-numbers': review,
             'pull-request-records-file': self.snapshot('prs.json', []),
-            'review-records-file': self.snapshot('reviews.json', saved()),
+            'published-reviews-file': self.snapshot('reviews.json', saved()),
         })
         self.assertEqual(done.returncode, expected, done.stderr)
         self.assertNotIn('expected one argument', done.stderr)
@@ -103,7 +103,7 @@ class DocumentedCommandBehavior(unittest.TestCase):
             'issue-link-snapshot-file': self.snapshot('links.json', []),
             'checkout': str(self.root / 'checkout'),
             'epic-base-names': '', 'engineering-worktree': str(self.root),
-            'review-records-file': self.snapshot('reviews.json', saved()),
+            'published-reviews-file': self.snapshot('reviews.json', saved()),
             'lane-index': '1', 'dispatch-export-file': str(output),
         }, omit=('--prs', '--links', '--project', '--bases', '--engineering', '--agent-reviews', '--lane'))
         self.assertEqual(done.returncode, 0, done.stderr)

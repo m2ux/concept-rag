@@ -109,15 +109,20 @@ HOME = {'protocols/review-cycle.md', 'artifacts/agent-review.md'}
 # What another file may link in the record's document: the answers, what a caller supplies, and the operations.
 ANSWERS = {'review-eligibility', 'open-finding', 'published-reviews', 'review-inputs', 'fetch-published-reviews',
            'validate-agent-review'}
-# What a restatement of review says, by what it restates.
+# What a restatement of review says, by what it restates. The words are review's own, so a file that needs one of
+# them is saying what review says.
 RESTATED = {
     'a field of a record': '`(?:' + '|'.join(sorted(FIELDS)) + ')`',
-    'what makes a record stale, missing or unreadable':
+    'the record': r'(?i)\b(?<!pull request )review records?\b',
+    'what keeps a review current':
         r'(?i)\b(?:stale|missing|absent|unreadable|current|failing|unresolved)\b[^.\n]{0,16}\b(?:agent|published) '
-        r'(?:agent[- ])?reviews?\b|\breviews?\b[^.\n]{0,40}\b(?:stale|unreadable)\b|review (?:evidence|records?) .{0,40}\bpass',
-    'fetching or publishing the records': r'(?i)\b(?:fetch|publish)\w*\b[^.\n]{0,60}\breview records?\b|'
-                                          r'\breview records?\b[^.\n]{0,30}\blink',
-    'what a pass is': r'(?i)\breview passes (?:made|used|of a pull)\b|\bpass(?:es)? of a (?:pull request|review)\b|\bpass (?:reads|found)\b|\bpasses used\b',
+        r'(?:agent[- ])?reviews?\b|'
+        r'\breviews?\b[^.\n]{0,40}\b(?:stale|unreadable|repeated|moves|no longer|earlier head|stays current)\b',
+    'what a pass is':
+        r'(?i)\breview passes (?:made|used|of a pull)\b|\bpass(?:es)? of a (?:pull request|review)\b|'
+        r'\bpass (?:reads|found)\b|\b(?:five|fifth|first|second|last|clean) (?:review )?pass(?:es)?\b',
+    'who reviews, and what becomes of a finding':
+        r'(?i)\breviewer\b[^.\n]{0,40}\b(?:wrote|diff)\b|\bfix (?:each|every|its) findings?\b',
 }
 # Each file that asks whether one pull request has passed, at the point of its own decision.
 ASKED = {

@@ -20,9 +20,9 @@ Fetch every review record the bodies of their fresh pull request records link, a
 
 Read whether one pull request has passed its review and provide [Review Eligibility](#review-eligibility) to the requester.
 
-Command values follow [workspace](#workspace), [pull request json file](#pull-request-record), [review records file](#published-reviews).
+Command values follow [workspace](#workspace), [pull request json file](#pull-request-record), [published reviews file](#published-reviews).
 
-`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/agent_review.py --pr '[<pull-request-json-file>](#pull-request-record)' --agent-reviews '[<review-records-file>](#published-reviews)'`
+`cd "[<workspace>](#workspace)" && "[<workspace>](#workspace)/scripts/sbx" python3 skills/work-planner/scripts/agent_review.py --pr '[<pull-request-json-file>](#pull-request-record)' --agent-reviews '[<published-reviews-file>](#published-reviews)'`
 
 - First [Read Pull Request State](pull-request.md#read-pull-request-state) for the pull request and [Fetch Published Reviews](#fetch-published-reviews) for it in the project checkout.
 - For an epic review with [Awaited Reviews](pull-request.md#awaited-reviews), add `--prerequisites` with the freshly fetched pull request JSON of each. The [Carried Bases](delivery-branches.md#carried-bases) among them are the ones the record names.
