@@ -39,7 +39,16 @@ One issue's proposed board change: its repository and number, title and board it
 
 ### Board Changes
 
-The computation's [status changes](#status-change), each an executable `gh` call naming its issue and item: an issue to add, an item to remove, a Status to set, an assignee to add or remove. Then the count of current issues and of changes to do, each unresolved issue reference with its repository and number, and each handoff blocker or refusal naming its issue. A nonzero exit carries a blocker or refusal.
+The computation's [status changes](#status-change), each an executable `gh` call naming its issue and item: an issue to add, an item to remove, a Status to set, an assignee to add or remove. Then the count of current issues and of changes to do, each unresolved issue reference with its repository and number, each [review gap](#review-gap), and each handoff blocker or refusal naming its issue. A nonzero exit carries a gap, a blocker or a refusal.
+
+### Review Gap
+
+Delivery of an open epic that its issue does not show, named by the epic and the pull request or base. It changes no Status. `review_records.unlinked_reviews` and `review_records.unreviewed_bases` find it, in whichever repository holds the pull requests.
+
+- **Unlinked.**
+  An open or merged review pull request that does not link the epic's issue, as [Issue Links](pull-request.md#issue-links) requires.
+- **Missing.**
+  An [epic base](delivery-branches.md#epic-bases) a task pull request has merged into, with no open or merged review pull request.
 
 ### Resolved Issues
 

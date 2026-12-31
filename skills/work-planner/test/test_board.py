@@ -632,15 +632,17 @@ class InitiativeStatus(unittest.TestCase):
     def test_an_integration_pull_request_linking_the_task_issue_leaves_it_waiting(self):
         for draft in (False, True):
             with self.subTest(draft=draft):
-                out = self.task_pair((links(9, 3),), draft=draft, base='workspace', head='i01/e00/workspace')
+                out = self.task_pair((links(9, 3, 2),), draft=draft, base='workspace', head='i01/e00/workspace')
                 self.assertNotIn('[I01:E00:W01] Go: Task: Backlog →', out)
                 self.assertIn('set #2 [I01:E00] First: Epic: In Progress → Backlog', out)
 
     def test_a_merged_pull_request_and_a_completed_task_issue_put_it_done(self):
         epic = issue(2, '[I01:E00] First: Epic', body=epic_body((f"[W01]({url('issues', 3)})", 'Go', '')))
         task = issue(3, '[I01:E00:W01] Go: Task', 'closed')
-        merged = json.dumps(pr(9, '[I01:E00] Go', merged='2026-01-01T00:00:00Z', base='i01/e00/workspace')) + '\n'
-        out = self.open_pair('In Progress', 'In Progress', epic, merged, held=(links(9, 3),), tasks=(task,),
+        merged = pr(9, '[I01:E00] Go', merged='2026-01-01T00:00:00Z', base='i01/e00/workspace')
+        review = pr(10, '[I01:E00] First', draft=True, base='workspace', head='i01/e00/workspace')
+        out = self.open_pair('In Progress', 'In Progress', epic, json.dumps(merged) + '\n' + json.dumps(review),
+                             held=(links(9, 3), links(10, 2)), tasks=(task,),
                              statuses=('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'))
         self.assertIn('set #3 [I01:E00:W01] Go: Task: Backlog → Done', out)
 
@@ -756,7 +758,7 @@ class EpicActivity(unittest.TestCase):
                      body=epic_body((f"[W01]({url('pull', 9)})", 'Go', ''), ('W02', 'More', '')))
         merged = pr(9, '[I01:E00] Go', merged='2026-01-01T00:00:00Z')
         draft = pr(10, '[I01:E00] Integration', base='workspace', head='i01/e00/workspace', draft=True)
-        out = placed(listing(2), [(epic, 'In Progress')], [merged, draft])
+        out = placed(listing(2), [(epic, 'In Progress')], [merged, draft], held=(links(10, 2),))
         self.assertIn('set #2 [I01:E00] First: Epic: In Progress → Backlog', out)
         self.assertNotIn('[I01] First: Initiative: Backlog →', out)
 
@@ -775,7 +777,8 @@ class EpicActivity(unittest.TestCase):
         epic = issue(2, '[I01:E00] First: Epic',
                      body=ticked(epic_body((f'[W01]({RECORD})', 'Go', ''))))
         pull, record = reviewed_pr('01:E00')
-        out = placed(listing(2), [(epic, 'In Progress')], [pull], 'In Progress', reviews=(record,))
+        out = placed(listing(2), [(epic, 'In Progress')], [pull], 'In Progress', reviews=(record,),
+                     held=(links(10, 2),))
         self.assertIn('set #2 [I01:E00] First: Epic: In Progress → In Review', out)
 
     def test_stale_review_holds_an_active_completed_epic_in_progress(self):
@@ -786,6 +789,94 @@ class EpicActivity(unittest.TestCase):
         out = placed(listing(2), [(epic, 'In Review')], [pull], 'In Progress', reviews=(record,), code=1)
         self.assertIn('set #2 [I01:E00] First: Epic: In Review → In Progress', out)
         self.assertIn('stale agent review', out)
+
+
+class EpicReviews(unittest.TestCase):
+    """Each open epic whose review pull request does not link its issue, and each base of one that holds merged
+    work no review pull request carries, is unresolved, and the run exits 1."""
+
+    LANDED = {'merged': '2026-01-01T00:00:00Z'}
+
+    def epic(self, state='open', closed_as='completed'):
+        epic = issue(2, '[I01:E00] First: Epic', state, body=epic_body(('W01', 'Go', '')))
+        return epic if state == 'open' else {**epic, 'state_reason': closed_as}
+
+    def task(self, number=9, branch='main', repo='o/r', **state):
+        return pr(number, '[I01:E00] Go', base=f'i01/e00/{branch}', head='i01/e00/w01-go', repo=repo,
+                  **(state or self.LANDED))
+
+    def review(self, number=10, branch='main', repo='o/r', **state):
+        return pr(number, '[I01:E00] First', base=branch, head=f'i01/e00/{branch}', repo=repo, **state)
+
+    def gaps(self, pulls, held=(), epic=None, code=1, others=()):
+        out = placed(listing(2), [(epic or self.epic(), 'Ready')], pulls, held=held, code=code, others=others)
+        return [line.removeprefix('  unresolved: ') for line in out.splitlines() if line.startswith('  unresolved: ')]
+
+    def test_a_review_that_does_not_link_its_epic_is_named(self):
+        for state in ({}, {'draft': True}, self.LANDED):
+            for held in ((), (links(10, 3),), (links(10, 2, issue_repo='o/other'),)):
+                with self.subTest(state=state, held=held):
+                    self.assertEqual(self.gaps([self.task(), self.review(**state)], held),
+                                     ['#2: review pull request #10 does not link it'])
+
+    def test_a_review_linking_its_epic_is_not_named(self):
+        for state in ({}, {'draft': True}, self.LANDED):
+            with self.subTest(state=state):
+                self.assertEqual(self.gaps([self.task(), self.review(**state)], (links(10, 2),), code=0), [])
+
+    def test_a_base_with_merged_work_and_no_review_is_named(self):
+        self.assertEqual(self.gaps([self.task()]),
+                         ['#2: i01/e00/main holds merged work and has no review pull request'])
+
+    def test_a_review_closed_without_merging_is_none(self):
+        self.assertEqual(self.gaps([self.task(), self.review(state='closed')]),
+                         ['#2: i01/e00/main holds merged work and has no review pull request'])
+
+    def test_a_base_no_work_has_merged_into_is_not_named(self):
+        for pulls in ([], [self.task(state='open')], [self.task(state='closed')],
+                      [pr(9, '[I01:E00] Go', base='main', head='i01/e00/w01-go', **self.LANDED)],
+                      [pr(9, '[I01:E00] Go', base='i01/e00/w01-go', head='i01/e00/w01-part', **self.LANDED)]):
+            with self.subTest(pulls=pulls):
+                self.assertEqual(self.gaps(pulls, code=0), [])
+
+    def test_each_long_lived_branch_has_its_own_review(self):
+        pulls = [self.task(), self.task(11, 'workflows'), self.review()]
+        self.assertEqual(self.gaps(pulls, (links(10, 2),)),
+                         ['#2: i01/e00/workflows holds merged work and has no review pull request'])
+        self.assertEqual(self.gaps([*pulls, self.review(12, 'workflows')], (links(10, 2),)),
+                         ['#2: review pull request #12 does not link it'])
+
+    def test_a_pull_request_in_another_repository_is_read_there(self):
+        other = 'o/other'
+        self.assertEqual(self.gaps([self.task(repo=other), self.review()], (links(10, 2),)),
+                         ['#2: o/other:i01/e00/main holds merged work and has no review pull request'])
+        pulls = [self.task(repo=other), self.review(repo=other)]
+        self.assertEqual(self.gaps(pulls), ['#2: review pull request o/other#10 does not link it'])
+        self.assertEqual(self.gaps(pulls, (links(10, 2, repo=other, issue_repo='o/r'),), code=0), [])
+
+    def test_a_repository_with_an_epic_of_the_same_number_keeps_its_own_pull_requests(self):
+        other = 'o/other'
+        own = issue(7, '[I01:E00] Elsewhere: Epic', repo=other)
+        self.assertEqual(self.gaps([self.task(repo=other), self.review(repo=other)], code=0,
+                                   others=((own, 'Ready'),)), [])
+
+    def test_another_epic_s_pull_requests_are_not_this_one_s(self):
+        pulls = [pr(9, '[I01:E01] Go', base='i01/e01/main', head='i01/e01/w01-go', **self.LANDED),
+                 pr(10, '[I02:E00] First', base='main', head='i02/e00/main')]
+        self.assertEqual(self.gaps(pulls, code=0), [])
+
+    def test_a_closed_epic_is_not_named(self):
+        for closed_as in ('completed', 'not_planned'):
+            with self.subTest(closed_as=closed_as):
+                epic = self.epic('closed', closed_as)
+                self.assertEqual(self.gaps([self.task()], epic=epic, code=0), [])
+                self.assertEqual(self.gaps([self.task(), self.review()], epic=epic, code=0), [])
+
+    def test_the_status_of_the_epic_is_as_it_is_with_its_review_linked(self):
+        for held, code in ((), 1), ((links(10, 2),), 0):
+            out = placed(listing(2), [(self.epic(), 'In Progress')], [self.task(), self.review()], held=held, code=code)
+            with self.subTest(held=held):
+                self.assertIn('set #2 [I01:E00] First: Epic: In Progress → Backlog', out)
 
 
 class InitiativeMembership(unittest.TestCase):

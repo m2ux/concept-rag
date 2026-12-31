@@ -63,13 +63,18 @@ names no issue, or names another issue of the repository holding the row. The en
 task it gates keeps the Status it holds, and the run exits 1. Give the missing issue with --others
 to resolve it. An issue outside the initiative's repository prints as owner/repo#number.
 
+Each open epic's review pull request that does not link the epic's issue, and each of its bases holding
+merged work with no review pull request, is unresolved, and the run exits 1. A base is read from its form,
+i07/e00/<branch>, since the run is given no checkout to read the declared long-lived branches in.
+
 An issue from Ready on is assigned to the --assignee user, and one in Backlog has no assignee.
 
 Printed: the gh call for each issue to add, item to remove, Status to set and assignee to add or
 remove, which statuses.py renders within the DELIVERY jurisdiction. Run the calls, fetch the issues
 and items again and re-run: the board is current when nothing is left to do.
 """
-from review_records import checks_problem, epic_check, integrations, load_records, open_finding
+from review_records import (checks_problem, epic_check, integrations, load_records, open_finding, unlinked_reviews,
+                            unreviewed_bases)
 
 import argparse
 import json
@@ -519,6 +524,23 @@ class Board:
         """Those of the epic's integration pull requests still open."""
         return [p for p in self.reviews_of(key) if p['state'] == 'open']
 
+    def review_gaps(self, key: Key, items: Iterable[tuple[Key, dict]]) -> list[str]:
+        """Each review pull request of an open epic that does not link the epic's issue, and each of its bases
+        holding merged work no review pull request carries, in whichever repository. A repository where one of
+        items, the board's issues, is another epic of the same number keeps its own pull requests."""
+        issue = self.issues[key]
+        if issue['state'] != 'open' or not is_epic(issue):
+            return []
+        initiative, epic, _ = tags(issue['title'])
+        apart = {repo for (repo, _), other in items if repo != key[0]
+                 and is_epic(other) and tags(other['title'])[:2] == (initiative, epic)}
+        prs = [p for p in self.pulls.values() if pr_repo(p) not in apart]
+        named = label(key, self.home)
+        return [f'{named}: review pull request {label((pr_repo(p), p["number"]), self.home)} does not link it'
+                for p in unlinked_reviews(prs, initiative, epic, key)] + [
+            f"{named}: {base if repo == self.home else f'{repo}:{base}'} holds merged work and has no review pull request"
+            for repo, base in unreviewed_bases(prs, initiative, epic)]
+
     def finding_holds(self, key: Key) -> str:
         """The first open review of the epic whose agent review holds an open finding, or empty. It holds each
         task needing one of the epic's, as Task Start in artifacts/epic.md states."""
@@ -884,7 +906,10 @@ def main() -> int:
     status = {k: field.settle(s) for k, s in status.items()}
 
     on_board = {}
-    for key, item_id, held, content in board_items(args.items):
+    items = list(board_items(args.items))
+    gaps = [gap for key in epic_ids.values() if key in epics
+            for gap in board.review_gaps(key, [(k, content) for k, _, _, content in items])]
+    for key, item_id, held, content in items:
         on_board[key] = (item_id, held)
         if key not in status and content['state'] == 'closed' and not issue_done(content):
             issues.setdefault(key, content)
@@ -909,8 +934,8 @@ def main() -> int:
         item_id, held = on_board.get(key, (None, None))
         changes.place(key, f"{label(key, home)} {issues[key]['title']}", issues[key],
                       held, wanted, item_id, home)
-    printed = changes.report(unresolved=unresolved, asking=bool(unplaceable))
-    return 1 if unplaceable or review_blocked else printed
+    printed = changes.report(unresolved=unresolved + gaps, asking=bool(unplaceable))
+    return 1 if unplaceable or review_blocked or gaps else printed
 
 
 if __name__ == '__main__':

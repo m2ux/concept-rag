@@ -6,7 +6,9 @@ of a delivery-unit kind kinds.py registers, the kind's review rule decides which
 record current. A record on an epic review whose base carries unmerged prerequisite bases, as carried reads
 them, also names each of those bases with its head. Either rule reads the head and base SHAs and the base
 branch only once validated, so a pull request lacking any of them has no current record. open_finding reads
-whether a pull request's records leave a finding open, whichever head they name.
+whether a pull request's records leave a finding open, whichever head they name. epic_reviews finds an epic's
+review pull requests by their heads, and unlinked_reviews and unreviewed_bases what they leave unlinked and
+uncovered.
 """
 import json
 import re
@@ -14,7 +16,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from initiative_branch import epic_base, merge_target
-from issue_records import pr_repo
+from issue_records import links_issue, pr_repo
 from title_tags import is_epic, tags
 from kinds import Tips, general_review, interface, kind_of
 
@@ -156,6 +158,30 @@ def integrations(epic, prs, declared):
 def open_integrations(epic, prs, declared):
     """Those of the epic's integration pull requests still open, as integrations finds them."""
     return [p for p in integrations(epic, prs, declared) if p.get('state') == 'open']
+
+
+def epic_reviews(prs, initiative, epic, names=None):
+    """The open and merged review pull requests of Ixx:Eyy, in number order: those whose head is one of the
+    epic's bases, in any repository and whatever branch each targets. One closed without merging delivers
+    nothing and is none. names is the declared long-lived branches a base may name, any where it is None."""
+    return sorted((p for p in prs if (p.get('merged_at') or p.get('state') == 'open')
+                   and epic_base((p.get('head') or {}).get('ref') or '', initiative, epic, names)),
+                  key=lambda p: p['number'])
+
+
+def unlinked_reviews(prs, initiative, epic, key, names=None):
+    """The epic's review pull requests, as epic_reviews finds them, whose Development field does not link its
+    issue, key, as Issue Links in artifacts/pull-request.md requires."""
+    return [p for p in epic_reviews(prs, initiative, epic, names) if not links_issue(p, key)]
+
+
+def unreviewed_bases(prs, initiative, epic):
+    """The epic's bases a pull request has merged into and no review pull request has as its head, each as its
+    repository and name. Each base has its own review, one per long-lived branch and repository."""
+    reviewed = {(pr_repo(p), p['head']['ref']) for p in epic_reviews(prs, initiative, epic)}
+    landed = {(pr_repo(p), p['base']['ref']) for p in prs if p.get('merged_at')
+              and epic_base((p.get('base') or {}).get('ref') or '', initiative, epic)}
+    return sorted(landed - reviewed)
 
 
 def carried(repo, base, prerequisites):

@@ -235,7 +235,13 @@ Retain the [Copied Board](../artifacts/board.md#copied-board) after the selected
 
 - [Compute Board Changes](../artifacts/board-status.md#compute-board-changes) from the captured evidence.
 - Fetch each unresolved issue.
-- [Compute Board Changes](../artifacts/board-status.md#compute-board-changes) again, adding the fetched off-board issue records to the retained evidence.
+- For each [review gap](../artifacts/board-status.md#review-gap) it names:
+  - [Confirm Repository Auto-Close](../artifacts/issue.md#confirm-repository-auto-close) for the repository, where the session holds no confirmed setting.
+  - **Unlinked.**
+    - [Link Pull Request to Issue](../artifacts/pull-request.md#link-pull-request-to-issue) with the review pull request and the epic's issue.
+  - **Missing.**
+    - Follow [Review Pull Request](../protocols/review-pull-request.md) for the epic base it names, with the epic's issue, the task pull requests merged into that base, the project checkout, the fetched epic bases, the current [pull request records and issue-link snapshot](../artifacts/epic-issue-body.md#pull-request-evidence), the [initiative record](../artifacts/epic-issue-body.md#initiative-record) and the confirmed auto-close setting, which opens its draft review pull request.
+- [Compute Board Changes](../artifacts/board-status.md#compute-board-changes) again, adding the fetched off-board issue records and the refreshed pull request records and links to the retained evidence.
 
 ##### 3. Apply and Confirm Calls
 

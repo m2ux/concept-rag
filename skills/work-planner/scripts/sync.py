@@ -120,6 +120,7 @@ from kinds import KINDS, interface, kind_of
 from templates import Template
 from issue_records import (ISSUE_URL, PULL_URL, attach_links, completed, issue_done, issue_key, label_names, links_issue,
                            load_issues, pr_repo, records)
+from review_records import unlinked_reviews
 import testplan
 
 COMMIT = re.compile(r'[0-9a-f]{40}')
@@ -644,21 +645,6 @@ def review_changes(prs: list[dict], initiative: str, epic: str, home: str,
     return absent, unevaluable
 
 
-def unlinked_reviews(prs: list[dict], initiative: str, epic: str, key: tuple[str, int]) -> list[str]:
-    """Review pull requests whose Development field does not link the epic's issue.
-
-    A review pull request's head is this epic's base. One that closed without merging delivers
-    nothing and is left out."""
-    lines = []
-    for pr in sorted(prs, key=lambda p: p['number']):
-        head = (pr.get('head') or {}).get('ref') or ''
-        if not epic_base(head, initiative, epic, names=LONG_LIVED):
-            continue
-        if (pr.get('merged_at') or pr.get('state') == 'open') and not links_issue(pr, key):
-            lines.append(f"#{pr['number']} does not link E{epic} #{key[1]}")
-    return lines
-
-
 def passed_criteria(rows, header, by_number) -> set[int]:
     """Criteria supported by every covering task's linked delivery observations.
 
@@ -1048,7 +1034,8 @@ def main() -> int:
         absent, unread = review_changes(prs, initiative, epic, home, args.project)
         report['changes'].extend(absent)
         report['unevaluable'].extend(unread)
-        report['uncited'].extend(unlinked_reviews(prs, initiative, epic, issue_key(issue)))
+        report['uncited'].extend(f"#{pr['number']} does not link E{epic} #{issue['number']}" for pr in
+                                 unlinked_reviews(prs, initiative, epic, issue_key(issue), LONG_LIVED))
         report['target'].extend(misrouted(prs, initiative, epic, declared))
     if delivers == 'epics' and declared:
         home = issue['repository_url'].split('/repos/', 1)[1]

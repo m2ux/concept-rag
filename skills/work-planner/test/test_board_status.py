@@ -99,8 +99,9 @@ class DeliveryDecisions(Documented):
         dropped = issue(5, '[I01:E05] Dropped: Epic', 'closed')
         dropped['state_reason'] = 'not_planned'
         merged = pr(9, '[I01:E00] Go', merged='2026-01-01T00:00:00Z', base='i01/e00/workspace')
-        done = self.changes(self.epic(f"[W01]({url('issues', 3)})"), task, prs=(merged,), held=(links(9, 3),),
-                            others=((dropped, 'Ready'),))
+        review = pr(10, '[I01:E00] First', draft=True, base='workspace', head='i01/e00/workspace')
+        done = self.changes(self.epic(f"[W01]({url('issues', 3)})"), task, prs=(merged, review),
+                            held=(links(9, 3), links(10, 2)), others=((dropped, 'Ready'),))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('set #3 [I01:E00:W01] Go: Task: Backlog → Done', done.stdout)
         self.assertIn('remove #5 [I01:E05] Dropped: Epic (closed, not completed)', done.stdout)
@@ -288,6 +289,15 @@ class BoardDeliveryCallers(unittest.TestCase):
     def test_sync_runs_compute_board_changes_from_board_status(self):
         text = (ROOT / 'modes' / 'sync-mode.md').read_text()
         self.assertEqual(text.count('(../artifacts/board-status.md#compute-board-changes)'), 3)
+
+    def test_sync_settles_each_review_gap_before_it_computes_again(self):
+        text = (ROOT / 'modes' / 'sync-mode.md').read_text()
+        plan = text.split('##### 2. Plan Delivery Changes', 1)[1].split('\n##### ', 1)[0]
+        positions = [plan.index(part) for part in (
+            '(../artifacts/board-status.md#review-gap)', '(../artifacts/issue.md#confirm-repository-auto-close)',
+            '(../artifacts/pull-request.md#link-pull-request-to-issue)', '(../protocols/review-pull-request.md)',
+            '(../artifacts/board-status.md#compute-board-changes) again')]
+        self.assertEqual(positions, sorted(positions))
 
     def test_no_document_reaches_a_retired_target(self):
         retired = re.compile(r'board-delivery\.md#(status-changes|compute-board-changes|compute-dispatch-status'
