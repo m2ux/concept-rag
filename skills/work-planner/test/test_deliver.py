@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from fixtures import (SCRIPTS, WORK_ITEM, commit_branches, declared, git, hotfix, initiative_body, issue, item,
-                      links, pr, run, tooling, url, write_inventory)
+                      links, pr, reviewed, run, tooling, url, write_inventory)
 from test_agent_review import reviewed_pr
 
 sys.path.insert(0, str(SCRIPTS))
@@ -63,8 +63,14 @@ def staged(*entries: tuple[dict, str]) -> list[dict]:
 
 def survey(items: list[dict], prs: list[dict] | None = None, *args: str,
            held: tuple[dict, ...] = (), code: int = 0) -> str:
+    """One survey of the board items and pull requests, whose heads have each passed their review unless args
+    give the review records."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
+        if '--agent-reviews' not in args:
+            passed = [reviewed(p) for p in prs or [] if p.get('base')]
+            (root / 'reviews.json').write_text(json.dumps(passed))
+            args = (*args, '--agent-reviews', str(root / 'reviews.json'))
         items_path, prs_path = root / 'items.json', root / 'prs.json'
         links_path = root / 'links.json'
         items_path.write_text(json.dumps(items))
@@ -1473,12 +1479,13 @@ class KindRegistry(unittest.TestCase):
         pulls = [pr(951, '[S01] Stub Work', body=PLAN, base='workspace')]
         with mock.patch.dict(kinds.KINDS, {'stub': 'stubkind'}), mock.patch.dict(sys.modules, {'stubkind': stub}):
             lines, available, *_ = deliver.kind_units({('o/r', 4): found}, {}, [], 'o/r', TODAY, (), '')
-            merges = deliver.ready_merges({('o/r', 4): found}, {('o/r', 4): 'In Review'}, pulls,
+            passed = deliver.passed_pulls({('o/r', 4): found}, {('o/r', 4): 'In Review'}, pulls,
                                           ('workspace',), 'o/r')
+            merges = deliver.merge_lines(passed, [reviewed(pull) for pull in pulls], '')
         self.assertEqual(available, 1)
         self.assertEqual([line.split(', record')[0] for line in lines],
                          ['  unit S01 #4: unlaned, coverage AC1'])
-        self.assertEqual(merges, ['  merge #951 S01: base workspace'])
+        self.assertEqual(merges, (['  merge #951 S01: base workspace'], []))
 
     def test_each_state_a_kind_reads_prints_its_line(self):
         found = issue(4, '[S01] Stub Work: Run It')

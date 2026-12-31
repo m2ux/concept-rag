@@ -252,5 +252,52 @@ class Moved(unittest.TestCase):
         self.assertIsNone(cycle(pull, [found(clean), clean, {**clean, 'base': 'd' * 40}]).problem)
 
 
+class MergeGate(unittest.TestCase):
+    """deliver.py names a pull request for merging only once its cycle ended clean at its head."""
+
+    def out(self, kind: str, records, draft: bool = False, status: str = 'In Review') -> str:
+        pull = pull_of(kind)
+        pull.update(body=PLAN, draft=draft)
+        clean = reviewed(pull)
+        board = (epic(943, ('W01', 'Queue plan', '', '')), 'In Progress')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, 'reviews.json')
+            path.write_text(json.dumps(records(clean)))
+            return survey(staged(board, (hotfix(4), status)), [pull], '--agent-reviews', str(path),
+                          held=(links(10, 4),) if kind == 'hot-fix' else ())
+
+    def test_a_task_and_a_hot_fix_are_offered_once_it_ends_clean(self):
+        for kind in ('task', 'hot-fix'):
+            with self.subTest(kind=kind):
+                out = self.out(kind, lambda clean: [found(clean), clean])
+                self.assertIn('  merge #10 ', out)
+                self.assertNotIn('  review #10', out)
+
+    def test_every_other_state_is_a_review_line(self):
+        cases = {'missing agent review; review pass 1 is due': lambda clean: [],
+                 'review pass 2 is due': lambda clean: [found(clean)],
+                 'Drops the last key': lambda clean: [found(clean)] * 5 + [clean]}
+        for kind in ('task', 'hot-fix'):
+            for said, records in cases.items():
+                with self.subTest(kind=kind, said=said):
+                    out = self.out(kind, records)
+                    line = next(line for line in out.splitlines() if line.startswith('  review #10 '))
+                    self.assertIn(said, line)
+                    self.assertNotIn('  merge #10', out)
+                    self.assertIn('merge: 0, review: 1', out)
+
+    def test_a_draft_that_passed_is_named_and_not_merged(self):
+        for kind in ('task', 'hot-fix'):
+            with self.subTest(kind=kind):
+                out = self.out(kind, lambda clean: [clean], draft=True)
+                self.assertIn('its review has passed and it is still a draft', out)
+                self.assertNotIn('  merge #10', out)
+
+    def test_a_hot_fix_that_passed_outside_in_review_is_named(self):
+        out = self.out('hot-fix', lambda clean: [clean], status='In Progress')
+        self.assertIn('its review has passed and its issue stands In Progress', out)
+        self.assertNotIn('  merge #10', out)
+
+
 if __name__ == '__main__':
     unittest.main()

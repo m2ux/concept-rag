@@ -51,10 +51,12 @@ a file naming no long-lived branch with an epic base,
 naming why; a hold line for each reserved row; a blocked line for a free row whose dependencies are
 not delivered, whose joined task is unavailable, whose epic a prerequisite holds or whose base lacks one
 of its Prerequisite Heads; an output line for each producer output a row naming another epic's row was read for, naming the output, the consumer commit and whether it is
-available there, or that an open finding on its epic's agent review holds it; a merge line for an open pull request, never a draft, that targets the epic base
-when its test plan has passed, or for an open pull request titled with the tag of an open issue of a
-delivery-unit kind that delivers that issue, as the kind's delivering_pulls reads it, when its test
-plan has passed and the issue's target is one a unit line could name; and an unresolved line for an
+available there, or that an open finding on its epic's agent review holds it; a merge line for each open pull request whose test plan has passed that may merge, and a review line
+naming what each other lacks, among those that target the epic base and those titled with the tag of an
+open issue of a delivery-unit kind that deliver that issue, as the kind's delivering_pulls reads it, into
+a target a unit line could name. A pull request may merge once its head has passed its review cycle, as
+review_records.cycle reads it with --agent-reviews and --project, it is no draft and such an issue stands
+In Review; and an unresolved line for an
 issue not given. A run that met an unresolvable entry, an undeclared row or kind issue, or an
 invalid lane unit exits 1.
 
@@ -75,7 +77,7 @@ a hold line; or an unrecorded line naming its merged delivering pull requests. I
 target, the branch the kind's target reads from its body. An issue naming no target, or an issue of
 --project's repository, as its origin remote names it, whose target the long-lived branches that
 repository's tooling branch declares, as tooling.read_branches reads them, do not include, is printed as an undeclared line naming why, whatever its state,
-and is offered as no unit and no merge. An issue of another repository has a target --project cannot
+and is offered as no unit, merge or review. An issue of another repository has a target --project cannot
 check: it is printed as an unresolved line, offered once a run whose --project is a checkout of its
 repository finds its target declared, and does not fail the run.
 
@@ -97,7 +99,7 @@ inside the folder. Release requires the work item and valid file inventory, both
 record's README. Both write the body to --fix and refuse a row linking a pull request or commit.
 The planning URL comes from --records or an existing planning link in the epic.
 """
-from review_records import carried, linked_record, load_records, rendered_markdown_lines
+from review_records import carried, cycle, linked_record, load_records, rendered_markdown_lines
 
 import argparse
 import json
@@ -285,11 +287,12 @@ def kind_units(issues: dict, status: dict, prs: list[dict], home: str, when: str
     return lines, available, undeclared, held, unrecorded
 
 
-def ready_merges(issues: dict, status: dict, pulls: list[dict], names: tuple[str, ...],
-                 repository: str) -> list[str]:
-    """Open pull requests, never a draft, whose test plan has passed: a task's into its epic base, and
-    one titled with a delivery-unit kind's tag into the target of an open issue of that kind it delivers,
-    standing In Review, when target_fault finds nothing against that target."""
+def passed_pulls(issues: dict, status: dict, pulls: list[dict], names: tuple[str, ...],
+                 repository: str) -> list[tuple[dict, str, str]]:
+    """Each open pull request whose test plan has passed, in number order, with the tag it delivers and the
+    Status that keeps it from merging, if any: a task's into its epic base, and one titled with a delivery-unit
+    kind's tag into the target of an open issue of that kind it delivers, which merges from In Review, when
+    target_fault finds nothing against that target."""
     epics, kinded = {}, {}
     for key, issue in issues.items():
         parsed = tags(issue.get('title') or '')
@@ -298,31 +301,39 @@ def ready_merges(issues: dict, status: dict, pulls: list[dict], names: tuple[str
         if (kind := kind_of(issue)) and issue['state'] == 'open':
             kinded.setdefault(kind, {})[key] = issue
     found = []
-    for pull in pulls:
-        if pull.get('draft') or pull.get('merged_at') or (pull.get('state') or 'open') != 'open':
+    for pull in sorted(pulls, key=lambda p: p['number']):
+        if (pull.get('merged_at') or (pull.get('state') or 'open') != 'open'
+                or not testplan.passed(pull.get('body') or '')):
             continue
-        base = (pull.get('base') or {}).get('ref') or ''
         if kind := kind_of(pull):
             operations = interface(kind)
-            if (any(operations.delivering_pulls([pull], key, issue)
-                    and status.get(key) == 'In Review'
-                    and not target_fault(key, operations.target(issue), names, repository)[0]
-                    for key, issue in kinded.get(kind, {}).items()) and testplan.passed(pull.get('body') or '')):
-                found.append((pull['number'], f"  merge #{pull['number']} {operations.tag(pull)}: base {base}"))
+            held = [status.get(key) or 'off the board' for key, issue in kinded.get(kind, {}).items()
+                    if operations.delivering_pulls([pull], key, issue)
+                    and not target_fault(key, operations.target(issue), names, repository)[0]]
+            if held:
+                found.append((pull, operations.tag(pull), '' if 'In Review' in held else held[0]))
             continue
         matched = PR_REF.match(pull.get('title') or '')
-        if not matched:
+        if not matched or (matched[1], matched[2]) not in epics:
             continue
-        initiative, epic = matched[1], matched[2]
-        if (initiative, epic) not in epics:
-            continue
-        segment = re.fullmatch(rf'i{initiative}/e{epic}/([^/]+)', base)
-        if not segment or segment[1] == RECORDS_BRANCH or (names and segment[1] not in names):
-            continue
-        if not testplan.passed(pull.get('body') or ''):
-            continue
-        found.append((pull['number'], f"  merge #{pull['number']} I{initiative}:E{epic}: base {base}"))
-    return [line for _, line in sorted(found)]
+        segment = re.fullmatch(rf'i{matched[1]}/e{matched[2]}/([^/]+)', (pull.get('base') or {}).get('ref') or '')
+        if segment and segment[1] != RECORDS_BRANCH and (not names or segment[1] in names):
+            found.append((pull, f'I{matched[1]}:E{matched[2]}', ''))
+    return found
+
+
+def merge_lines(passed: list[tuple[dict, str, str]], reviews: list[dict], project: str) -> tuple[list[str], list[str]]:
+    """A merge line for each pull request of passed_pulls whose head has passed its review cycle, as
+    review_records.cycle reads it, and is no draft, and a review line for each other, naming what it lacks."""
+    merges, waiting = [], []
+    for pull, tag, status in passed:
+        read = cycle(pull, reviews, project=project)
+        lacks = (read.problem if read.held else f'{read.problem}; review pass {read.due} is due' if read.problem
+                 else 'its review has passed and its issue stands ' + status if status
+                 else 'its review has passed and it is still a draft' if pull.get('draft') else '')
+        named = f"#{pull['number']} {tag}: base {(pull.get('base') or {}).get('ref')}"
+        (waiting if lacks else merges).append(f'  review {named}: {lacks}' if lacks else f'  merge {named}')
+    return merges, waiting
 
 
 def ordered_epics(board: Board) -> list[tuple[str, int]]:
@@ -483,13 +494,13 @@ def survey(args: argparse.Namespace) -> int:
     undeclared += unnamed
     for line in dict.fromkeys(board.outputs.lines):
         print(f'  output {line}')
-    merging = ready_merges(issues, status, prs, lived, repository)
-    for line in merging:
+    merging, unpassed = merge_lines(passed_pulls(issues, status, prs, lived, repository), board.reviews, args.project)
+    for line in merging + unpassed:
         print(line)
     for note in dict.fromkeys(board.unresolved):
         print(f'  unresolved: {note}')
     print(f'  available: {available}, held: {held}, blocked: {waiting}, '
-          f'unresolvable: {unreadable}, undeclared: {undeclared}, merge: {len(merging)}, '
+          f'unresolvable: {unreadable}, undeclared: {undeclared}, merge: {len(merging)}, review: {len(unpassed)}, '
           f'unrecorded: {unrecorded}, invalid: {invalid}')
     if args.dispatch_plan:
         Path(args.dispatch_plan).write_text(json.dumps(offers, indent=2) + '\n')
