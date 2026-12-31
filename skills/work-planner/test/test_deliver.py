@@ -12,7 +12,7 @@ from unittest import mock
 
 from fixtures import (SCRIPTS, WORK_ITEM, commit_branches, declared, git, hotfix, initiative_body, issue, item,
                       links, pr, run, tooling, url, write_inventory)
-from published_reviews import Reviews, reviewed, reviewed_pr, saved
+from published_reviews import Reviews, check, reviewed, reviewed_pr, saved
 
 sys.path.insert(0, str(SCRIPTS))
 import board  # noqa: E402
@@ -839,8 +839,7 @@ class DispatchStatus(unittest.TestCase):
             items_path, fields_path = root / 'items.json', root / 'fields.json'
             items_path.write_text(json.dumps(entries))
             fields_path.write_text(json.dumps(self.fields(*statuses)))
-            pull, record = reviewed_pr()
-            pull['base']['ref'] = base
+            pull, record = reviewed_pr(base=base)
             prs_path, records_path = root / 'prs.json', root / 'reviews.json'
             prs_path.write_text(json.dumps(pull))
             records_path.write_text(json.dumps(saved([record] if review else [])))
@@ -895,7 +894,7 @@ class DispatchStatus(unittest.TestCase):
     def test_missing_review_prevents_dispatch_handoff(self):
         done = self.place(self.board((epic(943), 'In Progress')), '--review', '943', review=False)
         self.assertNotEqual(done.returncode, 0)
-        self.assertIn('missing agent review', done.stderr)
+        self.assertIn(check(reviewed_pr()[0], []), done.stderr)
         self.assertNotIn('gh api', done.stdout)
 
     def test_a_complete_epic_goes_to_in_review(self):

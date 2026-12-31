@@ -1451,6 +1451,13 @@ class ReviewReferences(unittest.TestCase):
         out = self.run_sync(pulls)
         self.assertIn('references: i01/e00/main (#980) cites #950; merged #950, #951', out)
 
+    def test_a_review_is_known_by_its_head_whatever_its_title(self):
+        for title in ('[I01:E01] Another Epic', 'Integrate the Queue Plan'):
+            with self.subTest(title=title):
+                pulls = [pr(950, '[I01:E00] Queue plan', base='i01/e00/main', merged='2026-09-01T00:00:00Z'),
+                         pr(980, title, base='main', head='i01/e00/main', body='## References\n')]
+                self.assertIn('references: i01/e00/main (#980) cites none; merged #950', self.run_sync(pulls))
+
     def test_a_review_body_with_no_references_names_the_merges(self):
         pulls = [pr(950, '[I01:E00] Work', merged='2026-09-01T00:00:00Z',
                     base='i01/e00/main', head='i01/e00/w01-work'),

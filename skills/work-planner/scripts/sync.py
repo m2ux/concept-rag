@@ -120,7 +120,7 @@ from kinds import KINDS, interface, kind_of
 from templates import Template
 from issue_records import (ISSUE_URL, PULL_URL, attach_links, completed, issue_done, issue_key, label_names, links_issue,
                            load_issues, pr_repo, records)
-from epic_reviews import unlinked_reviews
+from epic_reviews import open_reviews, unlinked_reviews
 import testplan
 
 COMMIT = re.compile(r'[0-9a-f]{40}')
@@ -550,25 +550,21 @@ def references(body: str, repo: str) -> set[int]:
 
 
 def review_references(prs: list[dict], initiative: str, epic: str, home: str) -> list[str]:
-    """Open review pull requests whose References differ from the merges into their base.
+    """Open review pull requests, as epic_reviews finds them, whose References differ from the merges into their base.
 
-    A review pull request's head is an epic base, and the task pull requests merged into that base
-    are what its References cite. A difference is one line naming the cited set and the merged set."""
+    The task pull requests merged into a base are what its review's References cite. A difference is one line
+    naming the cited set and the merged set."""
     landed: dict[tuple[str, str], set[int]] = {}
-    reviews = []
     for pr in prs:
         repo = pr_repo(pr)
         base = (pr.get('base') or {}).get('ref') or ''
-        head = (pr.get('head') or {}).get('ref') or ''
         title = PR_REF.match(pr.get('title') or '')
         if not title or title.groups() != (initiative, epic):
             continue
         if pr.get('merged_at') and epic_base(base, initiative, epic, names=LONG_LIVED):
             landed.setdefault((repo, base), set()).add(pr['number'])
-        if epic_base(head, initiative, epic, names=LONG_LIVED) and pr.get('state') == 'open':
-            reviews.append(pr)
     lines = []
-    for pr in sorted(reviews, key=lambda p: p['number']):
+    for pr in open_reviews(prs, initiative, epic, LONG_LIVED):
         repo = pr_repo(pr)
         key = (repo, (pr.get('head') or {}).get('ref') or '')
         merged, cites = landed.get(key, set()), references(pr.get('body') or '', repo)
@@ -609,18 +605,15 @@ def head_path(span: str, long_lived: str, extensions: set[str], roots: set[str])
 
 def review_changes(prs: list[dict], initiative: str, epic: str, home: str,
                    project: str) -> tuple[list[str], list[str]]:
-    """Open review pull requests whose Changes name a file absent from the head of the base they front.
+    """Open review pull requests, as epic_reviews finds them, whose Changes name a file absent from their head.
 
-    A review pull request's head is an epic base, and its head commit is read in the repository
-    project locates. A span names a path as head_path decides; a path with a directory stands where the
-    head holds a file or a directory at that path, and a bare file name stands anywhere in the tree.
-    Returns a line per absent path, and an unevaluable line per review whose head commit is not given
-    or not held."""
+    The head commit is read in the repository project locates. A span names a path as head_path decides; a path
+    with a directory stands where the head holds a file or a directory at that path, and a bare file name stands
+    anywhere in the tree. Returns a line per absent path, and an unevaluable line per review whose head commit
+    is not given or not held."""
     absent, unevaluable = [], []
-    for pr in sorted(prs, key=lambda p: p['number']):
-        head = pr.get('head') or {}
-        if not (epic_base(head.get('ref') or '', initiative, epic, names=LONG_LIVED) and pr.get('state') == 'open'):
-            continue
+    for pr in open_reviews(prs, initiative, epic, LONG_LIVED):
+        head = pr['head']
         paths = named_files(pr.get('body') or '')
         if not paths:
             continue

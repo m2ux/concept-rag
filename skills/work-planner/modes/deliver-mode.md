@@ -281,7 +281,7 @@ Confirm the supplied reserved folder exists and the unit remains held for this s
 #### 9. Review the Pull Request
 
 - Follow [Review Cycle](../protocols/review-cycle.md) for each pull request the unit opened, with the unit's worktree, every criterion in the unit's Coverage and their validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs).
-- Where it ends without a passed head, report what it provides in the session result, and stop before [Merge](#10-merge).
+- Where it ends without a passed head, report what it provides in the session result, [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) in the project checkout for a hot-fix, and stop before [Merge](#10-merge).
 - For a hot-fix unit, Follow [Issue Delivery](../protocols/issue-delivery.md) for the hot-fix with its [delivering pull request](../artifacts/hotfix.md#delivering-pull-request) and every criterion it carries, then [Settle Hot-fix Board Status](../artifacts/hotfix.md#settle-hot-fix-board-status) in the project checkout. Correct a criterion left unverified on the task branch and repeat this step; report any Status but In Review and stop before [Merge](#10-merge).
 - [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) for the draft with the node id its metadata names, and confirm the [Review State](../artifacts/pull-request.md#review-state) it provides. A failure is reported and stops before [Merge](#10-merge).
 
@@ -299,7 +299,7 @@ Confirm the supplied reserved folder exists and the unit remains held for this s
 
 - For each unsaved issue that arose during delivery, [Populate Standalone Body](../artifacts/standalone-body.md#populate-standalone-body), then [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) with the populated body.
 
-- Follow [Hoist Mode](hoist-mode.md) in the project checkout with those new issue identities, each arising issue an agent review's exclusion saved, and the allowance the brief names, after the pull request is open and epic delivery is recorded.
+- Follow [Hoist Mode](hoist-mode.md) in the project checkout with those new issue identities, each arising issue the review provided, and the allowance the brief names, after the pull request is open and epic delivery is recorded.
 - [Record Plan Change](../artifacts/plan-change.md#record-plan-change) with each placement it applied and each it held.
 
 #### 12. Report the Changes

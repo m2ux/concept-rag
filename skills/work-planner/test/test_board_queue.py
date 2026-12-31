@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from fixtures import SCRIPTS, epic_body, hotfix, initiative_body, issue, item, pr, run, url
-from published_reviews import reviewed, saved
+from published_reviews import reviewed, saved, stale
 
 sys.path.insert(0, str(SCRIPTS))
 import board  # noqa: E402
@@ -853,11 +853,10 @@ class HotFixes(unittest.TestCase):
         self.assertIn('[F05] Key Validation: Reject Bad Keys: In Review → In Progress', out)
 
     def test_a_ticked_hot_fix_without_current_review_evidence_leaves_in_review(self):
-        stale, unreviewed = delivering(951, 4), delivering(952, 5)
-        record = reviewed(stale)
-        stale['head']['sha'] = 'c' * 40
+        lapsed, unreviewed = delivering(951, 4), delivering(952, 5)
+        record = stale(reviewed(lapsed))
         out = queue(staged((ticked(hotfix(4)), 'In Review'), (ticked(hotfix(5)), 'In Review')),
-                    [stale, unreviewed], reviews=[record])
+                    [lapsed, unreviewed], reviews=[record])
         self.assertIn('[F04] Key Validation: Reject Bad Keys: In Review → In Progress', out)
         self.assertIn('[F05] Key Validation: Reject Bad Keys: In Review → In Progress', out)
 

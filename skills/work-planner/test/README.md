@@ -99,7 +99,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 
 | Script | Exercised by |
 | --- | --- |
-| [agent_review](../scripts/agent_review.py) | [test_agent_review](test_agent_review.py), [test_epic_start](test_epic_start.py), [test_review_cycle](test_review_cycle.py) |
+| [agent_review](../scripts/agent_review.py) | [test_agent_review](test_agent_review.py), [test_review_cycle](test_review_cycle.py) |
 | [align](../scripts/align.py) | [test_align](test_align.py) |
 | [board](../scripts/board.py) | [test_board](test_board.py), [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_progress](test_progress.py), [test_shared](test_shared.py) |
 | [board-queue](../scripts/board-queue.py) | [test_advance_decisions](test_advance_decisions.py), [test_board_queue](test_board_queue.py), [test_epic_start](test_epic_start.py), [test_review_cycle](test_review_cycle.py), [test_shared](test_shared.py) |

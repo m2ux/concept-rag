@@ -10,6 +10,7 @@ import json
 import os
 import re
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
@@ -19,6 +20,8 @@ from initiative_branch import carried, integrates
 from issue_records import pr_repo
 from tooling import git
 
+# The one form that names a pull request, its owner and repository in any case.
+PULL = re.compile(r'https://github\.com/[^/\s]+/[^/\s]+/pull/[1-9]\d*')
 # The most review passes that may find something: the pull request is held once the last of them has.
 LIMIT = 5
 
@@ -45,21 +48,28 @@ class Reviews:
 
     def __init__(self, records: list | tuple = (), project: str = ''):
         """records is each pull request's review records in published order, and project the checkout holding
-        their heads and bases."""
+        their heads and bases. A record that names no pull request raises ValueError, since no pull request it may
+        speak against could then be held."""
+        for number, record in enumerate(records, 1):
+            if not isinstance(record, dict) or not _pull(record.get('pull_request')):
+                raise ValueError(f'record {number} names no pull request by its full URL: {json.dumps(record)[:120]}')
         self._records = records
         self._project = project
 
     @classmethod
     def load(cls, path: str | None) -> 'Reviews':
         """The reviews saved at path, as Published Reviews in artifacts/agent-review.md states the file, or none
-        where no path is given."""
+        where no path is given. A file not of that form ends the run with one line saying why."""
         if not path:
             return cls()
-        saved = json.loads(Path(path).read_text())
-        if (not isinstance(saved, dict) or not isinstance(saved.get('records'), list)
-                or not isinstance(saved.get('project'), str) or not saved['project']):
-            raise SystemExit(f'{path}: published reviews are a JSON object of project, a checkout, and records, a list')
-        return cls(saved['records'], saved['project'])
+        try:
+            saved = json.loads(Path(path).read_text(), object_pairs_hook=_named_once)
+            if (not isinstance(saved, dict) or not isinstance(saved.get('records'), list)
+                    or not isinstance(saved.get('project'), str) or not saved['project']):
+                raise ValueError('they are a JSON object of project, a checkout, and records, a list')
+            return cls(saved['records'], saved['project'])
+        except (OSError, ValueError) as fault:
+            raise SystemExit(f'{path}: published reviews cannot be read: {fault}') from None
 
     def passed(self, pull: dict) -> bool:
         """Whether the pull request's head has passed its review."""
@@ -69,10 +79,16 @@ class Reviews:
         """What keeps a finding of the pull request's last record open, whichever head and authors it names, so a
         push leaves it open until a later pass finds nothing; '' when none is. A pull request with no record holds
         none."""
+        if self._records and not _pull(pull.get('html_url')):
+            return 'cannot be matched to a pull request without its full URL'
         made = self._of(pull)
-        if not made or not _found_something(made[-1]):
+        if not made:
             return ''
-        if not made[-1].get('head'):
+        if early := _out_of_order(made):
+            return f'has records out of order: {early}'
+        if not _found_something(made[-1]):
+            return ''
+        if not _head(made[-1]):
             return 'cannot be read'
         return 'has an open finding' + ('' if _authors(made[-1]) else ' and names no authors, so a new review pass is due')
 
@@ -93,23 +109,26 @@ class Reviews:
 
     def _of(self, pull: dict) -> list[dict]:
         """The pull request's own records, in published order."""
-        return [r for r in self._records if isinstance(r, dict) and r.get('pull_request') == pull.get('html_url')]
+        named = _pull(pull.get('html_url'))
+        return [r for r in self._records if _pull(r['pull_request']) == named]
 
     def _passes(self, pull: dict) -> list[dict]:
         """The records of the pull request's review passes, in published order. A record naming no author of what
         it read is no pass. One that could not be read, which names no head, is."""
-        return [r for r in self._of(pull) if _authors(r) or not r.get('head')]
+        return [r for r in self._of(pull) if _authors(r) or not _head(r)]
 
     def _problem(self, pull: dict, awaited: list | tuple) -> str | None:
         """Why the last record leaves the head unpassed, or None when it is a clean pass of it."""
-        if not _web_url(pull.get('html_url')) or not all(isinstance(pull.get(k), dict) for k in ('head', 'base')):
+        if not _pull(pull.get('html_url')) or not all(isinstance(pull.get(k), dict) for k in ('head', 'base')):
             return 'full REST pull request metadata required'
         made = self._of(pull)
         if not made:
             return 'missing agent review'
         record = made[-1]
-        if not record.get('head'):
-            return 'agent review record cannot be read'
+        if early := _out_of_order(made):
+            return f'agent review records out of order: {early}'
+        if not _head(record):
+            return 'the last agent review record cannot be read: it names no head'
         head, base = pull['head'].get('sha'), pull['base'].get('sha')
         if not all(isinstance(s, str) and re.fullmatch(r'[0-9a-f]{40}', s) for s in (head, base)):
             return 'missing current integration head or target SHA'
@@ -127,9 +146,11 @@ class Reviews:
         if (record.get('prerequisites') or {}) != bases:
             named = ', '.join(f'{ref} {sha}' for ref, sha in sorted(bases.items())) or 'none'
             return f'stale agent review: its unmerged prerequisite bases are {named}'
-        for name in ('reviewer', 'reviewed_at', 'scope', 'criteria', 'validation'):
+        for name in ('base', 'reviewer', 'reviewed_at', 'scope', 'criteria', 'validation'):
             if not isinstance(record.get(name), str) or not record[name].strip():
                 return f'incomplete agent review: {name}'
+        if not _made_at(record):
+            return 'incomplete agent review: reviewed_at is no ISO time'
         if not _authors(record):
             return 'incomplete agent review: authors'
         if record['reviewer'].strip().lower() in _authors(record):
@@ -147,6 +168,47 @@ class Reviews:
         return 'unresolved agent review finding' if findings else None
 
 
+def _pull(value) -> str | None:
+    """The pull request a full URL names, or None for a value that is none."""
+    return value.lower() if isinstance(value, str) and PULL.fullmatch(value) else None
+
+
+def _named_once(pairs: list[tuple]) -> dict:
+    """A JSON object, refused where it names a field twice, since reading one would drop the other."""
+    found = dict(pairs)
+    if len(found) < len(pairs):
+        names = [name for name, _ in pairs]
+        raise ValueError(f'one object names {next(n for n in names if names.count(n) > 1)} twice')
+    return found
+
+
+def _head(record: dict) -> str:
+    """The head the record names, or '' where it names none, which makes it one that could not be read."""
+    head = record.get('head')
+    return head if isinstance(head, str) else ''
+
+
+def _made_at(record: dict) -> tuple[datetime, bool] | None:
+    """When the pass was made and whether its time of day is given, or None where the record gives no ISO time."""
+    said = record.get('reviewed_at')
+    try:
+        at = datetime.fromisoformat(said.strip().replace('Z', '+00:00'))
+    except (AttributeError, ValueError):
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc), len(said.strip()) > len('2026-12-31')
+
+
+def _out_of_order(made: list[dict]) -> str:
+    """Why the last record listed is not the last one made, or '' when none before it was made after it. Two are
+    compared by date where either gives no time of day."""
+    last = _made_at(made[-1])
+    for record in made[:-1]:
+        at = _made_at(record)
+        if at and last and (at[0] > last[0] if at[1] and last[1] else at[0].date() > last[0].date()):
+            return f"the last is of {made[-1]['reviewed_at']} and one before it of {record['reviewed_at']}"
+    return ''
+
+
 def _web_url(value) -> bool:
     return isinstance(value, str) and urlparse(value).scheme == 'https' and bool(urlparse(value).netloc)
 
@@ -161,7 +223,7 @@ def _authors(record: dict) -> list[str]:
 
 def _found_something(record: dict) -> bool:
     """Whether the pass found something. One that could not be read, or lists no findings, counts as having."""
-    return not record.get('head') or record.get('findings') != []
+    return not _head(record) or record.get('findings') != []
 
 
 def only_took_base(project: str, since: str, head: str, base: str) -> bool:

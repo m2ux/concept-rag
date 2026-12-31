@@ -138,7 +138,6 @@ ASKED = {
     'protocols/review-cycle.md': 1,            # whether a pass is due
     'protocols/task-pull-request-merge.md': 1,  # the merge
     'protocols/epic-integration.md': 2,        # whether there is anything to do, and the handoff
-    'modes/sync-mode.md': 1,                   # an initiative review leaving draft
     'artifacts/hotfix.md': 1,                  # the hot-fix's Status
 }
 

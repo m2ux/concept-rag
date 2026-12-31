@@ -1,6 +1,6 @@
 # Review Cycle
 
-One pull request taken through review passes until its head passes, or held as a draft with its open findings. Every review of a pull request follows it, and its caller supplies the [Review Inputs](../artifacts/agent-review.md#review-inputs) and takes what a passed head admits.
+One pull request taken through review passes until its head passes, or held with its open findings, and a draft for as long as it has not passed. Every review of a pull request follows it, and its caller supplies the [Review Inputs](../artifacts/agent-review.md#review-inputs) and takes what a passed head admits.
 
 Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conventions](../conventions.md).
 
@@ -10,6 +10,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 - [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for the pull request, which reads the passes already made, in whichever session, from their records. Unreadable metadata, or a closed pull request, is provided as [Failure](../artifacts/pull-request.md#failure), and the cycle stops:
   - A head that has passed ends the cycle. Provide it with its record.
+  - For any other, first [Return to Draft](../artifacts/pull-request.md#return-to-draft), so that nobody merges it while it has not passed.
   - A held pull request goes to [Hold](#5-hold).
   - Where a finding of the last record has neither a pushed fix nor a reason against it, go to [Settle the Findings](#4-settle-the-findings).
   - Otherwise [Make the Pass](#2-make-the-pass).
@@ -27,7 +28,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 3. Record the Pass
 
-- For each excluded observation, [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) for a new arising standalone issue with no agent-engineering prefix, placed as its [Placement](../artifacts/standalone-body.md#placement) states. One with an unresolved classification, missing evidence or an unsaved issue is a finding.
+- For each excluded observation, [Save Tracker Issue](../artifacts/issue.md#save-tracker-issue) for a new arising standalone issue with no agent-engineering prefix, placed as its [Placement](../artifacts/standalone-body.md#placement) states. One with an unresolved classification, missing evidence or an unsaved issue is a finding. However the cycle ends, provide each issue so saved.
 - Write the pass's [Review Record](../artifacts/agent-review.md#review-record) after each earlier one of the pull request.
 - [Populate Planning Record](../artifacts/planning-record.md#populate-planning-record) with it in the supplied folder, [Publish Planning Record](../artifacts/planning-record.md#publish-planning-record), and [Publish Pull Request](../artifacts/pull-request.md#publish-pull-request) to link it from the body beside the earlier ones. An [Open Finding](../artifacts/agent-review.md#open-finding) is published before its fix, so that whatever it holds waits.
 
@@ -42,6 +43,5 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 5. Hold
 
-- [Return to Draft](../artifacts/pull-request.md#return-to-draft) for the pull request, which merges nowhere while it is held.
-- Provide its confirmed draft state and each open finding for the user.
+- Provide the pull request's confirmed draft state and each open finding for the user. It merges nowhere while it is held.
 - Once its passes are used up, no further one is made, and the user has two ways on: they merge it themselves, or it is closed and a replacement opened from the same branch, which starts a cycle of its own.

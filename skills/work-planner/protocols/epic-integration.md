@@ -58,7 +58,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 3. Hand Off
 
-- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for the review. Where it has not passed, a tip moved since: [Withdraw the Review](#withdraw-the-review), then go back to [Refresh and Validate](#2-refresh-and-validate).
+- [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for the review. Where it has not passed, report the reason it gives, [Withdraw the Review](#withdraw-the-review), then go back to [Refresh and Validate](#2-refresh-and-validate).
 - For a review with [Awaited Reviews](../artifacts/pull-request.md#awaited-reviews), provide the draft with its verified head and each of them, and stop. The user merges those first.
 - Provide the ready review pull request to the user with its verified head, target, [Epic Readiness](../artifacts/pull-request.md#epic-readiness) and [Review Eligibility](../artifacts/agent-review.md#review-eligibility), and return.
 - The user reviews and merges the review pull request, as [Merge Permission](../artifacts/pull-request.md#merge-permission) states, and the epic's sync records the merge once it lands.

@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 from fixtures import GIT, SCRIPTS, git, hotfix, links, pr, run
-from published_reviews import Reviews, cycle, open_finding, reviewed, saved
+from published_reviews import Reviews, cycle, dated, open_finding, reviewed, saved
 from test_board_queue import queue_arguments, ticked
 from test_deliver import PLAN, epic, staged, survey
 
@@ -157,7 +157,17 @@ class OpenFinding(unittest.TestCase):
         self.assertFalse(open_finding(pull, []))
         self.assertFalse(open_finding(pull, [found(clean), clean]))
         self.assertEqual(open_finding(pull, [clean, found(clean)]), 'has an open finding')
-        self.assertEqual(open_finding(pull, [clean, {'pull_request': pull['html_url']}]), 'cannot be read')
+        unread = {'pull_request': pull['html_url']}
+        for records in ([unread], [clean, unread]):
+            self.assertEqual(open_finding(pull, records), 'cannot be read')
+        self.assertFalse(open_finding(pull, [unread, clean]))
+        self.assertTrue(open_finding(pull, [{**clean, 'findings': None}]))
+
+    def test_it_is_read_whichever_head_the_record_names(self):
+        pull = pull_of('epic')
+        clean = reviewed(pull)
+        self.assertTrue(open_finding(pull, [clean, found(clean, 'd' * 40)]))
+        self.assertFalse(open_finding(pull, [{**clean, 'head': 'd' * 40}]))
 
     def test_a_record_naming_no_author_holds_one_open_and_uses_no_pass(self):
         pull = pull_of('epic')
@@ -165,6 +175,156 @@ class OpenFinding(unittest.TestCase):
         self.assertEqual(open_finding(pull, [bare]),
                          'has an open finding and names no authors, so a new review pass is due')
         self.assertEqual(cycle(pull, [bare]).used, 0)
+
+
+class CarriedBases(unittest.TestCase):
+    """The review of an epic built on unmerged ones holds for the heads of theirs its record names."""
+
+    def setUp(self):
+        self.first = pr(10, '[I07:E00] Integration', base='main', head='i07/e00/main')
+        self.second = pr(11, '[I07:E01] Integration', base='main', head='i07/e01/main')
+        reviewed(self.first, 'e' * 40)
+        self.clean = reviewed(self.second)
+
+    def problem(self, named: dict | None, *awaited: dict) -> str | None:
+        record = {**self.clean, **({'prerequisites': named} if named is not None else {})}
+        return cycle(self.second, [record], awaited=awaited).problem
+
+    def test_a_record_naming_each_at_its_head_passes(self):
+        self.assertIsNone(self.problem({'i07/e00/main': 'e' * 40}, self.first))
+        self.assertIsNone(self.problem(None))
+
+    def test_a_changed_an_unnamed_and_a_merged_one_each_leave_it_unpassed(self):
+        for case, named, awaited in (('changed', {'i07/e00/main': 'f' * 40}, [self.first]), ('unnamed', None, [self.first]),
+                                     ('merged', {'i07/e00/main': 'e' * 40}, [])):
+            with self.subTest(case=case):
+                self.assertIn('stale agent review: its unmerged prerequisite bases are '
+                              + (f"i07/e00/main {'e' * 40}" if awaited else 'none'), self.problem(named, *awaited))
+
+    def test_each_further_down_is_named_too(self):
+        top = pr(12, '[I07:E02] Integration', base='main', head='i07/e02/main')
+        clean = reviewed(top)
+        heads = {'i07/e00/main': 'e' * 40, 'i07/e01/main': 'a' * 40}
+        given = [self.first, self.second]
+        self.assertIsNone(cycle(top, [{**clean, 'prerequisites': heads}], awaited=given).problem)
+        self.assertIn('stale', cycle(top, [{**clean, 'prerequisites': {'i07/e01/main': 'a' * 40}}], awaited=given).problem)
+
+    def test_one_on_another_branch_is_carried_by_none(self):
+        self.first['head']['ref'], self.first['base']['ref'] = 'i07/e00/workflows', 'workflows'
+        self.assertIsNone(self.problem(None, self.first))
+
+    def test_the_command_takes_them(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second, reviews = (Path(tmp, name) for name in ('first.json', 'second.json', 'reviews.json'))
+            first.write_text(json.dumps(self.first))
+            second.write_text(json.dumps(self.second))
+            reviews.write_text(json.dumps(saved([{**self.clean, 'prerequisites': {'i07/e00/main': 'e' * 40}}])))
+            given = ('agent_review.py', '--pr', str(second), '--agent-reviews', str(reviews))
+            self.assertEqual(run(*given, '--prerequisites', str(first)).returncode, 0)
+            self.assertIn('its unmerged prerequisite bases are none', run(*given).stdout)
+
+
+class EveryRecordCounts(unittest.TestCase):
+    """A record that cannot be read or matched blocks with one line that says which, and is never passed over."""
+
+    def setUp(self):
+        self.pull = pull_of('task')
+        self.clean = reviewed(self.pull)
+        self.found = found(self.clean, self.clean['head'])
+
+    def command(self, content: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            pull, reviews = Path(tmp, 'pr.json'), Path(tmp, 'reviews.json')
+            pull.write_text(json.dumps(self.pull))
+            reviews.write_text(content)
+            return run('agent_review.py', '--pr', str(pull), '--agent-reviews', str(reviews))
+
+    def test_an_entry_that_names_no_pull_request_refuses_the_file_and_is_named(self):
+        entries = {'a record file nested whole': [self.found], 'nothing': None, 'text': 'unread', 'a number': 7,
+                   'no name': {k: v for k, v in self.found.items() if k != 'pull_request'}}
+        for name in ('', None, 10, 'o/r#10', '#10', f"{self.pull['html_url']}/", f"{self.pull['html_url']}/files",
+                     f"{self.pull['html_url']}#issuecomment-1", self.pull['html_url'].replace('https', 'http'),
+                     self.pull['html_url'].replace('github.com/', 'api.github.com/repos/'),
+                     self.pull['html_url'].replace('/pull/', '/issues/'), f" {self.pull['html_url']}"):
+            entries[f'named {name!r}'] = {**self.found, 'pull_request': name}
+        for case, entry in entries.items():
+            for records, number in (([self.clean, entry], 2), ([entry, self.clean], 1), ([entry], 1)):
+                with self.subTest(case=case, number=number):
+                    done = self.command(json.dumps(saved(records)))
+                    self.assertEqual(done.returncode, 1, done.stdout)
+                    self.assertEqual(done.stdout, '')
+                    self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
+                    self.assertIn(f'record {number} names no pull request', done.stderr)
+
+    def test_a_file_that_cannot_be_read_is_refused_in_one_line(self):
+        whole = json.dumps(saved([self.clean]))
+        for content in ('', '{', whole + whole, whole[:-1] + ', "records": []}',
+                        whole.replace('"findings": []', '"findings": [{}], "findings": []')):
+            with self.subTest(content=content[-40:]):
+                done = self.command(content)
+                self.assertEqual(done.returncode, 1, done.stdout)
+                self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
+                self.assertIn('published reviews cannot be read', done.stderr)
+
+    def test_an_owner_and_repository_match_in_any_case(self):
+        named = {**self.found, 'pull_request': 'https://github.com/O/R/pull/10'}
+        self.assertIn('unresolved', cycle(self.pull, [self.clean, named]).problem)
+        self.assertEqual(open_finding(self.pull, [named]), 'has an open finding')
+
+    def test_a_field_of_the_wrong_type_or_missing_blocks_in_one_line(self):
+        for field in (*self.clean,):
+            for value in (None, '', 7, True, [], {}, [[]], ['x'], {'a': 1}, 'absent'):
+                changed = {k: v for k, v in self.clean.items() if k != field} if value == 'absent' else {
+                    **self.clean, field: value}
+                if field == 'pull_request' or changed == self.clean or (field, value) == ('authors', ['x']):
+                    continue
+                with self.subTest(field=field, value=value):
+                    done = self.command(json.dumps(saved([changed])))
+                    self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                    self.assertEqual(done.stderr, '')
+                    self.assertEqual(len(done.stdout.splitlines()), 1, done.stdout)
+
+    def test_an_unknown_severity_or_a_finding_of_no_known_form_blocks(self):
+        for listed in ([{**FOUND, 'severity': 'none'}], [{'description': 'x'}], ['x'], [None], 'none', {}, 0, False):
+            with self.subTest(findings=listed):
+                record = {**self.clean, 'findings': listed}
+                self.assertIsNotNone(cycle(self.pull, [record]).problem)
+                self.assertTrue(open_finding(self.pull, [record]))
+
+    def test_a_head_that_is_no_text_is_a_record_that_cannot_be_read(self):
+        for head in (None, 7, [], ['a'], {'sha': 'a'}):
+            with self.subTest(head=head):
+                record = {**self.clean, 'head': head}
+                self.assertIn('cannot be read', cycle(self.pull, [record]).problem)
+                self.assertEqual(open_finding(self.pull, [record]), 'cannot be read')
+
+    def test_a_last_record_made_before_an_earlier_one_blocks_as_out_of_order(self):
+        for first, last, ordered in (('2026-12-31T10:00:00Z', '2026-12-31T09:00:00Z', False),
+                                     ('2026-12-31T10:00:00+02:00', '2026-12-31T09:00:00Z', True),
+                                     ('2026-12-31', '2026-12-30T09:00:00Z', False),
+                                     ('2026-12-31T10:00:00Z', '2026-12-31', True),
+                                     ('2026-12-31T10:00:00Z', '2026-12-31T10:00:00Z', True)):
+            with self.subTest(first=first, last=last):
+                records = [dated(self.found, first), dated(self.clean, last)]
+                self.assertEqual(cycle(self.pull, records).problem is None, ordered)
+                self.assertEqual(open_finding(self.pull, records) == '', ordered)
+                if not ordered:
+                    self.assertIn('out of order', cycle(self.pull, records).problem)
+        self.assertIn('reviewed_at', cycle(self.pull, [dated(self.clean, 'yesterday')]).problem)
+
+    def test_a_repeated_record_never_lifts_a_finding(self):
+        early, late = '2026-12-31T09:00:00Z', '2026-12-31T10:00:00Z'
+        clean, later = dated(self.clean, early), dated(self.found, late)
+        for records in ([clean, later, later], [clean, later, clean]):
+            self.assertIsNotNone(cycle(self.pull, records).problem)
+            self.assertTrue(open_finding(self.pull, records))
+
+    def test_a_pull_request_that_names_itself_in_no_known_form_passes_nothing(self):
+        for name in (None, '', 'o/r#10', 'https://api.github.com/repos/o/r/pulls/10'):
+            with self.subTest(name=name):
+                pull = {**self.pull, 'html_url': name}
+                self.assertIn('full REST', cycle(pull, [self.clean]).problem)
+                self.assertIn('cannot be matched', open_finding(pull, [self.clean]))
 
 
 class Moved(unittest.TestCase):
@@ -434,13 +594,35 @@ class OneOwner(unittest.TestCase):
     def test_a_recorded_finding_is_settled_before_another_pass(self):
         """The routes out of the first step, in order: a finding nobody answered never reaches a new pass."""
         routes = re.findall(r'(?m)^  - (.*)$', self.step(1))
-        self.assertEqual(len(routes), 4)
-        for route, held in zip(routes, (r'^A head that has passed ends the cycle', r'^A held .*\(#5-hold\)',
+        self.assertEqual(len(routes), 5)
+        for route, held in zip(routes, (r'^A head that has passed ends the cycle',
+                                        r'^For any other, first \[Return to Draft\]', r'^A held .*\(#5-hold\)',
                                         r'finding of the last record has neither a pushed fix nor a reason against it, '
                                         r'go to .*\(#4-settle-the-findings\)',
                                         r'^Otherwise \[Make the Pass\]\(#2-make-the-pass\)')):
             with self.subTest(route=route):
                 self.assertRegex(route, held)
+
+    def test_a_pull_request_that_has_not_passed_is_returned_to_draft_here_alone(self):
+        """Epic Integration withdraws a handoff for its own reasons, and no caller says it of a review."""
+        called = {str(path.relative_to(ROOT)): len(re.findall(r'\[Return to Draft\]\(', path.read_text()))
+                  for path in documents() if '[Return to Draft](' in path.read_text()}
+        self.assertEqual(called, {'protocols/review-cycle.md': 1, 'protocols/epic-integration.md': 1})
+        for path in documents():
+            if 'test' not in path.relative_to(ROOT).parts:
+                with self.subTest(file=str(path.relative_to(ROOT))):
+                    self.assertNotRegex(path.read_text(), r'(?i)not passed[^.\n]*\.? *(?:and )?leave it a draft')
+
+    def test_the_cycle_provides_the_issues_it_saved(self):
+        self.assertRegex(self.step(3), r'Save Tracker Issue.*However the cycle ends, provide each issue so saved\.')
+        mode = (ROOT / 'modes' / 'deliver-mode.md').read_text()
+        self.assertIn('each arising issue the review provided', mode)
+        self.assertNotRegex(mode, r'(?i)exclu(?:sion|ded)')
+
+    def test_a_handoff_passes_on_the_reason_it_is_given(self):
+        text = (ROOT / 'protocols' / 'epic-integration.md').read_text()
+        self.assertRegex(text, r'Where it has not passed, report the reason it gives, \[Withdraw the Review\]')
+        self.assertNotIn('a tip moved', text)
 
     def test_a_later_pass_is_given_the_earlier_findings_and_checks_them(self):
         text = self.step(2)

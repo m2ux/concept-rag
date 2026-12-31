@@ -172,7 +172,6 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Update Initiative Branch](../artifacts/delivery-branches.md#update-initiative-branch) with the project checkout of the repository holding it, that branch and the initiative JSON.
   - On a [Failure](../artifacts/delivery-branches.md#failure) it provides, a conflict included, report it to the user as a blocker and continue with the next branch. That branch's review is neither opened nor handed off until the failure is resolved.
   - [Review Pull Request](../protocols/review-pull-request.md) for its [initiative review](../artifacts/pull-request.md#initiative-review), with the open pull request the finding names when there is one, the initiative JSON, every linked epic record, the initiative's [pull request records](../artifacts/initiative-issue-body.md#pull-request-records), the project checkout, the confirmed auto-close setting and the provided delivery findings.
-  - Where the branch's merge is the only condition those [Delivery Findings](../artifacts/initiative.md#delivery-findings) leave unmet, Follow [Review Cycle](../protocols/review-cycle.md) for the review it provides, with the initiative branch's checkout, the delivered criteria and their validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs). Where it ends without a passed head, report what it provides to the user.
   - The review's merge is a condition of the initiative's completion, as [Delivery State](../artifacts/initiative.md#delivery-state) states.
 
 #### Close Complete Initiative
@@ -265,8 +264,8 @@ Retain [Confirmed Statuses](../artifacts/board-delivery.md#confirmed-statuses) a
 
 #### Initiative Review Handoff
 
-- For each open initiative review whose initiative the board confirms In Review, or whose board is confirmed absent:
-  - [Validate Agent Review](../artifacts/agent-review.md#validate-agent-review) in the project checkout for it. Where it has not passed, report why and leave it a draft.
+- For each open initiative review whose initiative the board confirms In Review, or whose board is confirmed absent with every criterion ticked:
+  - Follow [Review Cycle](../protocols/review-cycle.md) for it, with the initiative branch's checkout, the delivered criteria and their validation evidence as its [Review Inputs](../artifacts/agent-review.md#review-inputs). Where it ends without a passed head, report what it provides to the user and continue with the next.
   - [Read Pull Request State](../artifacts/pull-request.md#read-pull-request-state) for its fresh metadata.
   - For a draft that has passed, [Mark Review Ready](../artifacts/pull-request.md#mark-review-ready) with its node id, as [State](../artifacts/pull-request.md#state) orders the two.
   - Provide the ready review to the user, who reviews and merges it, as [Merge Permission](../artifacts/pull-request.md#merge-permission) states.

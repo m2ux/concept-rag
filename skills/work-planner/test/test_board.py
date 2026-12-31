@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from fixtures import SCRIPTS, epic_body, initiative_body, issue, item, links, pr, run, url
-from published_reviews import reviewed_pr, saved
+from published_reviews import check, reviewed_pr, saved, stale
 
 sys.path.insert(0, str(SCRIPTS))
 from board import Board, Resolution  # noqa: E402
@@ -575,7 +575,7 @@ class InitiativeStatus(unittest.TestCase):
         self.assertIn('set #2 [I01:E00] First: Epic: Backlog → In Progress', out)
         self.assertNotIn('→ In Review', out)
 
-    def test_current_review_moves_epic_to_review_and_changed_target_retracts_it(self):
+    def test_a_passed_review_moves_the_epic_to_review_and_one_that_has_not_passed_retracts_it(self):
         epic = issue(2, '[I01:E00] First: Epic',
                      body=epic_body(('[W01](https://github.com/o/r/pull/9)', 'Go', ''))
                      .replace('- [ ] **AC1.**', '- [x] **AC1.**'))
@@ -586,13 +586,12 @@ class InitiativeStatus(unittest.TestCase):
                              held=(links(10, 2),), reviews=(record,),
                              statuses=('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'))
         self.assertIn('In Progress → In Review', out)
-        pull['base']['sha'] = 'c' * 40
         out = self.open_pair('In Progress', 'In Review', epic,
                              json.dumps(merged) + '\n' + json.dumps(pull),
-                             held=(links(10, 2),), reviews=(record,), code=1,
+                             held=(links(10, 2),), reviews=(stale(record),), code=1,
                              statuses=('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'))
         self.assertIn('In Review → In Progress', out)
-        self.assertIn('stale agent review', out)
+        self.assertIn(check(pull, [stale(record)]), out)
 
     def test_ticked_criteria_without_agent_review_hold_epic_in_progress(self):
         epic = issue(2, '[I01:E00] First: Epic',
@@ -784,14 +783,13 @@ class EpicActivity(unittest.TestCase):
                      held=(links(10, 2),))
         self.assertIn('set #2 [I01:E00] First: Epic: In Progress → In Review', out)
 
-    def test_stale_review_holds_an_active_completed_epic_in_progress(self):
+    def test_a_review_that_has_not_passed_holds_an_active_completed_epic_in_progress(self):
         epic = issue(2, '[I01:E00] First: Epic',
                      body=ticked(epic_body((f'[W01]({RECORD})', 'Go', ''))))
         pull, record = reviewed_pr('01:E00')
-        pull['head']['sha'] = 'c' * 40
-        out = placed(listing(2), [(epic, 'In Review')], [pull], 'In Progress', reviews=(record,), code=1)
+        out = placed(listing(2), [(epic, 'In Review')], [pull], 'In Progress', reviews=(stale(record),), code=1)
         self.assertIn('set #2 [I01:E00] First: Epic: In Review → In Progress', out)
-        self.assertIn('stale agent review', out)
+        self.assertIn(check(pull, [stale(record)]), out)
 
 
 class EpicReviews(unittest.TestCase):

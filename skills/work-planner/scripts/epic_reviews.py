@@ -39,6 +39,11 @@ def epic_reviews(prs, initiative, epic, names=None):
                   key=lambda p: p['number'])
 
 
+def open_reviews(prs, initiative, epic, names=None):
+    """Those of the epic's review pull requests still open, as epic_reviews finds them."""
+    return [p for p in epic_reviews(prs, initiative, epic, names) if p.get('state') == 'open']
+
+
 def unlinked_reviews(prs, initiative, epic, key, names=None):
     """The epic's review pull requests, as epic_reviews finds them, whose Development field does not link its
     issue, key, as Issue Links in artifacts/pull-request.md requires."""
