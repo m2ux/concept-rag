@@ -27,7 +27,7 @@ def compute(snapshot, unplanned=()):
         extra = [arg for identity in (*snapshot['unplanned'], *unplanned) for arg in ('--unplanned', identity)]
         return run('board-queue.py', '--items', str(directory / 'items.json'),
                    '--prs', str(directory / 'prs.json'), '--links', str(directory / 'links.json'),
-                   '--agent-reviews', str(directory / 'reviews.json'),
+                   '--agent-reviews', str(directory / 'reviews.json'), '--project', str(directory),
                    '--board', 'users/o/projectsV2/9', '--fields', str(directory / 'fields.json'),
                    '--out', str(directory / 'out'), '--assignee', 'me', *extra)
 

@@ -199,6 +199,7 @@ class HotfixDecisions(Documented):
                 {'repo': 'o/r', 'number': p['number'], 'closingIssuesReferences': p['closingIssuesReferences']}
                 for p in prs]),
             'review-records-file': self.snapshot('reviews.json', list(reviews)),
+            'checkout': str(self.root),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),
@@ -228,6 +229,7 @@ class HotfixDecisions(Documented):
             'pull-request-records-file': self.snapshot('prs.json', json.dumps(delivering(951, 4)) + '\n'),
             'issue-link-snapshot-file': self.snapshot('links.json', '{'),
             'review-records-file': self.snapshot('reviews.json', []),
+            'checkout': str(self.root),
             'board-identity': 'users/o/projectsV2/9',
             'board-fields-file': self.snapshot('fields.json', FIELDS),
             'output-directory': str(self.root / 'calls'),

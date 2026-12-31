@@ -31,7 +31,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 4. Plan
 
-- [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) for the selected board.
+- [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) in the project checkout for the selected board.
 
 - Include every resolved off-board issue file and confirmed unplanned initiative identity.
 
@@ -40,7 +40,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - For each unresolved issue reference:
   - [Read Tracker Issue](../artifacts/issue.md#read-tracker-issue) into a file.
   - Add the provided file to the resolved off-board issue files.
-- [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) for the selected board with the retained published review snapshot, retaining resolved issue files and confirmed unplanned initiative identities.
+- [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) in the project checkout for the selected board with the retained published review snapshot, retaining resolved issue files and confirmed unplanned initiative identities.
 - Repeat while references remain unresolved; an unavailable issue leaves the queue pending.
 
 ### 6. Resolve Queue Decisions
@@ -73,7 +73,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
   - [Read Board State](../artifacts/board.md#read-board-state) again.
   - Check that the refreshed board items confirm every saved priority-label addition.
   - On an unavailable or disagreeing readback, provide the discrepancy with the pending queue and stop this continuation.
-  - [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) for the selected board using refreshed board items and the retained pull request, issue-link and published review snapshots, retaining resolved issue files and confirmed unplanned initiative identities.
+  - [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) in the project checkout for the selected board using refreshed board items and the retained pull request, issue-link and published review snapshots, retaining resolved issue files and confirmed unplanned initiative identities.
   - Resolve any further missing evidence through [Resolve Missing Evidence](#5-resolve-missing-evidence).
 
 - Repeat this step while an answer leaves a further decision pending.
@@ -85,7 +85,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 - Once the queue is [complete](../artifacts/board-queue.md#completeness), run each proposed Status and assignee call it provided.
 
 - [Read Board State](../artifacts/board.md#read-board-state) again.
-- [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) for the selected board using refreshed board items and the retained pull request, issue-link and published review snapshots, retaining resolved issue files and confirmed unplanned initiative identities.
+- [Compute Board Queue](../artifacts/board-queue.md#compute-board-queue) in the project checkout for the selected board using refreshed board items and the retained pull request, issue-link and published review snapshots, retaining resolved issue files and confirmed unplanned initiative identities.
 - Resolve new missing evidence or decisions through [Resolve Missing Evidence](#5-resolve-missing-evidence) and [Resolve Queue Decisions](#6-resolve-queue-decisions).
 - Repeat this step until the refreshed queue is complete and contains no further call.
 

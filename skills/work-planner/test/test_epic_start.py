@@ -145,8 +145,8 @@ class Chain(unittest.TestCase):
         """The board queue."""
         paths = self.write()
         done = run('board-queue.py', '--items', paths['items'], '--prs', paths['prs'], '--links', paths['links'],
-                   '--agent-reviews', paths['reviews'], '--board', 'users/o/projectsV2/9', '--fields',
-                   paths['fields'], '--out', str(self.root / 'out'), '--assignee', 'me')
+                   '--agent-reviews', paths['reviews'], '--project', str(self.checkout), '--board', 'users/o/projectsV2/9',
+                   '--fields', paths['fields'], '--out', str(self.root / 'out'), '--assignee', 'me')
         self.assertEqual(done.stderr, '')
         return done.stdout
 

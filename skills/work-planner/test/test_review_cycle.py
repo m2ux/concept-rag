@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from fixtures import GIT, SCRIPTS, git, hotfix, links, pr, reviewed, run
+from test_board_queue import queue_arguments, ticked
 from test_deliver import PLAN, epic, staged, survey
 
 sys.path.insert(0, str(SCRIPTS))
@@ -163,6 +164,7 @@ class Moved(unittest.TestCase):
         git(self.at, 'commit', '--allow-empty', '-m', 'start')
         self.commit('shared.txt', 'one\n')
         git(self.at, 'branch', 'work')
+        git(self.at, 'branch', 'tooling')
         self.reviewed = self.commit('work.txt', 'work\n', 'work')
         self.advance('other.txt', 'other\n')
 
@@ -259,6 +261,26 @@ class Moved(unittest.TestCase):
         self.assertEqual(bare.returncode, 1)
         self.assertIn('stale', bare.stdout)
         self.assertIn('review pass 1 is due', bare.stdout)
+
+    def test_the_queue_and_the_delivery_plan_read_it_alike(self):
+        """A hot-fix that only took its base in stays In Review and is offered for merging, from one check."""
+        pull = pull_of('hot-fix')
+        pull.update(body=PLAN, **links(10, 4))
+        record = reviewed(pull, self.reviewed)
+        board = staged((ticked(hotfix(4)), 'In Review'))
+        git(self.at, 'remote', 'add', 'origin', 'https://github.com/o/r.git')
+        (self.at / 'config').mkdir()
+        git(self.at, 'update-ref', 'refs/remotes/origin/workspace', self.commit('config/branches', 'main\n', 'tooling'))
+        for head, stands in ((self.merge(), True), (self.commit('more.txt', 'more\n', 'work'), False)):
+            pull['head']['sha'] = head
+            with self.subTest(stands=stands), tempfile.TemporaryDirectory() as tmp:
+                args = queue_arguments(Path(tmp), board, [pull], reviews=[record])
+                args[args.index('--project') + 1] = str(self.at)
+                queued = run('board-queue.py', *args)
+                self.assertEqual(queued.returncode, 0, queued.stderr)
+                self.assertEqual('In Review → In Progress' in queued.stdout, not stands)
+                planned = run('deliver.py', *args[:args.index('--board')])
+                self.assertEqual('  merge #10 ' in planned.stdout, stands, planned.stdout + planned.stderr)
 
     def test_a_target_taken_into_a_whole_branch_is_read(self):
         """An integration is reviewed against its target, so a moved one is read, and costs no pass unless it finds."""

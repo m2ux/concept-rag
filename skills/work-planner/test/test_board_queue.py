@@ -81,7 +81,7 @@ def queue_arguments(root: Path, items: list[dict], prs: list[dict] | None = None
     fields_path.write_text(json.dumps(fields))
     extra = [arg for spec in unplanned for arg in ('--unplanned', spec)]
     return ['--items', str(items_path), '--prs', str(prs_path), '--links', str(links_path),
-            '--agent-reviews', str(reviews_path),
+            '--agent-reviews', str(reviews_path), '--project', str(root),
             '--board', 'users/o/projectsV2/9', '--fields', str(fields_path),
             '--out', str(root / 'out'), '--assignee', 'me', *extra]
 
@@ -897,7 +897,7 @@ class KindRegistry(unittest.TestCase):
         stand_in = types.ModuleType('stand_in')
         stand_in.tag = lambda item: 'Z01' if (item.get('title') or '').startswith('[Z01]') else None
         stand_in.delivering_pulls = lambda prs, key, found: []
-        stand_in.board_status = lambda found, held, delivering, reviews: (
+        stand_in.board_status = lambda found, held, delivering, reviews, project: (
             'Ready' if found['state'] == 'open' else kinds.OFF_BOARD)
         dropped = issue(7, '[Z01] Gone: Work', 'closed')
         items = staged((issue(6, '[Z01] Stand In: Work'), 'Backlog'), (dropped, 'Ready'))
@@ -907,6 +907,16 @@ class KindRegistry(unittest.TestCase):
             out = queue_here(staged((issue(6, '[Z01] Stand In: Work'), 'Backlog'), (dropped, 'Ready')))
         self.assertIn('#6 [Z01] Stand In: Work: Backlog → Ready', out)
         self.assertIn('remove #7 [Z01] Gone: Work (closed, not completed)', out)
+
+
+class RequiredInputs(unittest.TestCase):
+    def test_a_run_naming_no_checkout_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = queue_arguments(Path(tmp), [])
+            at = args.index('--project')
+            done = run('board-queue.py', *args[:at], *args[at + 2:])
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('--project is required', done.stderr)
 
 
 class SharedRules(unittest.TestCase):

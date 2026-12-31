@@ -120,9 +120,10 @@ class Kind(Protocol):
         """The long-lived branch the issue's work lands on, or '' when its body names none."""
 
     def board_status(self, issue: dict, held: str | None, delivering: list[dict],
-                     reviews: list[dict]) -> str | None:
+                     reviews: list[dict], project: str = '') -> str | None:
         """The theme board Status the issue holds, given the Status it holds now (None off the board), its
-        delivering pull requests and the published agent review records: a Status name, OFF_BOARD when it
+        delivering pull requests, the published agent review records and the checkout a head that only took its
+        base in is read from: a Status name, OFF_BOARD when it
         leaves the board, or None when the kind sets none."""
 
     def linking_pulls(self, prs: list[dict], key: Key) -> list[dict]:
@@ -232,7 +233,7 @@ class Defaults:
         return ''
 
     def board_status(self, issue: dict, held: str | None, delivering: list[dict],
-                     reviews: list[dict]) -> str | None:
+                     reviews: list[dict], project: str = '') -> str | None:
         return None
 
     def linking_pulls(self, prs: list[dict], key: Key) -> list[dict]:

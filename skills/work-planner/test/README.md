@@ -101,11 +101,11 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [agent_review](../scripts/agent_review.py) | [test_agent_review](test_agent_review.py), [test_epic_start](test_epic_start.py), [test_review_cycle](test_review_cycle.py) |
 | [align](../scripts/align.py) | [test_align](test_align.py) |
 | [board](../scripts/board.py) | [test_board](test_board.py), [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_progress](test_progress.py), [test_shared](test_shared.py) |
-| [board-queue](../scripts/board-queue.py) | [test_advance_decisions](test_advance_decisions.py), [test_board_queue](test_board_queue.py), [test_epic_start](test_epic_start.py), [test_shared](test_shared.py) |
+| [board-queue](../scripts/board-queue.py) | [test_advance_decisions](test_advance_decisions.py), [test_board_queue](test_board_queue.py), [test_epic_start](test_epic_start.py), [test_review_cycle](test_review_cycle.py), [test_shared](test_shared.py) |
 | [body_text](../scripts/body_text.py) | [test_shared](test_shared.py) |
 | [closure](../scripts/closure.py) | [test_closure](test_closure.py), [test_command_contracts](test_command_contracts.py) |
 | [closure-sweep](../scripts/closure-sweep.py) | [test_closure_sweep](test_closure_sweep.py) |
-| [deliver](../scripts/deliver.py) | [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_shared](test_shared.py) |
+| [deliver](../scripts/deliver.py) | [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_epic_start](test_epic_start.py), [test_initiative_branch](test_initiative_branch.py), [test_review_cycle](test_review_cycle.py), [test_shared](test_shared.py) |
 | [delivery-branches](../scripts/delivery-branches.py) | [test_task_worktree](test_task_worktree.py) |
 | [deps](../scripts/deps.py) | [test_deps](test_deps.py) |
 | [development](../scripts/development.py) | [test_link_capture](test_link_capture.py) |
