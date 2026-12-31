@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
 
+from body_text import links_to
 from initiative_branch import epic_base, merge_target
 from issue_records import links_issue, pr_repo
 from title_tags import is_epic, tags
@@ -34,34 +35,6 @@ def load_records(path):
 
 def web_url(value):
     return isinstance(value, str) and urlparse(value).scheme == 'https' and bool(urlparse(value).netloc)
-
-
-def rendered_markdown_lines(body):
-    """The body outside comments and code blocks, with empty lines at block boundaries."""
-    fence = None
-    body = re.sub(r'<!--.*?-->', '', body or '', flags=re.S)
-    for line in body.splitlines():
-        marker = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', line)
-        if fence:
-            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
-                fence = None
-            yield ''
-        elif marker:
-            fence = marker[1]
-            yield ''
-        elif line.startswith(('    ', '\t')):
-            yield ''
-        else:
-            yield line
-
-
-def linked_record(body, url):
-    """Find a rendered Markdown link outside fenced and inline code examples."""
-    for line in rendered_markdown_lines(body):
-        line = re.sub(r'(`+).*?\1', '', line)
-        if re.search(r'(?<!!)\[[^]\n]+\]\(' + re.escape(url) + r'\)', line):
-            return True
-    return False
 
 
 class Cycle(NamedTuple):
@@ -169,7 +142,7 @@ def _problem(pr, records, prerequisites, project):
     if record['reviewer'].strip().lower() in authors(record):
         return f"invalid agent review: its reviewer {record['reviewer'].strip()} wrote what it read"
     url = record.get('url')
-    if not web_url(url) or not linked_record(pr.get('body'), url):
+    if not web_url(url) or not links_to(pr.get('body'), url):
         return 'agent review record is not linked from the pull request'
     findings = record.get('findings')
     if not isinstance(findings, list):
@@ -233,17 +206,6 @@ def carried(repo, base, prerequisites):
     for the same long-lived branch, as Carried Bases in artifacts/delivery-branches.md states."""
     return {p['head']['ref']: p['head'].get('sha') for p in prerequisites
             if pr_repo(p).lower() == repo.lower() and epic_base(p['head']['ref']) == epic_base(base)}
-
-
-def checks_problem(pr):
-    """Why the checks of the pull request's current head do not pass, or None when they do. They are read
-    from the head_checks issue_records.attach_links gives it; a head with no check passes."""
-    held = pr.get('head_checks') or {}
-    if not held.get('head') or held['head'] != (pr.get('head') or {}).get('sha'):
-        return 'head checks unread at the current head'
-    if held.get('state') not in (None, 'SUCCESS'):
-        return f"head checks {held['state'].lower()}"
-    return None
 
 
 def epic_check(epic, prs, records, declared, prerequisites=()):

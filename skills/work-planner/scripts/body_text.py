@@ -1,7 +1,7 @@
 """The sections, prose, Work Breakdown table, acceptance criteria and labelled Overview lines of an issue or
-pull request body: the one home of reading and writing them, for every script that reads a body. Its
-predicates, criteria_met and open_questions, answer whether every acceptance criterion is ticked and
-whether open questions remain.
+pull request body, and its rendered lines and links: the one home of reading and writing them, for every
+script that reads a body. Its predicates, criteria_met and open_questions, answer whether every acceptance
+criterion is ticked and whether open questions remain.
 """
 import re
 
@@ -33,6 +33,34 @@ def prose(lines: list[str]) -> list[str]:
         elif not fence:
             kept.append(line)
     return kept
+
+
+def rendered_markdown_lines(body):
+    """The body outside comments and code blocks, with empty lines at block boundaries."""
+    fence = None
+    body = re.sub(r'<!--.*?-->', '', body or '', flags=re.S)
+    for line in body.splitlines():
+        marker = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', line)
+        if fence:
+            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+            yield ''
+        elif marker:
+            fence = marker[1]
+            yield ''
+        elif line.startswith(('    ', '\t')):
+            yield ''
+        else:
+            yield line
+
+
+def links_to(body, url):
+    """Whether the body links the URL in rendered Markdown, outside fenced and inline code."""
+    for line in rendered_markdown_lines(body):
+        line = re.sub(r'(`+).*?\1', '', line)
+        if re.search(r'(?<!!)\[[^]\n]+\]\(' + re.escape(url) + r'\)', line):
+            return True
+    return False
 
 
 def cells(line: str) -> list[str]:

@@ -99,7 +99,7 @@ inside the folder. Release requires the work item and valid file inventory, both
 record's README. Both write the body to --fix and refuse a row linking a pull request or commit.
 The planning URL comes from --records or an existing planning link in the epic.
 """
-from review_records import carried, cycle, linked_record, load_records, rendered_markdown_lines
+from review_records import carried, cycle, load_records
 
 import argparse
 import json
@@ -119,7 +119,7 @@ from kinds import interface, kind_of
 from priority import execution_key
 import testplan
 from statuses import DISPATCH, STATUSES, Changes, StatusField, board_items, label, status_of
-from body_text import AC, cell, cells, hrefs, id_cell, join_sections, reservation, row, row_id, split_sections, table, Unreadable
+from body_text import AC, cell, cells, hrefs, id_cell, join_sections, links_to, rendered_markdown_lines, reservation, row, row_id, split_sections, table, Unreadable
 from tooling import RECORDS_BRANCH, git, long_lived_names, origin_repository, undeclared
 from issue_records import ISSUE_URL, attach_links, issue_key, Key, pr_repo, records
 
@@ -634,7 +634,7 @@ def record_file(checkout: str, folder: str, task: str) -> str:
         return f'the README of {found[1]} is unreadable ({error})'
     rows = artifact_links(text)
     for name in (item.name, inventory_path(item).name):
-        if not (linked_record(rows, name) or linked_record(rows, f'./{name}')):
+        if not (links_to(rows, name) or links_to(rows, f'./{name}')):
             return f'the README of {found[1]} does not link {name}'
     return ''
 

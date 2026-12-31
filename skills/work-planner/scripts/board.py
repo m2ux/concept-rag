@@ -73,8 +73,7 @@ Printed: the gh call for each issue to add, item to remove, Status to set and as
 remove, which statuses.py renders within the DELIVERY jurisdiction. Run the calls, fetch the issues
 and items again and re-run: the board is current when nothing is left to do.
 """
-from review_records import (checks_problem, epic_check, integrations, load_records, open_finding, unlinked_reviews,
-                            unreviewed_bases)
+from review_records import (epic_check, integrations, load_records, open_finding, unlinked_reviews, unreviewed_bases)
 
 import argparse
 import json
@@ -92,7 +91,7 @@ from initiative_branch import branches, declarations, declared_for, epic_base, l
 from statuses import DELIVERY, STATUSES, Changes, Jurisdiction, StatusField, board_items, label
 from title_tags import PR_REF, is_epic, is_initiative, tags
 from tooling import RECORDS_BRANCH, git
-from issue_records import Key, attach_links, issue_done, issue_key, links_issue, pr_repo, records
+from issue_records import Key, attach_links, checks_problem, issue_done, issue_key, links_issue, pr_repo, records
 
 TASK = re.compile(r'W\d\d')
 ISSUE_URL = re.compile(r'/issues/(\d+)/?(?:[#?].*)?$')

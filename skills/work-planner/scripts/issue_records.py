@@ -68,6 +68,17 @@ def attach_links(prs: list[dict], path: str) -> None:
         pr['head_checks'] = entry.get('checks') or {}
 
 
+def checks_problem(pr):
+    """Why the checks of the pull request's current head do not pass, or None when they do. They are read
+    from the head_checks attach_links gives it; a head with no check passes."""
+    held = pr.get('head_checks') or {}
+    if not held.get('head') or held['head'] != (pr.get('head') or {}).get('sha'):
+        return 'head checks unread at the current head'
+    if held.get('state') not in (None, 'SUCCESS'):
+        return f"head checks {held['state'].lower()}"
+    return None
+
+
 def links_issue(pr: dict, key: Key) -> bool:
     """Whether the issue is among the pull request's closing issue references, which is what its
     Development field shows. Repository names match in any case."""
