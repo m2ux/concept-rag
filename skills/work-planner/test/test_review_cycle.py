@@ -156,13 +156,14 @@ class OpenFinding(unittest.TestCase):
         clean = reviewed(pull)
         self.assertFalse(open_finding(pull, []))
         self.assertFalse(open_finding(pull, [found(clean), clean]))
-        self.assertTrue(open_finding(pull, [clean, found(clean)]))
-        self.assertTrue(open_finding(pull, [clean, {'pull_request': pull['html_url']}]))
+        self.assertEqual(open_finding(pull, [clean, found(clean)]), 'has an open finding')
+        self.assertEqual(open_finding(pull, [clean, {'pull_request': pull['html_url']}]), 'cannot be read')
 
     def test_a_record_naming_no_author_holds_one_open_and_uses_no_pass(self):
         pull = pull_of('epic')
         bare = {**found(reviewed(pull)), 'authors': None}
-        self.assertTrue(open_finding(pull, [bare]))
+        self.assertEqual(open_finding(pull, [bare]),
+                         'has an open finding and names no authors, so a new review pass is due')
         self.assertEqual(cycle(pull, [bare]).used, 0)
 
 

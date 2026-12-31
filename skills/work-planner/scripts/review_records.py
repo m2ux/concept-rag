@@ -106,10 +106,14 @@ def found_something(record):
 
 
 def open_finding(pr, records):
-    """Whether the pull request's last review record holds a finding, whichever head and authors it names, so a push
-    leaves the finding open until a later pass finds nothing. A pull request with no record holds none."""
+    """What keeps a finding of the pull request's last review record open, whichever head and authors it names, so a
+    push leaves it open until a later pass finds nothing; '' when none is. A pull request with no record holds none."""
     made = records_of(pr, records)
-    return bool(made) and found_something(made[-1])
+    if not made or not found_something(made[-1]):
+        return ''
+    if not made[-1].get('head'):
+        return 'cannot be read'
+    return 'has an open finding' + ('' if authors(made[-1]) else ' and names no authors, so a new review pass is due')
 
 
 def cycle(pr, records, prerequisites=None, project=''):

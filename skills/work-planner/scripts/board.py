@@ -541,10 +541,10 @@ class Board:
             for repo, base in unreviewed_bases(prs, initiative, epic)]
 
     def finding_holds(self, key: Key) -> str:
-        """The first open review of the epic whose agent review holds an open finding, or empty. It holds each
+        """The first open review of the epic whose agent review holds an open finding, and why, or empty. It holds each
         task needing one of the epic's, as Task Start in artifacts/epic.md states."""
-        return next((label((pr_repo(p), p['number']), self.home) for p in self.open_reviews(key)
-                     if open_finding(p, self.reviews)), '')
+        return next((f"{label((pr_repo(p), p['number']), self.home)} {why}" for p in self.open_reviews(key)
+                     if (why := open_finding(p, self.reviews))), '')
 
     def own_review_problem(self, key: Key) -> str | None:
         """Why the epic's own review evidence does not support its handoff, or None, as
@@ -703,8 +703,7 @@ class Board:
                         answer = self.outputs_available(key, task[1], home, text, why)
                     if (answer is Resolution.MET and (review := self.finding_holds(key))
                             and key in self.prerequisites(home)):
-                        self.outputs.lines.append(f'{why}: {text} held: the agent review of {review} has an open '
-                                                  'finding or cannot be read')
+                        self.outputs.lines.append(f'{why}: {text} held: the agent review of {review}')
                         answer = Resolution.UNMET
                 else:
                     answer = self.prerequisite_met(key, home, why)

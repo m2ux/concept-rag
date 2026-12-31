@@ -716,7 +716,7 @@ class FindingHold(TaskStart):
     def test_it_holds_the_task_and_names_the_review(self):
         self.records = {'e00': self.finding('e00')}
         survey = self.assert_offered('E01:W02')
-        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding or cannot be read', survey)
+        self.assertIn('  output #3 W01: E00:W01 held: the agent review of #10 has an open finding', survey)
 
     def test_a_push_alone_does_not_lift_it(self):
         self.records = {'e00': self.finding('e00')}
