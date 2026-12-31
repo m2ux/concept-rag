@@ -101,6 +101,14 @@ class OneRule(unittest.TestCase):
         self.assertIn('Drops the last key', read.problem)
 
     @every_kind
+    def test_a_replacement_of_a_held_pull_request_starts_its_own_cycle(self, pull, clean):
+        held = [found(clean)] * 5
+        replacement = {**pull, 'number': 11, 'html_url': pull['html_url'].replace('/10', '/11')}
+        self.assertTrue(cycle(pull, held).held)
+        self.assertFalse(cycle(replacement, held).held)
+        self.assertIsNone(cycle(replacement, [*held, {**clean, 'pull_request': replacement['html_url']}]).problem)
+
+    @every_kind
     def test_a_record_that_cannot_be_read_counts_as_a_pass_that_found_something(self, pull, clean):
         unread = {'pull_request': pull['html_url']}
         self.assertEqual(cycle(pull, [unread, unread]).due, 3)
@@ -360,6 +368,11 @@ class OneOwner(unittest.TestCase):
 
     def test_a_finding_shown_to_be_wrong_is_decided_by_the_next_pass(self):
         self.assertRegex(self.step(4), r'shows to be wrong, .*Give the next pass the reason: that pass decides')
+
+    def test_a_hold_names_the_users_two_ways_on(self):
+        text = self.step(5)
+        self.assertIn('they merge it themselves', text)
+        self.assertRegex(text, r'closed and a replacement opened from the same branch')
 
     def test_no_other_document_states_any(self):
         for path in documents():
