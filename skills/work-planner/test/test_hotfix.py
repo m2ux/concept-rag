@@ -1,5 +1,5 @@
-"""hotfix.py: a hot-fix's identity, labels, target, board status, delivering pull requests, delivery unit state and agent
-review rule, each reached through the Kind interface the module supplies, which is all it exports.
+"""hotfix.py: a hot-fix's identity, labels, target, board status, delivering pull requests and delivery unit state, each
+reached through the Kind interface the module supplies, which is all it exports.
 """
 import ast
 import inspect
@@ -11,13 +11,13 @@ from fixtures import hotfix as hotfix_issue
 
 sys.path.insert(0, str(SCRIPTS))
 import hotfix as module  # noqa: E402
-from kinds import OFF_BOARD, Kind, Tips, interface  # noqa: E402
+from kinds import OFF_BOARD, Kind, interface  # noqa: E402
 from priority import label as priority_label  # noqa: E402
 
 KIND = interface('hot-fix')
 tag, labels, faults, target = KIND.tag, KIND.labels, KIND.faults, KIND.target
 board_status, linking_pulls, delivery_fault = KIND.board_status, KIND.linking_pulls, KIND.delivery_fault
-delivering_pulls, unit_state, review = KIND.delivering_pulls, KIND.unit_state, KIND.review
+delivering_pulls, unit_state = KIND.delivering_pulls, KIND.unit_state
 
 KEY = ('o/r', 4)
 MERGED = '2026-11-01T00:00:00Z'
@@ -185,11 +185,6 @@ class UnitState(unittest.TestCase):
         for held in ('Ready', 'In Progress'):
             with self.subTest(held=held):
                 self.assertEqual(unit_state(hotfix(), held, [draft], [draft]), 'running')
-
-
-class Review(unittest.TestCase):
-    def test_a_record_naming_the_head_and_base_branch_is_current(self):
-        self.assertEqual(review(Tips('a' * 40, 'b' * 40, 'main')).current, {'head': 'a' * 40, 'base_ref': 'main'})
 
 
 class ThroughTheRegistry(unittest.TestCase):

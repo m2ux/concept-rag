@@ -96,10 +96,9 @@ class Substitution(unittest.TestCase):
                              'workspace')
         self.assertIsNone(kind_of(issue(5, '[Z01] Stand In')))
 
-    def test_the_hot_fix_module_shares_the_contracts_off_board_status_key_and_review(self):
+    def test_the_hot_fix_module_shares_the_contracts_off_board_status_and_key(self):
         self.assertIs(hotfix.OFF_BOARD, OFF_BOARD)
         self.assertIs(hotfix.Key, kinds.Key)
-        self.assertIs(hotfix.Review, kinds.Review)
 
     def test_the_hot_fix_kind_answers_an_item_of_any_kind_with_the_contracts_result_types(self):
         kind = interface('hot-fix')
@@ -117,9 +116,6 @@ class Substitution(unittest.TestCase):
                 self.assertIn(kind.board_status(item, None, [], []), ('Ready', 'In Progress', 'In Review', 'Done',
                                                                   OFF_BOARD, None))
                 self.assertIn(kind.unit_state(item, 'Ready', [], []), ('unrecorded', 'running', 'hold', 'unit', None))
-                rule = kind.review(kinds.Tips('a' * 40, 'b' * 40, 'main'))
-                self.assertIsInstance(rule, kinds.Review)
-                self.assertIsInstance(rule.current, dict)
 
 
 def registration() -> list[str]:
@@ -179,7 +175,7 @@ class RegistrationCoverage(unittest.TestCase):
 
     def test_each_registered_module_states_whether_it_is_a_unit_and_a_unit_supplies_its_delivery_rules(self):
         delivery = ('target', 'board_status', 'linking_pulls', 'delivery_fault', 'delivering_pulls', 'unit_state',
-                    'issue_fields', 'review')
+                    'issue_fields')
         for kind, module in KINDS.items():
             with self.subTest(kind=kind):
                 supplied = vars(sys.modules[module]) if module in sys.modules else vars(interface(kind).module)

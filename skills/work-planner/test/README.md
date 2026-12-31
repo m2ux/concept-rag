@@ -46,7 +46,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_dispatch](test_dispatch.py) | Continuous dispatch from real delivery surveys and observed worker events |
 | [test_epic_start](test_epic_start.py) | [epic_start](../scripts/epic_start.py): an initiative declaring it starts each epic from its reviewed prerequisites, or each task from the merged tasks it names, on a base carrying theirs, and any other initiative waits for the merge, as every script reads the one rule |
 | [test_format](test_format.py) | [format](../scripts/format.py) on standalone issues |
-| [test_hotfix](test_hotfix.py) | [hotfix](../scripts/hotfix.py): a hot-fix's identity, labels, target, board status, delivering pull requests, delivery unit state and agent review rule, each reached through the Kind interface the module supplies, which is all it exports |
+| [test_hotfix](test_hotfix.py) | [hotfix](../scripts/hotfix.py): a hot-fix's identity, labels, target, board status, delivering pull requests and delivery unit state, each reached through the Kind interface the module supplies, which is all it exports |
 | [test_initiative_branch](test_initiative_branch.py) | [initiative_branch](../scripts/initiative_branch.py): one merge target for an epic base, which every script reading it agrees on, declared or not |
 | [test_kinds](test_kinds.py) | The script registry, [kinds](../scripts/kinds.py), maps each kind of work to its module and selects an item's kind from its title, each kind Work Kind's Registration lists has its own module, each registered module supplies the Kind interface, and no general script branches on a kind's name |
 | [test_lane](test_lane.py) | Lane's raw-cell, assignment, consistency and admission contracts |
@@ -118,7 +118,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [hotfix](../scripts/hotfix.py) | [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py) |
 | [initiative](../scripts/initiative.py) | [test_kinds](test_kinds.py) |
 | [initiative_branch](../scripts/initiative_branch.py) | [test_epic_start](test_epic_start.py), [test_format](test_format.py), [test_initiative_branch](test_initiative_branch.py) |
-| [kinds](../scripts/kinds.py) | [test_agent_review](test_agent_review.py), [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_format](test_format.py), [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py), [test_orphans](test_orphans.py), [test_progress](test_progress.py), [test_statuses](test_statuses.py), [test_sync](test_sync.py), [test_templates](test_templates.py) |
+| [kinds](../scripts/kinds.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_dispatch](test_dispatch.py), [test_format](test_format.py), [test_hotfix](test_hotfix.py), [test_kinds](test_kinds.py), [test_orphans](test_orphans.py), [test_progress](test_progress.py), [test_statuses](test_statuses.py), [test_sync](test_sync.py), [test_templates](test_templates.py) |
 | [lane](../scripts/lane.py) | [test_lane](test_lane.py) |
 | [lanes](../scripts/lanes.py) | [test_dispatch](test_dispatch.py), [test_lane](test_lane.py) |
 | [linked-pull-requests](../scripts/linked-pull-requests.py) | [test_link_capture](test_link_capture.py) |

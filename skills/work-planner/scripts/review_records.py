@@ -1,8 +1,7 @@
 """Published agent review records and the one rule that reads them: loading them, and cycle, which counts a pull
-request's review passes and says whether its head has passed, for every script that reads them. What keeps a
-record current is the kind's to state, as kinds.review_of gives it. A record on an epic review whose base
-carries unmerged prerequisite bases also names each of those bases with its head. open_finding reads whether a
-pull request's last record holds a finding, whichever head it read.
+request's review passes and says whether its head has passed, for every script that reads them. A record on an
+epic review whose base carries unmerged prerequisite bases also names each of those bases with its head.
+open_finding reads whether a pull request's last record holds a finding, whichever head it read.
 """
 import json
 import re
@@ -11,7 +10,7 @@ from typing import NamedTuple
 from urllib.parse import urlparse
 
 from body_text import links_to
-from kinds import Tips, review_of
+from initiative_branch import integrates
 from taken_base import only_took_base
 
 # The most review passes that may find something: the pull request is held once the last of them has.
@@ -87,9 +86,10 @@ def open_finding(pr, records):
 def cycle(pr, records, prerequisites=None, project=''):
     """Where the review cycle of the pull request stands, as Review Cycle in protocols/review-cycle.md states it
     for every pull request: its head has passed only once the last record is a complete, published pass that found
-    nothing and is current. A record is current as kinds.review_of states, following the base in the project
-    checkout, and while its prerequisites field names exactly the unmerged prerequisite bases given with their
-    current heads."""
+    nothing and is current. A record of a branch that integrates others' work is current while it names the head
+    and the target it read. Any other pull request is reviewed for its change alone: its record names the head and
+    the base branch, and holds while that branch moves on or, read in the project checkout, is only taken in. Its
+    prerequisites field names exactly the unmerged prerequisite bases given with their current heads."""
     made = passes(pr, records)
     finding = [r for r in made if found_something(r)]
     if len(finding) >= LIMIT:
@@ -121,10 +121,9 @@ def _problem(pr, records, prerequisites, project):
     base_ref = pr['base'].get('ref')
     if not isinstance(base_ref, str) or not base_ref.strip():
         return 'missing current integration target branch'
-    rule = review_of(pr, Tips(head, base, base_ref))
-    changed = [name for name, value in rule.current.items() if record.get(name) != value]
-    if changed and not (changed == ['head'] and rule.follows_base
-                        and only_took_base(project, record['head'], head, base_ref)):
+    whole = integrates(pr['head'].get('ref') or '')
+    if record.get('base' if whole else 'base_ref') != (base if whole else base_ref) or (
+            record['head'] != head and (whole or not only_took_base(project, record['head'], head, base_ref))):
         return 'stale agent review: integration head or target changed'
     if (record.get('prerequisites') or {}) != prerequisites:
         named = ', '.join(f'{ref} {sha}' for ref, sha in sorted(prerequisites.items())) or 'none'

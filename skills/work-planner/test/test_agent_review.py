@@ -3,14 +3,12 @@ import copy
 import json
 import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from fixtures import SCRIPTS, issue, pr, run
 sys.path.insert(0, str(SCRIPTS))
-import kinds  # noqa: E402
 from epic_reviews import epic_check  # noqa: E402
 from review_records import check  # noqa: E402
 
@@ -34,13 +32,13 @@ def reviewed_pr(tag='07:E00'):
 
 def hotfix_pr():
     pull, record = reviewed_pr()
-    pull['title'] = '[F04] Reject Bad Keys'
+    pull['title'], pull['head']['ref'] = '[F04] Reject Bad Keys', 'f04-reject-bad-keys'
     record['base_ref'] = pull['base']['ref']
     return pull, record
 
 
 class ValidatedTips(unittest.TestCase):
-    """Both the integration rule and a kind's rule hold a record current against the tips check validated."""
+    """A record is held current against the tips check validated."""
 
     def test_the_integration_rule_holds_a_record_current_for_the_head_and_base_shas(self):
         pull, record = reviewed_pr()
@@ -58,18 +56,6 @@ class ValidatedTips(unittest.TestCase):
                 pull['base']['ref'] = ''
                 self.assertEqual(check(pull, [record]), 'missing current integration target branch')
 
-    def test_a_kind_rule_receives_the_validated_tips(self):
-        received = []
-        stand_in = types.ModuleType('stand_in')
-        stand_in.tag = lambda item: 'Z01' if (item.get('title') or '').startswith('[Z01]') else None
-        stand_in.review = lambda tips: received.append(tips) or kinds.Review({'head': tips.head})
-        pull, record = reviewed_pr()
-        pull['title'] = '[Z01] Stand In'
-        with mock.patch.dict(sys.modules, {'stand_in': stand_in}), \
-                mock.patch.dict(kinds.KINDS, {'stand-in': 'stand_in'}):
-            self.assertIsNone(check(pull, [record]))
-        self.assertEqual(received, [kinds.Tips('a' * 40, 'b' * 40, 'workspace')])
-
 
 class HotFixReview(unittest.TestCase):
     def test_a_record_written_from_the_pull_request_passes(self):
@@ -85,22 +71,6 @@ class HotFixReview(unittest.TestCase):
         self.assertIn('stale', check(pull, [{**record, 'head': 'c' * 40}]))
         self.assertIn('stale', check(pull, [{**record, 'base_ref': 'main'}]))
         self.assertIn('stale', check(pull, [{k: v for k, v in record.items() if k != 'base_ref'}]))
-
-
-class RegisteredKind(unittest.TestCase):
-    def test_each_kind_supplies_its_own_currency_rule(self):
-        stand_in = types.ModuleType('stand_in')
-        stand_in.tag = lambda item: 'Z01' if (item.get('title') or '').startswith('[Z01]') else None
-        stand_in.review = lambda tips: kinds.Review({'head': tips.head})
-        pull, record = hotfix_pr()
-        pull['title'] = '[Z01] Stand In'
-        with mock.patch.dict(sys.modules, {'stand_in': stand_in}), \
-                mock.patch.dict(kinds.KINDS, {'stand-in': 'stand_in'}):
-            self.assertIsNone(check(pull, [{**record, 'base': 'c' * 40, 'base_ref': 'main'}]))
-            self.assertIn('stale', check(pull, [{**record, 'head': 'c' * 40}]))
-            hot = {**pull, 'title': '[F04] Reject Bad Keys'}
-            self.assertIn('stale', check(hot, [{**record, 'base_ref': 'main'}]))
-        self.assertIn('stale', check(pull, [{**record, 'base': 'c' * 40}]))
 
 
 class AgentReview(unittest.TestCase):

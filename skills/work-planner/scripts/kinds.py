@@ -9,29 +9,12 @@ interface; it imports no kind module and names no kind.
 """
 import re
 from importlib import import_module
-from typing import NamedTuple, Protocol
+from typing import Protocol
 
 from issue_records import Key
 
 # The status board_status gives an item that leaves its theme board.
 OFF_BOARD = 'off the board'
-
-
-class Review(NamedTuple):
-    """What keeps an agent review record current for one pull request."""
-
-    # Each review record field, and the value it holds while the record is current for the pull request.
-    current: dict[str, object]
-    # Whether a head that has only taken its base in since the recorded one keeps the record current.
-    follows_base: bool = False
-
-
-class Tips(NamedTuple):
-    """A pull request's validated tips: its head and base SHAs and its base branch."""
-
-    head: str
-    base: str
-    base_ref: str
 
 
 # Each kind of work, by the name a report gives it, mapped to the module in this folder that supplies it,
@@ -143,25 +126,6 @@ class Kind(Protocol):
         """The heading of each section of a pull request body holding a line of a field only the kind's issue
         carries, in body order, each once; empty when none does."""
 
-    def reviews(self, pull: dict) -> bool:
-        """Whether the pull request is one whose records the kind's review operation keeps current, review_of
-        asking each kind in registry order."""
-
-    def review(self, tips: Tips) -> Review:
-        """What keeps a record current for a pull request of the kind, given its validated tips."""
-
-
-def integration_review(tips: Tips) -> Review:
-    """Currency of a pull request that integrates a whole branch into its target: a record names the head and
-    the target it was read against."""
-    return Review({'head': tips.head, 'base': tips.base})
-
-
-def unit_review(tips: Tips) -> Review:
-    """Currency of a delivery unit's own pull request, reviewed for its change alone: a record names the head
-    and the base branch, and holds while that branch moves on or is only taken in."""
-    return Review({'head': tips.head, 'base_ref': tips.base_ref}, follows_base=True)
-
 
 class Defaults:
     """The answer to each Kind operation a module supplies nothing for: those of a delivery unit selected by
@@ -251,12 +215,6 @@ class Defaults:
     def issue_fields(self, body: str) -> list[str]:
         return []
 
-    def reviews(self, pull: dict) -> bool:
-        return bool(self.module.tag(pull))
-
-    def review(self, tips: Tips) -> Review:
-        return integration_review(tips)
-
 
 class Interface:
     """A kind's module, each Kind operation it supplies nothing for answered by Defaults."""
@@ -285,10 +243,3 @@ def kind_of(item: dict) -> str | None:
     """The name of the delivery-unit kind, as its unit operation states it, whose tag the issue's or pull
     request's title opens with, or None when the title opens with no such kind's tag."""
     return next((kind for kind in KINDS if (found := interface(kind)).unit() and found.tag(item)), None)
-
-
-def review_of(pull: dict, tips: Tips) -> Review:
-    """What keeps a record current for the pull request, as the first kind, in registry order, that reviews it
-    states, or integration_review when none does."""
-    kind = next((found for name in KINDS if (found := interface(name)).reviews(pull)), None)
-    return kind.review(tips) if kind else integration_review(tips)

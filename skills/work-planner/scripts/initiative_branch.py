@@ -3,9 +3,10 @@
 Initiative Branch in artifacts/initiative-issue-body.md states the declaration's form and validity, and
 Initiative Branches and Merge Target in artifacts/delivery-branches.md where the branch lives and how an
 epic base uses it. This module reads the declarations (branches, declarations), checks them (faults),
-names the repositories an initiative changes (repositories), recognises an epic base (epic_base) and the
-long-lived branch a merge lands on (landing), and gives an epic base's merge target (merge_target) and the
-prerequisite bases it carries (carried), for every script that needs them.
+names the repositories an initiative changes (repositories), recognises an epic base (epic_base), a branch
+that gathers others' work (integrates) and the long-lived branch a merge lands on (landing), and gives an
+epic base's merge target (merge_target) and the prerequisite bases it carries (carried), for every script
+that needs them.
 """
 import re
 
@@ -82,6 +83,11 @@ def epic_base(ref: str, initiative: str = '', epic: str = '', names: tuple[str, 
     if epic and not ref.startswith(f'i{ref_initiative(ref)}/e{epic}/'):
         return None
     return lived[1] if names is None or lived[1] in names else None
+
+
+def integrates(ref: str) -> bool:
+    """Whether the branch gathers other branches' work to merge it whole: an epic base or an initiative branch."""
+    return bool(EPIC_BASE.match(ref) or INITIATIVE_BRANCH.match(ref))
 
 
 def landing(base: str) -> str:
