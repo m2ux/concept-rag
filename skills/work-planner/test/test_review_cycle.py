@@ -82,10 +82,14 @@ class OneRule(unittest.TestCase):
         self.assertIsNone(cycle(pull, [finding, answered, clean]).problem)
 
     @every_kind
-    def test_the_due_pass_follows_those_that_found_something(self, pull, clean):
-        self.assertEqual(cycle(pull, []).due, 1)
-        self.assertEqual(cycle(pull, [found(clean)] * 2).due, 3)
-        self.assertEqual(cycle(pull, [found(clean), {**clean, 'head': 'd' * 40}]).due, 2)
+    def test_only_a_pass_that_found_something_is_used(self, pull, clean):
+        self.assertEqual(cycle(pull, []).used, 0)
+        self.assertEqual(cycle(pull, [found(clean)] * 2).used, 2)
+        self.assertEqual(cycle(pull, [found(clean), {**clean, 'head': 'd' * 40}]).used, 1)
+        between = [record for _ in range(4) for record in (found(clean), clean)]
+        self.assertEqual(cycle(pull, [*between, {**clean, 'head': 'd' * 40}]).used, 4)
+        self.assertIsNone(cycle(pull, [*between, clean]).problem)
+        self.assertTrue(cycle(pull, [*between, found(clean)]).held)
 
     @every_kind
     def test_a_fifth_pass_that_finds_something_holds_with_its_findings(self, pull, clean):
@@ -112,7 +116,7 @@ class OneRule(unittest.TestCase):
     @every_kind
     def test_a_record_that_cannot_be_read_counts_as_a_pass_that_found_something(self, pull, clean):
         unread = {'pull_request': pull['html_url']}
-        self.assertEqual(cycle(pull, [unread, unread]).due, 3)
+        self.assertEqual(cycle(pull, [unread, unread]).used, 2)
         self.assertTrue(cycle(pull, [unread] * 5).held)
         self.assertTrue(cycle(pull, [{**clean, 'findings': None}] * 5).held)
 
@@ -140,7 +144,7 @@ class IndependentReviewer(unittest.TestCase):
             with self.subTest(authors=authors):
                 bare = {**clean, 'authors': authors}
                 self.assertIn('authors', cycle(pull, [bare]).problem)
-                self.assertEqual(cycle(pull, [{**bare, 'findings': [FOUND]}] * 6).due, 1)
+                self.assertEqual(cycle(pull, [{**bare, 'findings': [FOUND]}] * 6).used, 0)
 
 
 class OpenFinding(unittest.TestCase):
@@ -260,7 +264,7 @@ class Moved(unittest.TestCase):
         bare = run(*args)
         self.assertEqual(bare.returncode, 1)
         self.assertIn('stale', bare.stdout)
-        self.assertIn('review pass 1 is due', bare.stdout)
+        self.assertIn('0 of 5 review passes used', bare.stdout)
 
     def test_the_queue_and_the_delivery_plan_read_it_alike(self):
         """A hot-fix that only took its base in stays In Review and is offered for merging, from one check."""
@@ -289,7 +293,7 @@ class Moved(unittest.TestCase):
         pull['base']['sha'] = 'd' * 40
         stale = cycle(pull, [found(clean), clean], project=str(self.at))
         self.assertIn('stale', stale.problem)
-        self.assertEqual(stale.due, 2)
+        self.assertEqual(stale.used, 1)
         self.assertIsNone(cycle(pull, [found(clean), clean, {**clean, 'base': 'd' * 40}]).problem)
 
 
@@ -315,8 +319,8 @@ class MergeGate(unittest.TestCase):
                 self.assertNotIn('  review #10', out)
 
     def test_every_other_state_is_a_review_line(self):
-        cases = {'missing agent review; review pass 1 is due': lambda clean: [],
-                 'review pass 2 is due': lambda clean: [found(clean)],
+        cases = {'missing agent review; 0 of 5 review passes used': lambda clean: [],
+                 '; 1 of 5 review passes used': lambda clean: [found(clean)],
                  'Drops the last key': lambda clean: [found(clean)] * 5 + [clean]}
         for kind in ('task', 'hot-fix'):
             for said, records in cases.items():
@@ -371,6 +375,10 @@ class OneOwner(unittest.TestCase):
     def step(self, number: int) -> str:
         """One step of the owner's Procedure."""
         return re.split(r'(?m)^### \d+\. .*$', self.OWNER.read_text())[number]
+
+    def test_the_limit_counts_the_passes_that_found_something_alone(self):
+        self.assertRegex(self.step(2), r'At most five passes of a pull request may find something, '
+                                       r'and one that finds nothing uses none of them\.')
 
     def test_a_recorded_finding_is_settled_before_another_pass(self):
         """The routes out of the first step, in order: a finding nobody answered never reaches a new pass."""

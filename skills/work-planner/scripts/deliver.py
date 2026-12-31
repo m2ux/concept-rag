@@ -328,7 +328,7 @@ def merge_lines(passed: list[tuple[dict, str, str]], reviews: list[dict], projec
     merges, waiting = [], []
     for pull, tag, status in passed:
         read = cycle(pull, reviews, project=project)
-        lacks = (read.problem if read.held else f'{read.problem}; review pass {read.due} is due' if read.problem
+        lacks = (read.lacks() if read.problem
                  else 'its review has passed and its issue stands ' + status if status
                  else 'its review has passed and it is still a draft' if pull.get('draft') else '')
         named = f"#{pull['number']} {tag}: base {(pull.get('base') or {}).get('ref')}"

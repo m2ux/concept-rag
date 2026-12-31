@@ -1,5 +1,5 @@
 """Validate a pull request's published agent review records against its current metadata, printing why its head has
-not passed its review cycle, as review_records.cycle reads it, with the review pass it is due, or that it has.
+not passed its review cycle, as review_records.cycle reads it, with the review passes used, or that it has.
 """
 import argparse
 import json
@@ -22,8 +22,7 @@ def main():
     prerequisites = [json.loads(Path(path).read_text()) for path in args.prerequisites]
     read = cycle(pull, load_records(args.agent_reviews),
                  carried(pr_repo(pull), (pull.get('head') or {}).get('ref') or '', prerequisites), args.project)
-    print('current agent review: its last pass found nothing' if not read.problem
-          else read.problem if read.held else f'{read.problem}; review pass {read.due} is due')
+    print(read.lacks() or 'current agent review: its last pass found nothing')
     return bool(read.problem)
 
 

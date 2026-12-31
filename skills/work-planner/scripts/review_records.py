@@ -69,10 +69,16 @@ class Cycle(NamedTuple):
 
     # Why the pull request's head has not passed, or None when it has.
     problem: str | None
-    # The number of the pass the head is due while it has not passed.
-    due: int = 1
+    # How many of its passes found something, of the LIMIT that may.
+    used: int = 0
     # Whether the last pass the cycle allows found something, so no further pass is made.
     held: bool = False
+
+    def lacks(self):
+        """The problem as a run reports it, with the passes used while the cycle is open, or '' when there is none."""
+        if not self.problem or self.held:
+            return self.problem or ''
+        return f'{self.problem}; {self.used} of {LIMIT} review passes used'
 
 
 def passes(pr, records):
@@ -115,7 +121,7 @@ def cycle(pr, records, prerequisites=None, project=''):
         named = '; '.join(str(f.get('description') if isinstance(f, dict) else f) for f in listed or [])
         return Cycle(f'held: review pass {LIMIT} found something and none follows it: '
                      f'{named or "its record cannot be read"}', LIMIT, True)
-    return Cycle(_problem(pr, records, prerequisites or {}, project), len(finding) + 1)
+    return Cycle(_problem(pr, records, prerequisites or {}, project), len(finding))
 
 
 def check(pr, records, prerequisites=None, project=''):

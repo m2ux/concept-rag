@@ -18,7 +18,7 @@ Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conven
 
 ### 2. Make the Pass
 
-- The cycle has at most five passes. One that finds nothing uses none of them, so a head or target that moves after it is read again at no cost.
+- At most five passes of a pull request may find something, and one that finds nothing uses none of them. A head or target that moves later is read again at no cost.
 - The first pass reads the whole change: the complete target-to-head diff. Each later pass reads as new code what has changed since the last record, with what that touches: the fixes, and of a target taken in, what it changes for the pull request's code. After a change of base branch, a pass reads the whole change again.
 - A later pass also checks each finding of the pass before, and one that still stands is found again.
 - The reviewer is one sub-agent in a fresh context that wrote none of what it reads. Where the harness provides no sub-agent dispatch, provide the [Review Blocker](../artifacts/review-finding.md#review-blocker) and stop.

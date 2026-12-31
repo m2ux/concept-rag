@@ -14,7 +14,7 @@ Command values follow [workspace](#workspace), [pull request json file](#pull-re
 
 - Add `--project '[<checkout>](#reviewed-checkout)'` where there is one, which shows a head that has only taken its base in, as [Currency](#currency) states. Without it such a head reads as stale.
 - For an epic review with [Awaited Reviews](pull-request.md#awaited-reviews), add `--prerequisites` with the freshly fetched pull request JSON of each. The [Carried Bases](delivery-branches.md#carried-bases) among them are the ones the record names.
-- Exit 0 means the head has passed. Exit 1 prints why it has not, with the pass that is due, or that the pull request is held, with its open findings.
+- Exit 0 means the head has passed. Exit 1 prints why it has not, with the review passes used, or that the pull request is held, with its open findings.
 - Refresh both pull request tips immediately before each merge, ready, board and user-handoff action.
 
 ## Fields
@@ -62,7 +62,7 @@ The JSON list of published review records fetched from the linked planning recor
 
 ### Review Eligibility
 
-The validation result, checked head and target SHAs, any missing, stale or unresolved evidence, and the pass due or the hold with its open findings.
+The validation result, checked head and target SHAs, any missing, stale or unresolved evidence, and the review passes used or the hold with its open findings.
 
 ### Workspace
 
