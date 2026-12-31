@@ -61,6 +61,7 @@ These modules exercise the programs in `../scripts`, which the coverage table ma
 | [test_review_scope](test_review_scope.py) | An agent review record's scope notes waive no finding: every finding meets its disposition rules |
 | [test_shared](test_shared.py) | The body helpers [body_text](../scripts/body_text.py) owns, the title tags [title_tags](../scripts/title_tags.py) owns, the completion and issue identity [issue_records](../scripts/issue_records.py) owns, and the title-tag, pull-request home and epic pull-request title patterns every script reaches through their one definition: each shared predicate and the epic-base parser has one implementation, and [sync](../scripts/sync.py) holds only sync reporting |
 | [test_statuses](test_statuses.py) | The jurisdiction each mode's Status changes are held to, and the calls they render |
+| [test_tooling](test_tooling.py) | tooling reads the auto-close declaration a project's tooling branch holds: confirmed disabled, unconfirmed where nothing is declared, and a fault naming the file for anything else |
 | [test_sync](test_sync.py) | Done on a Work Breakdown row, ticked when the row is complete |
 | [test_task_worktree](test_task_worktree.py) | Retained preparations validate and preserve real Git task worktrees |
 | [test_templates](test_templates.py) | Body artifacts are the format checker's sole template source |
@@ -138,7 +139,7 @@ One row per script in `../scripts`, then one per document the tests read. The ta
 | [task](../scripts/task.py) | [test_kinds](test_kinds.py) |
 | [templates](../scripts/templates.py) | [test_format](test_format.py), [test_templates](test_templates.py) |
 | [title_tags](../scripts/title_tags.py) | [test_board_queue](test_board_queue.py), [test_deliver](test_deliver.py), [test_format](test_format.py), [test_progress](test_progress.py), [test_shared](test_shared.py) |
-| [tooling](../scripts/tooling.py) | [test_format](test_format.py), [test_sync](test_sync.py) |
+| [tooling](../scripts/tooling.py) | [test_format](test_format.py), [test_sync](test_sync.py), [test_tooling](test_tooling.py) |
 | [work_item_files](../scripts/work_item_files.py) | [test_deps](test_deps.py) |
 
 ### Documents
